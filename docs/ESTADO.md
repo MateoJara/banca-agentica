@@ -11,7 +11,7 @@ S0: en la URL de Vercel, "saldo" en el chat web responde con el saldo del mock.
 S1: saldo ocioso de punta a punta en la web (propuesta, "1", aprobación tipo Belo, explicación).
 WhatsApp responde "saldo".
 
-## Qué funciona hoy (en `main`, 76 pruebas en verde)
+## Qué funciona hoy (en `main`, 99 pruebas en verde)
 - Esqueleto Next.js con `BeloMock` y los saldos de Laura en `/` (H-01, P1).
 - Router de comandos "saldo", "menú", "ayuda" y "1/2/3" (H-32, P3).
 - Chat web en `/chat` con el mismo router que WhatsApp (H-30, P3).
@@ -23,6 +23,7 @@ WhatsApp responde "saldo".
 - Panel de demo en `/panel` (H-50, P4): simular gasto o ingreso, adelantar el reloj 1 h o 4 h y
   Reiniciar. Hasta que P1 cierre el issue #4, los movimientos simulados no cambian el saldo del mock
   y adelantar el reloj no dispara el vigía.
+- Explicación de propuestas, respuestas 1/2/3 y comando "por qué" (H-21, P3).
 - README v1 con qué hace, cómo correrlo y la arquitectura (H-52, P4).
 - Todo el estado (mock, orquestador, panel) vive en memoria del servidor: en Vercel puede perderse
   entre invocaciones hasta que pase a Supabase.
@@ -32,7 +33,7 @@ WhatsApp responde "saldo".
 |---|---|
 | P1 Mateo | H-02 `BeloMock` con preview y aprobación (issue #6), H-03 vigía y reloj (issue #4), H-51 seed |
 | P2 Motor | Conectar el orquestador al mock; H-23 topes diario y mensual |
-| P3 Conversación | H-21 explicación y "por qué"; probar WhatsApp en el teléfono; issue #5 (tipos desde `src/contratos`) |
+| P3 Conversación | Probar WhatsApp en el teléfono; issue #5 (tipos desde `src/contratos`) |
 | P4 Panel y pitch | Conectar el panel al vigía cuando llegue; borrador en HackRadar; guion para las 9:00 p.m. |
 
 ## Qué falta para el Sprint Goal de S0
