@@ -9,7 +9,14 @@ import { Orchestrator, type ApproveResult, type MockApprover } from './orchestra
 import { MemoryStore, type StoreDump } from './store';
 
 export { Orchestrator } from './orchestrator';
-export type { AnswerResult, ApprovalResult, ApproveResult, MockApprover } from './orchestrator';
+export type {
+  AnswerResult,
+  ApprovalResult,
+  ApproveResult,
+  MockApprover,
+  TransferCommand,
+  TransferResult,
+} from './orchestrator';
 
 // Aprobación del mock con el código del "correo" (BeloMock.approve, issue #6). En Belo real esto
 // pasa dentro de Belo y el orquestador solo consulta el estado con getTransaction.

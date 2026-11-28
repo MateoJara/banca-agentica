@@ -5,11 +5,16 @@ import Decimal from 'decimal.js';
 import type { Money } from '@/contratos';
 import type { Contact } from '@/lib/belo';
 import type { ProposalDraft } from './idle-balance';
-import { formatCop, toAmountText, toDecimal } from './money';
+import { formatCop, isMoneyText, toAmountText, toDecimal } from './money';
 
-// [contrato] 'manual_transfer' todavía no está en RuleType (issue #14). Hasta entonces el borrador
-// lleva su propio tipo y no entra al orquestador.
-export type TransferDraft = Omit<ProposalDraft, 'ruleType'> & { ruleType: 'manual_transfer' };
+// Montos que llegan del chat: "50.000" con punto de miles se leería como 50 pesos. Se rechaza.
+function moneyFromChat(value: string): Decimal {
+  if (!isMoneyText(value)) throw new Error(`Monto inválido: "${value}" (sin puntos de miles)`);
+  return toDecimal(value);
+}
+
+// Pedido directo de Laura, no una regla automática: ruleType 'manual_transfer' (contrato, issue #14)
+export type TransferDraft = ProposalDraft & { ruleType: 'manual_transfer' };
 
 export const MAX_SPLIT_PEOPLE = 20;
 
@@ -88,7 +93,7 @@ function build(
 // "mándale 50 mil a mamá"
 export function buildSendDraft(input: BaseInput & { amount: Money }): TransferDraft | null {
   if (input.amount.currency !== 'COLt') return null;
-  const amount = toDecimal(input.amount.amount);
+  const amount = moneyFromChat(input.amount.amount);
   return build(input, amount, `${formatCop(amount)} a ${input.contact.name} (${input.contact.belotag})`, {
     kind: 'send',
   });
@@ -97,7 +102,7 @@ export function buildSendDraft(input: BaseInput & { amount: Money }): TransferDr
 // "divide 180 mil entre 4, pagó @sofi": Laura le paga su parte a quien pagó
 export function buildSplitDraft(input: BaseInput & { total: Money; people: number }): TransferDraft | null {
   if (input.total.currency !== 'COLt') return null;
-  const total = toDecimal(input.total.amount);
+  const total = moneyFromChat(input.total.amount);
   const share = splitShare(total, input.people);
   const exact = total.div(input.people);
   const note = share.eq(exact) ? '' : ' (redondeado hacia arriba al peso)';

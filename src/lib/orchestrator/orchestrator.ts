@@ -1,7 +1,8 @@
 // H-20 Orquestador: propuesta → "1" → preview en Belo → aprobación con código → resultado.
 // Es el único módulo que mueve plata, y solo a través de BeloClient. La IA nunca llega aquí.
-import type { Operation, OpStatus, Proposal, Rule } from '@/contratos';
-import type { Balance, BeloClient, Tx } from '@/lib/belo';
+import type { Command, Operation, OpStatus, Proposal, Rule } from '@/contratos';
+import type { Balance, BeloClient, Contact, Tx } from '@/lib/belo';
+import { buildSendDraft, buildSplitDraft, resolveContact } from '@/lib/engine/transfers';
 import { applyCaps, capLimitsFromRules, capRoom, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import { creditEnvelope, envelopeFor, goalsProgress, type Envelope, type GoalProgress } from '@/lib/engine/goals';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
@@ -48,6 +49,17 @@ export type AnswerResult =
   | { kind: 'blocked'; proposal: Proposal; room: string } // ya no cabe en los topes
   | { kind: 'envelope_done'; proposal: Proposal } // sobre virtual (D12): se apartó sin mover plata
   | { kind: 'belo_error'; proposal: Proposal; message: string };
+
+// H-36 "divide…" y "mándale…": lo que resulta de pedir una transferencia por el chat (issue #15)
+export type TransferCommand = Extract<Command, { type: 'split' | 'send' }>;
+export type TransferResult =
+  | { kind: 'proposed'; proposal: Proposal } // anunciar con announceProposal, igual que las reglas
+  | { kind: 'contact_none'; query: string }
+  | { kind: 'contact_ambiguous'; options: Contact[] }
+  | { kind: 'insufficient' } // no alcanza el saldo
+  | { kind: 'duplicate' } // mismo pedido en el mismo minuto
+  | { kind: 'capped'; room: string } // los topes no dejan espacio
+  | { kind: 'invalid'; reason: string }; // p. ej. "divide entre 1" o un total en cero
 
 export type ApprovalResult =
   | { ok: true; operation: Operation; proposal: Proposal; balances: Balance[] }
@@ -117,6 +129,44 @@ export class Orchestrator {
       expiresAt: new Date(this.nowMs() + PROPOSAL_TTL_MS).toISOString(),
     };
     return store.insertProposal(proposal) ? proposal : null;
+  }
+
+  // H-36 Pedido de Laura por el chat: resuelve el contacto, arma la transferencia por belotag y la
+  // deja como propuesta. Sigue el flujo de siempre: "1" → /aprobar → código, con topes.
+  async proposeTransfer(userId: string, cmd: TransferCommand): Promise<TransferResult> {
+    const { belo, store } = this.deps;
+    const [contacts, balances] = await Promise.all([belo.listContacts(userId), belo.getBalances(userId)]);
+    const query = cmd.type === 'split' ? cmd.payer : cmd.contact;
+    const match = resolveContact(contacts, query);
+    if (match.kind === 'none') return { kind: 'contact_none', query };
+    if (match.kind === 'ambiguous') return { kind: 'contact_ambiguous', options: match.options };
+
+    const colt = balances.find((b) => b.currency === 'COLt');
+    const base = {
+      userId,
+      contact: match.contact,
+      balance: { amount: colt?.available ?? '0.00', currency: 'COLt' as const },
+      now: this.deps.now(),
+    };
+    let draft;
+    try {
+      draft =
+        cmd.type === 'split'
+          ? buildSplitDraft({ ...base, total: cmd.total, people: cmd.people })
+          : buildSendDraft({ ...base, amount: cmd.amount });
+    } catch (e) {
+      // Lo que Laura escribió no tiene sentido como pago: se le explica, no se cae el chat
+      return { kind: 'invalid', reason: e instanceof Error ? e.message : String(e) };
+    }
+    if (!draft) return { kind: 'insufficient' };
+    if (store.hasIdemKey(draft.idemKey)) return { kind: 'duplicate' };
+
+    // Un pedido directo no se recorta en silencio: si no cabe en los topes, se dice
+    const room = capRoom(this.capLimits(userId), this.moved(userId));
+    if (toDecimal(draft.amount.amount).gt(room.amount)) return { kind: 'capped', room: room.amount.toFixed(2) };
+
+    const proposal = this.createProposal(draft);
+    return proposal ? { kind: 'proposed', proposal } : { kind: 'duplicate' };
   }
 
   existingIdemKeys(userId: string): Set<string> {
