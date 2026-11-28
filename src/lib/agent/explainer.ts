@@ -23,6 +23,14 @@ export const RULE_NAMES: Record<RuleType, string> = {
   monthly_cap: 'tope mensual',
 };
 
+/**
+ * Nombre de la regla para el texto. Los pedidos directos de Laura (H-36, 'manual_transfer') todavía no
+ * están en RuleType (issue #14); cuando entren al contrato, se agregan a RULE_NAMES.
+ */
+export function ruleName(type: RuleType | string): string {
+  return (RULE_NAMES as Record<string, string>)[type] ?? 'pedido tuyo';
+}
+
 export const OPCIONES = 'Responde *1* para aprobar, *2* para más tarde o *3* para no hacerlo.';
 
 const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
@@ -68,7 +76,7 @@ function balanceAfterText(m: Money): string {
 
 /** Mensaje corto de la propuesta (≤ 6 líneas para WhatsApp) y su porqué. */
 export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Explanation {
-  const regla = RULE_NAMES[p.ruleType];
+  const regla = ruleName(p.ruleType);
   const lines: string[] = [];
 
   if (p.ruleType === 'idle_balance' && p.inputs.balance && p.inputs.cushion) {
@@ -99,7 +107,7 @@ const INPUT_LABELS: Record<string, (v: string) => string> = {
 /** El "por qué": regla, datos usados y la cuenta paso a paso. */
 export function explainWhy(p: ExplainableProposal): string {
   const datos = Object.entries(p.inputs).map(([k, v]) => (INPUT_LABELS[k] ? INPUT_LABELS[k](v) : `${k}: ${v}`));
-  const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${RULE_NAMES[p.ruleType]}.`];
+  const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${ruleName(p.ruleType)}.`];
   if (datos.length) lines.push(`• Datos: ${datos.join(' · ')}.`);
   if (p.calculation) lines.push(`• Cuenta: ${p.calculation}.`);
   if (toDollars(p)) {
@@ -152,7 +160,7 @@ export function explainResult(op: Pick<Operation, 'status'>, p: ExplainablePropo
     case 'pending':
       return `Aprobado. Belo está procesando: ${actionText(p)}.`;
     case 'success':
-      return `Hecho: se completó ${actionText(p)} (regla: ${RULE_NAMES[p.ruleType]}). ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
+      return `Hecho: se completó ${actionText(p)} (regla: ${ruleName(p.ruleType)}). ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
     case 'failed':
       return `No se pudo ${actionText(p)}. Tu plata sigue igual.`;
     case 'expired':
