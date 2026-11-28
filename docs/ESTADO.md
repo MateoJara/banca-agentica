@@ -4,14 +4,19 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 2:20 p.m. · Sprint actual: **S0 Arranque** (1:45 a 3:00 p.m.)
+**Última actualización:** sáb 28 nov, 2:30 p.m. · Sprint actual: **S0 Arranque** (1:45 a 3:00 p.m.)
 
 ## Sprint Goal actual
 S0: en la URL de Vercel, "saldo" en el chat web responde con el saldo del mock.
 
 ## Qué funciona hoy
-- Nada desplegado todavía. En el repo solo hay documentos (`docs/`), la guía del equipo y los
-  plugins compartidos.
+- Esqueleto Next.js con `BeloMock` y los saldos de Laura en `/` (H-01, P1).
+- Router de comandos "saldo", "menú", "ayuda" y "1/2/3" con pruebas (H-32, P3).
+- Panel de demo en `/panel` (H-50, P4), probado en local: simular gasto o ingreso, adelantar el
+  reloj 1 h o 4 h y Reiniciar (vuelve saldos, movimientos y reloj a los datos de Laura).
+  Limitaciones hasta que P1 cierre el issue #4: los movimientos simulados no cambian el saldo del
+  mock, adelantar el reloj no dispara el vigía y el estado vive en memoria (en Vercel puede no
+  persistir entre invocaciones, igual que el mock).
 
 ## En curso
 | Quién | Qué |
@@ -19,7 +24,7 @@ S0: en la URL de Vercel, "saldo" en el chat web responde con el saldo del mock.
 | P1 Mateo | H-01 esqueleto Next.js + Vercel + Supabase, H-51 seed de Laura, inicio de H-02 `BeloClient` |
 | P2 Motor | Contratos con todos (15 min), inicio de H-10 saldo ocioso con pruebas |
 | P3 Conversación | Twilio sandbox y llave de Gemini; router y chat web con "saldo" |
-| P4 Panel y pitch | ESTADO, DECISIONES, borrador en HackRadar y guion v0; pedido a P1 de lo que necesita el panel |
+| P4 Panel y pitch | H-50 panel de demo (versión simulada lista; falta conectar con el vigía y el mock, issue #4). Borrador en HackRadar |
 
 ## Qué falta para el Sprint Goal
 - [ ] Esqueleto Next.js desplegado en Vercel (H-01).

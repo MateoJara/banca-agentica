@@ -1,0 +1,137 @@
+// Panel de demo (H-50): simular gasto o ingreso, adelantar el reloj y reiniciar.
+import { formatMoney } from '@/lib/agent/router';
+import { advanceAction, resetAction, simulateAction } from './actions';
+import { getDemoSnapshot } from './demo';
+
+// El estado cambia con cada botón
+export const dynamic = 'force-dynamic';
+
+const hora = new Intl.DateTimeFormat('es-CO', {
+  timeZone: 'America/Bogota',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const btn = 'rounded border px-3 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10';
+const input = 'rounded border bg-transparent px-2 py-2 text-sm';
+
+export default async function PanelPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  const snap = await getDemoSnapshot();
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-6 p-6 font-sans">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Panel de demo</h1>
+          <p className="text-sm opacity-70">Laura · Belo simulado</p>
+        </div>
+        <div className="text-right">
+          <p className="text-xs uppercase tracking-wide opacity-60">Hora de la demo</p>
+          <p className="font-mono text-lg" data-testid="clock">
+            {hora.format(new Date(snap.clock))}
+          </p>
+        </div>
+      </header>
+
+      {error && (
+        <p role="alert" className="rounded border border-red-500 bg-red-500/10 p-3 text-sm">
+          {error}
+        </p>
+      )}
+
+      <section className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-3 rounded border p-4">
+          <h2 className="font-semibold">Simular movimiento</h2>
+          <form action={simulateAction} className="space-y-2">
+            <div className="flex gap-2">
+              <select name="kind" className={input} aria-label="Tipo">
+                <option value="expense">Gasto</option>
+                <option value="income">Ingreso</option>
+              </select>
+              <input
+                name="amount"
+                inputMode="decimal"
+                required
+                placeholder="45000"
+                aria-label="Monto en pesos"
+                className={`${input} w-full font-mono`}
+              />
+            </div>
+            <input
+              name="description"
+              maxLength={60}
+              placeholder="Descripción (opcional)"
+              aria-label="Descripción"
+              className={`${input} w-full`}
+            />
+            <button type="submit" className={btn}>
+              Simular
+            </button>
+          </form>
+        </div>
+
+        <div className="space-y-3 rounded border p-4">
+          <h2 className="font-semibold">Reloj y reinicio</h2>
+          <div className="flex flex-wrap gap-2">
+            {[1, 4].map((h) => (
+              <form key={h} action={advanceAction}>
+                <input type="hidden" name="hours" value={h} />
+                <button type="submit" className={btn}>
+                  Adelantar {h} h
+                </button>
+              </form>
+            ))}
+          </div>
+          <form action={resetAction}>
+            <button type="submit" className={`${btn} border-red-500 text-red-600`}>
+              Reiniciar demo
+            </button>
+          </form>
+          <p className="text-xs opacity-60">
+            Reiniciar vuelve saldos, movimientos y reloj a los datos de Laura.
+          </p>
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Saldos</h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {snap.balances.map((b) => (
+            <li key={b.currency} className="flex justify-between rounded border p-3">
+              <span>{b.currency}</span>
+              <span className="font-mono">{formatMoney({ amount: b.available, currency: b.currency })}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs opacity-60">
+          Por ahora los movimientos simulados no cambian el saldo del mock (pendiente de P1, issue #4).
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Movimientos</h2>
+        <ul className="divide-y rounded border">
+          {snap.transactions.map((t) => (
+            <li key={t.id} className="flex items-center justify-between gap-4 p-3 text-sm">
+              <div>
+                <p>{t.description ?? t.counterparty ?? t.type}</p>
+                <p className="text-xs opacity-60">
+                  {hora.format(new Date(t.at))}
+                  {t.id.startsWith('sim-') && ' · simulado'}
+                </p>
+              </div>
+              <span className={`font-mono ${t.direction === 'in' ? 'text-green-600' : ''}`}>
+                {t.direction === 'in' ? '+' : '−'}
+                {formatMoney(t.amount)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}
