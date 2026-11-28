@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InboundMessage, Money } from './contratos-temp';
+import type { InboundMessage, Money } from '@/contratos';
 import { formatMoney, handleMessage, MENU, NO_ENTENDI, parseCommand, SIN_PROPUESTA, type RouterDeps } from './router';
 
 const saldosLaura: Money[] = [

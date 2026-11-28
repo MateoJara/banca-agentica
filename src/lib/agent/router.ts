@@ -1,7 +1,7 @@
 // Router de comandos (H-32). Lo usan igual el chat web y WhatsApp (H-30, H-31):
 // el mismo texto de entrada produce el mismo texto de salida en ambos canales.
 // No mueve plata: solo lee el saldo a través de las dependencias que recibe.
-import type { Command, InboundMessage, Money } from './contratos-temp';
+import type { Command, InboundMessage, Money } from '@/contratos';
 
 /** Lo que el router necesita de otros módulos. Se inyecta para poder simularlo. */
 export type RouterDeps = {
