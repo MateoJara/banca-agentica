@@ -63,10 +63,10 @@ describe('respuestas', () => {
   });
 
   it('propuesta de envío: monto, destino, "pedido tuyo" y opciones', () => {
-    const proposal = {
+    const proposal: Proposal = {
       id: 'p1',
       userId: 'laura',
-      ruleType: 'manual_transfer', // todavía no está en RuleType (#14)
+      ruleType: 'manual_transfer', // contrato #14
       action: 'transfer_belotag',
       amount: cop('45000.00'),
       to: { belotag: '@sofi' },
@@ -76,7 +76,7 @@ describe('respuestas', () => {
       idemKey: 'k',
       status: 'proposed',
       expiresAt: '',
-    } as unknown as Proposal;
+    };
     const r = transferText({ kind: 'proposed', proposal });
     expect(r).toContain('enviar $45.000 a @sofi (regla: pedido tuyo)');
     expect(r).toContain('*1* para aprobar');

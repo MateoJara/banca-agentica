@@ -24,10 +24,7 @@ export const RULE_NAMES: Record<RuleType, string> = {
   manual_transfer: 'pedido tuyo', // H-36, contrato #14 (P1)
 };
 
-/**
- * Nombre de la regla para el texto. Los pedidos directos de Laura (H-36, 'manual_transfer') todavía no
- * están en RuleType (issue #14); cuando entren al contrato, se agregan a RULE_NAMES.
- */
+/** Nombre de la regla para el texto. Si llega un tipo que aún no tiene nombre, no se rompe el mensaje. */
 export function ruleName(type: RuleType | string): string {
   return (RULE_NAMES as Record<string, string>)[type] ?? 'pedido tuyo';
 }
