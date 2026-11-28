@@ -18,7 +18,7 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | 8 | H-20 | Propuesta → "1" → preview → aprobación tipo Belo → estados | 2 h | P2 | S1 | pendiente |
 | 9 | H-21 | Explicación (plantillas + IA opcional) y comando "por qué" | 1 h | P3 | S1 | en curso |
 | 10 | H-03 | Vigía con reloj simulado (gasto, ingreso, inactividad) | 1 h | P1 | S1 | hecha |
-| 11 | H-50 | Panel de demo: simular gasto o ingreso, adelantar reloj, reiniciar | 1 h | P4 | S1 | en curso |
+| 11 | H-50 | Panel de demo: simular gasto o ingreso, adelantar reloj, reiniciar | 1 h | P4 | S1 | hecha |
 | 12 | H-31 | WhatsApp por Twilio sandbox: webhook firmado, respuestas y aprobación | 2 h | P3 | S1-S2 | en curso |
 | 13 | H-11 | Redondeo a sobre y propuesta en lote diario | 1 h | P2 | S2 | pendiente |
 | 14 | H-13 | Metas con sobres virtuales y comando "metas" | 1 h | P2 | S2 | pendiente |
