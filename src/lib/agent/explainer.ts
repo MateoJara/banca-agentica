@@ -21,6 +21,7 @@ export const RULE_NAMES: Record<RuleType, string> = {
   payday: 'quincena',
   daily_cap: 'tope diario',
   monthly_cap: 'tope mensual',
+  manual_transfer: 'pedido tuyo', // H-36, contrato #14 (P1)
 };
 
 export const OPCIONES = 'Responde *1* para aprobar, *2* para más tarde o *3* para no hacerlo.';

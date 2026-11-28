@@ -23,6 +23,7 @@ export const RULE_LABEL: Record<RuleType, string> = {
   payday: 'Quincena',
   daily_cap: 'Tope diario',
   monthly_cap: 'Tope mensual',
+  manual_transfer: 'Pedido de Laura', // H-36, contrato #14 (P1)
 };
 
 export const STATUS_LABEL: Record<OpStatus, string> = {
