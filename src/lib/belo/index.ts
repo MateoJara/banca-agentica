@@ -5,6 +5,7 @@ import type { BeloClient } from './types';
 
 export type { Balance, BeloClient, Contact, Preview, TransferInput, Tx } from './types';
 export { LAURA_ID } from './laura';
+export { MOCK_COLT_PER_USDT, PREVIEW_TTL_MS, type ApproveResult } from './mock';
 
 // Una sola instancia por proceso, para que el estado del mock se comparta entre peticiones
 const globalForBelo = globalThis as unknown as { beloMock?: BeloMock };
