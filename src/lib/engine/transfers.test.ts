@@ -49,6 +49,14 @@ describe('H-36 mándale', () => {
     expect(a.idemKey).not.toBe(c.idemKey);
   });
 
+  it('rechaza "50.000" con punto de miles en vez de leerlo como 50 pesos', () => {
+    const base = { userId: 'laura', contact: mama, balance, now: NOW };
+    expect(() => buildSendDraft({ ...base, amount: { amount: '50.000', currency: 'COLt' } })).toThrow();
+    expect(() =>
+      buildSplitDraft({ ...base, contact: sofi, total: { amount: '180.000', currency: 'COLt' }, people: 4 }),
+    ).toThrow();
+  });
+
   it('no propone si no alcanza, si es cero o en otra moneda', () => {
     const base = { userId: 'laura', contact: mama, balance, now: NOW };
     expect(buildSendDraft({ ...base, amount: { amount: '2000000.00', currency: 'COLt' } })).toBeNull();

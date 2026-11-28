@@ -337,6 +337,123 @@ describe('H-22 vencimiento y aviso', () => {
   });
 });
 
+describe('D12 sobres virtuales (redondeo en COLt)', () => {
+  const sobre: ProposalDraft = {
+    ...draft,
+    ruleType: 'round_up',
+    action: 'envelope_only',
+    amount: { amount: '11400.00', currency: 'COLt' },
+    to: undefined,
+    balanceAfter: { amount: '1200000.00', currency: 'COLt' },
+    idemKey: 'laura:round_up:2026-11-28',
+  };
+  const envelopes = () => [
+    { id: 'env-viaje', name: 'Viaje', kind: 'goal' as const, target: '3000000.00', balance: '930000.00', currency: 'COLt' as const },
+    { id: 'env-redondeo', name: 'Redondeo', kind: 'round_up' as const, target: null, balance: '0.00', currency: 'COLt' as const },
+  ];
+
+  beforeEach(() => {
+    orch = new Orchestrator({ belo, approver: belo, store, now: () => clock, initialEnvelopes: envelopes });
+  });
+
+  it('"1" lo completa sin pasar por Belo y suma al sobre de redondeo', async () => {
+    orch.createProposal(sobre);
+    const answer = await orch.answerProposal('laura', 1);
+    expect(answer).toMatchObject({ kind: 'envelope_done', proposal: { status: 'success' } });
+    expect(belo.previews).toHaveLength(0);
+    expect(orch.envelopes('laura').find((e) => e.id === 'env-redondeo')!.balance).toBe('11400.00');
+  });
+
+  it('no cuenta contra los topes ni se recorta', async () => {
+    // Tope diario casi lleno por una conversión real
+    orch.createProposal({ ...draft, amount: { amount: '990000.00', currency: 'COLt' }, idemKey: 'k1' });
+    await orch.answerProposal('laura', 1);
+    await orch.approveOperation('ref-1', CODE);
+
+    const p = orch.createProposal(sobre)!;
+    expect(p.amount.amount).toBe('11400.00');
+    expect((await orch.answerProposal('laura', 1)).kind).toBe('envelope_done');
+
+    // Y el sobre no ocupó tope: una conversión de 10.000 todavía cabe
+    expect(orch.createProposal({ ...draft, amount: { amount: '10000.00', currency: 'COLt' }, idemKey: 'k3' })!.amount.amount).toBe(
+      '10000.00',
+    );
+  });
+
+  it('"3" lo rechaza sin tocar el sobre', async () => {
+    orch.createProposal(sobre);
+    expect((await orch.answerProposal('laura', 3)).kind).toBe('rejected');
+    expect(orch.envelopes('laura').find((e) => e.id === 'env-redondeo')!.balance).toBe('0.00');
+  });
+});
+
+describe('H-36 transferencias pedidas por el chat', () => {
+  beforeEach(() => {
+    belo.listContacts = async () => [
+      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-laura' },
+      { id: 'ct-sofi', name: 'Sofi', belotag: '@sofi' },
+    ];
+  });
+
+  const send = (amount: string, contact: string) =>
+    ({ type: 'send', amount: { amount, currency: 'COLt' }, contact }) as const;
+
+  it('"mándale 50 mil a mamá": propuesta por belotag que se aprueba con el flujo de siempre', async () => {
+    const r = await orch.proposeTransfer('laura', send('50000', 'mamá'));
+    expect(r).toMatchObject({
+      kind: 'proposed',
+      proposal: { ruleType: 'manual_transfer', action: 'transfer_belotag', to: { belotag: '@mama-laura' }, status: 'proposed' },
+    });
+    const answer = await orch.answerProposal('laura', 1);
+    expect(answer.kind).toBe('awaiting_approval');
+    expect(belo.previews[0]).toMatchObject({ kind: 'transfer_belotag', to: { belotag: '@mama-laura' } });
+  });
+
+  it('"divide 180 mil entre 4, pagó @sofi": 45.000 para Sofi', async () => {
+    const r = await orch.proposeTransfer('laura', {
+      type: 'split',
+      total: { amount: '180000', currency: 'COLt' },
+      people: 4,
+      payer: '@sofi',
+    });
+    expect(r).toMatchObject({ kind: 'proposed', proposal: { amount: { amount: '45000.00' }, to: { belotag: '@sofi' } } });
+  });
+
+  it('contacto que no existe o ambiguo', async () => {
+    expect(await orch.proposeTransfer('laura', send('50000', 'papá'))).toEqual({ kind: 'contact_none', query: 'papá' });
+    belo.listContacts = async () => [
+      { id: 'a', name: 'Sofi', belotag: '@sofi' },
+      { id: 'b', name: 'Sofía', belotag: '@sofia-r' },
+    ];
+    expect((await orch.proposeTransfer('laura', send('50000', 'sof'))).kind).toBe('contact_ambiguous');
+  });
+
+  it('"divide entre 1" o un total en cero se explican sin romper el chat', async () => {
+    const split = (amount: string, people: number) =>
+      orch.proposeTransfer('laura', { type: 'split', total: { amount, currency: 'COLt' }, people, payer: '@sofi' });
+    expect(await split('180000', 1)).toEqual({ kind: 'invalid', reason: 'Se divide entre 2 y 20 personas' });
+    expect(await split('180000', 30)).toMatchObject({ kind: 'invalid' });
+    expect(await split('0', 4)).toMatchObject({ kind: 'invalid', reason: 'El total debe ser mayor que cero' });
+    expect(await orch.proposeTransfer('laura', send('50.000', 'mamá'))).toMatchObject({ kind: 'invalid' });
+  });
+
+  it('no alcanza el saldo', async () => {
+    expect(await orch.proposeTransfer('laura', send('5000000', 'mamá'))).toEqual({ kind: 'insufficient' });
+  });
+
+  it('el mismo pedido dos veces en el mismo minuto no se duplica', async () => {
+    await orch.proposeTransfer('laura', send('50000', 'mamá'));
+    expect(await orch.proposeTransfer('laura', send('50000', 'mamá'))).toEqual({ kind: 'duplicate' });
+  });
+
+  it('si no cabe en los topes lo dice en vez de recortar', async () => {
+    orch.createProposal({ ...draft, amount: { amount: '980000.00', currency: 'COLt' }, idemKey: 'k1' });
+    await orch.answerProposal('laura', 1);
+    await orch.approveOperation('ref-1', CODE);
+    expect(await orch.proposeTransfer('laura', send('50000', 'mamá'))).toEqual({ kind: 'capped', room: '20000.00' });
+  });
+});
+
 describe('máquina de estados', () => {
   it('solo avanza', () => {
     expect(transition('proposed', 'awaiting_approval')).toBe('awaiting_approval');

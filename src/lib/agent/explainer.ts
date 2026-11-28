@@ -149,6 +149,8 @@ export function explainAnswer(r: AnswerResult): string {
       return 'Belo no respondió ahora y no se movió nada. Intenta de nuevo con *1* en un momento.';
     case 'blocked': // H-23 (P2): otra operación ya ocupó el tope
       return `No lo hice porque pasaría tus topes. Por ahora te quedan ${formatMoney({ amount: r.room, currency: 'COLt' })} disponibles. No se movió nada.`;
+    case 'envelope_done': // D12 (P2): sobre virtual, sin pasar por Belo
+      return `Listo, aparté ${formatMoney(r.proposal.amount)} en tu sobre. La plata sigue en tus pesos; el sobre solo la marca para tu meta.`;
   }
 }
 

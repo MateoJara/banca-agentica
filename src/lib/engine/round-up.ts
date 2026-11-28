@@ -76,10 +76,10 @@ export function evaluateRoundUpBatch(input: RoundUpInput): ProposalDraft | null 
   return {
     userId,
     ruleType: 'round_up',
-    // [por confirmar] Igual que H-10: apartar = convertir a USDT (ver idle-balance.ts)
-    action: 'convert',
+    // D12: el redondeo se queda en COLt como sobre virtual. No pasa por Belo ni mueve plata.
+    action: 'envelope_only',
     amount: { amount: toAmountText(total), currency: 'COLt' },
-    to: { currency: 'USDT', ...(params.envelopeId ? { envelopeId: params.envelopeId } : {}) },
+    ...(params.envelopeId ? { to: { envelopeId: params.envelopeId } } : {}),
     inputs: {
       multiple: multiple.toFixed(),
       expenses: String(parts.length),
@@ -89,7 +89,8 @@ export function evaluateRoundUpBatch(input: RoundUpInput): ProposalDraft | null 
     calculation:
       `${parts.map((p) => formatCop(p.round)).join(' + ')} = ${formatCop(total)}` +
       ` (redondeo a ${formatCop(multiple)} de ${parts.length} ${parts.length === 1 ? 'gasto' : 'gastos'})`,
-    balanceAfter: { amount: toAmountText(current.minus(total)), currency: 'COLt' },
+    // La plata sigue en tus pesos: el sobre es solo una etiqueta sobre el saldo
+    balanceAfter: { amount: toAmountText(current), currency: 'COLt' },
     idemKey,
   };
 }

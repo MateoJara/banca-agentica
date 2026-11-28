@@ -1,7 +1,8 @@
 // H-20 Orquestador: propuesta → "1" → preview en Belo → aprobación con código → resultado.
 // Es el único módulo que mueve plata, y solo a través de BeloClient. La IA nunca llega aquí.
-import type { Operation, OpStatus, Proposal, Rule } from '@/contratos';
-import type { Balance, BeloClient, Tx } from '@/lib/belo';
+import type { Command, Operation, OpStatus, Proposal, Rule } from '@/contratos';
+import type { Balance, BeloClient, Contact, Tx } from '@/lib/belo';
+import { buildSendDraft, buildSplitDraft, resolveContact } from '@/lib/engine/transfers';
 import { applyCaps, capLimitsFromRules, capRoom, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import { creditEnvelope, envelopeFor, goalsProgress, type Envelope, type GoalProgress } from '@/lib/engine/goals';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
@@ -46,7 +47,19 @@ export type AnswerResult =
   | { kind: 'postponed'; proposal: Proposal }
   | { kind: 'expired'; proposal: Proposal }
   | { kind: 'blocked'; proposal: Proposal; room: string } // ya no cabe en los topes
+  | { kind: 'envelope_done'; proposal: Proposal } // sobre virtual (D12): se apartó sin mover plata
   | { kind: 'belo_error'; proposal: Proposal; message: string };
+
+// H-36 "divide…" y "mándale…": lo que resulta de pedir una transferencia por el chat (issue #15)
+export type TransferCommand = Extract<Command, { type: 'split' | 'send' }>;
+export type TransferResult =
+  | { kind: 'proposed'; proposal: Proposal } // anunciar con announceProposal, igual que las reglas
+  | { kind: 'contact_none'; query: string }
+  | { kind: 'contact_ambiguous'; options: Contact[] }
+  | { kind: 'insufficient' } // no alcanza el saldo
+  | { kind: 'duplicate' } // mismo pedido en el mismo minuto
+  | { kind: 'capped'; room: string } // los topes no dejan espacio
+  | { kind: 'invalid'; reason: string }; // p. ej. "divide entre 1" o un total en cero
 
 export type ApprovalResult =
   | { ok: true; operation: Operation; proposal: Proposal; balances: Balance[] }
@@ -79,13 +92,15 @@ export class Orchestrator {
     for (const op of store.listOperations()) {
       if (!COUNTS_AGAINST_CAPS.includes(op.status)) continue;
       const p = store.getProposal(op.proposalId);
-      if (p && p.userId === userId) items.push({ amount: p.amount, at: op.updatedAt });
+      // Los sobres virtuales no mueven plata: no cuentan contra los topes
+      if (p && p.userId === userId && p.action !== 'envelope_only') items.push({ amount: p.amount, at: op.updatedAt });
     }
     return sumMoved(items, this.deps.now());
   }
 
   // ¿Esta propuesta todavía cabe en los topes? Devuelve el espacio que queda si no cabe.
   private exceedsCaps(p: Proposal): string | null {
+    if (p.action === 'envelope_only') return null; // no mueve plata
     // Sin conversión a pesos no se puede validar el tope: se bloquea (ver applyCaps)
     if (p.amount.currency !== 'COLt') return '0.00';
     const room = capRoom(this.capLimits(p.userId), this.moved(p.userId));
@@ -103,7 +118,9 @@ export class Orchestrator {
   createProposal(input: ProposalDraft): Proposal | null {
     const { store } = this.deps;
     if (store.hasIdemKey(input.idemKey)) return null;
-    const draft = applyCaps(input, this.capLimits(input.userId), this.moved(input.userId));
+    // Los sobres virtuales (D12) no mueven plata: no se recortan por topes
+    const draft =
+      input.action === 'envelope_only' ? input : applyCaps(input, this.capLimits(input.userId), this.moved(input.userId));
     if (!draft) return null;
     const proposal: Proposal = {
       ...draft,
@@ -112,6 +129,44 @@ export class Orchestrator {
       expiresAt: new Date(this.nowMs() + PROPOSAL_TTL_MS).toISOString(),
     };
     return store.insertProposal(proposal) ? proposal : null;
+  }
+
+  // H-36 Pedido de Laura por el chat: resuelve el contacto, arma la transferencia por belotag y la
+  // deja como propuesta. Sigue el flujo de siempre: "1" → /aprobar → código, con topes.
+  async proposeTransfer(userId: string, cmd: TransferCommand): Promise<TransferResult> {
+    const { belo, store } = this.deps;
+    const [contacts, balances] = await Promise.all([belo.listContacts(userId), belo.getBalances(userId)]);
+    const query = cmd.type === 'split' ? cmd.payer : cmd.contact;
+    const match = resolveContact(contacts, query);
+    if (match.kind === 'none') return { kind: 'contact_none', query };
+    if (match.kind === 'ambiguous') return { kind: 'contact_ambiguous', options: match.options };
+
+    const colt = balances.find((b) => b.currency === 'COLt');
+    const base = {
+      userId,
+      contact: match.contact,
+      balance: { amount: colt?.available ?? '0.00', currency: 'COLt' as const },
+      now: this.deps.now(),
+    };
+    let draft;
+    try {
+      draft =
+        cmd.type === 'split'
+          ? buildSplitDraft({ ...base, total: cmd.total, people: cmd.people })
+          : buildSendDraft({ ...base, amount: cmd.amount });
+    } catch (e) {
+      // Lo que Laura escribió no tiene sentido como pago: se le explica, no se cae el chat
+      return { kind: 'invalid', reason: e instanceof Error ? e.message : String(e) };
+    }
+    if (!draft) return { kind: 'insufficient' };
+    if (store.hasIdemKey(draft.idemKey)) return { kind: 'duplicate' };
+
+    // Un pedido directo no se recorta en silencio: si no cabe en los topes, se dice
+    const room = capRoom(this.capLimits(userId), this.moved(userId));
+    if (toDecimal(draft.amount.amount).gt(room.amount)) return { kind: 'capped', room: room.amount.toFixed(2) };
+
+    const proposal = this.createProposal(draft);
+    return proposal ? { kind: 'proposed', proposal } : { kind: 'duplicate' };
   }
 
   existingIdemKeys(userId: string): Set<string> {
@@ -222,11 +277,24 @@ export class Orchestrator {
       store.updateProposal(rejected);
       return { kind: 'rejected', proposal: rejected };
     }
-    // [por confirmar] "2" = ahora no: sigue pendiente hasta que venza
+    // "2" = más tarde (así lo muestra el menú de P3): sigue pendiente hasta que venza
     if (option === 2) return { kind: 'postponed', proposal: latest };
 
+    // D12: un sobre virtual no mueve plata, así que no pasa por Belo. El "1" de Laura es la
+    // aprobación. Sigue los mismos estados (solo hacia adelante) y suma al sobre en success.
     if (latest.action === 'envelope_only') {
-      return { kind: 'belo_error', proposal: latest, message: 'Esta propuesta no pasa por Belo' };
+      const internal: Operation = {
+        id: store.nextId('op'),
+        proposalId: latest.id,
+        beloRef: `sobre-${latest.id}`, // no es una referencia de Belo: no hubo operación en Belo
+        approvalUrl: '',
+        status: 'awaiting_approval',
+        updatedAt: this.deps.now(),
+      };
+      store.insertOperation(internal);
+      store.updateProposal(advance(latest, 'awaiting_approval'));
+      this.applyStatus(this.applyStatus(internal, 'pending'), 'success');
+      return { kind: 'envelope_done', proposal: store.getProposal(latest.id)! };
     }
 
     // H-23: otra operación pudo ocupar el tope desde que se creó la propuesta
