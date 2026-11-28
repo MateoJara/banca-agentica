@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import type { Proposal, Rule } from '@/contratos';
+import { evaluateIdleBalance } from '@/lib/engine/idle-balance';
+import { explainAnswer, explainProposal, explainResult, explainWhy } from './explainer';
+
+// Escenario del documento maestro (H-10): saldo 1.200.000, colchón 300.000, 4 h quieto → 450.000
+const rule: Rule = {
+  id: 'r1',
+  userId: 'laura',
+  type: 'idle_balance',
+  params: { cushion: '300000', idleHours: '4', percent: '50' },
+  active: true,
+};
+const draft = evaluateIdleBalance({
+  userId: 'laura',
+  event: { kind: 'idle_balance', available: { amount: '1200000.00', currency: 'COLt' }, idleSince: '2026-11-28T10:00:00-05:00' },
+  rule,
+  now: '2026-11-28T14:00:00-05:00',
+  existingIdemKeys: new Set(),
+})!;
+const proposal: Proposal = { ...draft, id: 'prop-1', status: 'proposed', expiresAt: '2026-11-28T19:15:00Z' };
+
+describe('explainProposal (plantilla, sin IA)', () => {
+  it('el motor sí produce la propuesta de ejemplo', () => {
+    expect(draft.amount.amount).toBe('450000.00');
+  });
+
+  it('cita la regla, el monto, el saldo final y las tasas', () => {
+    const { short } = explainProposal(draft, { COLt: '0.14', USDT: '0.10' });
+    expect(short).toContain('4 h quieto');
+    expect(short).toContain('$900.000 sobre tu colchón de $300.000');
+    expect(short).toContain('pasar $450.000 a dólares digitales (USDT)');
+    expect(short).toContain('regla: saldo ocioso');
+    expect(short).toContain('Te quedarían $750.000 en pesos');
+    expect(short).toContain('rinden 14% al año y USDT 10%');
+    expect(short).toContain('*1* para aprobar');
+  });
+
+  it('cabe en 6 líneas de WhatsApp', () => {
+    const { short } = explainProposal(draft, { COLt: '0.14', USDT: '0.10' });
+    expect(short.split('\n').length).toBeLessThanOrEqual(6);
+  });
+
+  it('sin tasas no inventa la línea de rendimiento', () => {
+    expect(explainProposal(draft).short).not.toContain('rinden');
+  });
+
+  it('funciona con la propuesta guardada por el orquestador', () => {
+    expect(explainProposal(proposal).short).toContain('$450.000');
+  });
+
+  it('una transferencia por belotag nombra el destino', () => {
+    const p = { ...draft, ruleType: 'payday' as const, action: 'transfer_belotag' as const, to: { belotag: '@mama' }, inputs: {} };
+    expect(explainProposal(p).short).toContain('enviar $450.000 a @mama (regla: quincena)');
+  });
+});
+
+describe('explainWhy ("por qué")', () => {
+  it('muestra la regla, los datos y la cuenta', () => {
+    const why = explainWhy(draft);
+    expect(why).toContain('Regla: saldo ocioso');
+    expect(why).toContain('saldo $1.200.000');
+    expect(why).toContain('colchón $300.000');
+    expect(why).toContain('4 h sin movimiento');
+    expect(why).toContain('apartar el 50%');
+    expect(why).toContain('1.200.000 - 300.000 = 900.000 × 50% = 450.000');
+    expect(why).toContain('Nada se mueve sin tu aprobación');
+  });
+});
+
+describe('explainAnswer (respuesta a 1/2/3)', () => {
+  it('"1" manda el link de Belo y nunca pide el código', () => {
+    const r = explainAnswer({
+      kind: 'awaiting_approval',
+      proposal,
+      operation: { id: 'op-1', proposalId: 'prop-1', beloRef: 'b1', approvalUrl: 'http://localhost:3000/aprobar/b1', status: 'awaiting_approval', updatedAt: '' },
+    });
+    expect(r).toContain('http://localhost:3000/aprobar/b1');
+    expect(r).toContain('nunca aquí');
+  });
+
+  it.each([
+    ['no_pending', 'No tienes ninguna propuesta pendiente'],
+    ['postponed', 'pendiente'],
+    ['rejected', 'no muevo nada'],
+    ['expired', 'venció'],
+  ] as const)('%s tiene su texto', (kind, text) => {
+    expect(explainAnswer(kind === 'no_pending' ? { kind } : { kind, proposal })).toContain(text);
+  });
+
+  it('error de Belo dice que no se movió nada', () => {
+    expect(explainAnswer({ kind: 'belo_error', proposal, message: 'timeout' })).toContain('no se movió nada');
+  });
+});
+
+describe('explainResult (cómo terminó)', () => {
+  it('éxito dice qué se hizo y cuánto queda', () => {
+    const r = explainResult({ status: 'success' }, draft);
+    expect(r).toContain('Hecho');
+    expect(r).toContain('Te quedan $750.000');
+  });
+  it('fallo aclara que la plata sigue igual', () => {
+    expect(explainResult({ status: 'failed' }, draft)).toContain('Tu plata sigue igual');
+  });
+  it('vencida aclara que no se movió nada', () => {
+    expect(explainResult({ status: 'expired' }, draft)).toContain('No se movió nada');
+  });
+});

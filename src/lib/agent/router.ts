@@ -9,14 +9,19 @@ export type RouterDeps = {
   getBalances(userId: string): Promise<Money[]>;
   /** Responde a "1", "2" o "3" sobre la propuesta pendiente (orquestador, P2). Opcional mientras no exista. */
   answerProposal?(userId: string, option: 1 | 2 | 3): Promise<string>;
+  /** El "por qué" de la última propuesta (H-21), o undefined si no hay ninguna. */
+  explainLatest?(userId: string): Promise<string | undefined>;
 };
 
 export const MENU =
   'Esto es lo que puedo hacer:\n' +
   '• *saldo*: cuánto tienes disponible\n' +
+  '• *por qué*: la cuenta de mi última propuesta\n' +
   '• *menú*: ver esta lista\n' +
   '• *ayuda*: cómo funciono\n' +
-  '• *1*, *2* o *3*: responder a una propuesta';
+  '• *1*, *2* o *3*: aprobar, más tarde o no';
+
+export const SIN_EXPLICACION = 'Todavía no te he hecho ninguna propuesta, así que no hay nada que explicar.';
 
 export const AYUDA =
   'Soy tu agente de ahorro. Reviso tu saldo con las reglas que tú fijas y, cuando veo algo para ahorrar, ' +
@@ -46,6 +51,7 @@ export function parseCommand(text: string | undefined): Command {
   }
   if (/^(menu|opciones|comandos|hola|buenas|inicio)$/.test(t)) return { type: 'menu' };
   if (/^(ayuda|help|como funcionas)$/.test(t)) return { type: 'help' };
+  if (/^(por que|porque|explicame|explica|y eso)( me (lo )?propones| eso)?$/.test(t)) return { type: 'why' };
   const opt = /^(?:opcion )?([123])$/.exec(t);
   if (opt) return { type: 'answer', option: Number(opt[1]) as 1 | 2 | 3 };
   return { type: 'unknown' };
@@ -85,6 +91,8 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
       return MENU;
     case 'help':
       return AYUDA;
+    case 'why':
+      return (await deps.explainLatest?.(msg.from)) ?? SIN_EXPLICACION;
     case 'answer':
       return deps.answerProposal ? deps.answerProposal(msg.from, cmd.option) : SIN_PROPUESTA;
     default:

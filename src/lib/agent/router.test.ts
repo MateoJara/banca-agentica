@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InboundMessage, Money } from '@/contratos';
-import { formatMoney, handleMessage, MENU, NO_ENTENDI, parseCommand, SIN_PROPUESTA, type RouterDeps } from './router';
+import { formatMoney, handleMessage, MENU, NO_ENTENDI, parseCommand, SIN_EXPLICACION, SIN_PROPUESTA, type RouterDeps } from './router';
 
 const saldosLaura: Money[] = [
   { amount: '1450000.00', currency: 'COLt' },
@@ -21,6 +21,9 @@ describe('parseCommand', () => {
   });
   it.each(['menú', 'menu', 'Hola'])('"%s" es menú', (t) => {
     expect(parseCommand(t)).toEqual({ type: 'menu' });
+  });
+  it.each(['por qué', '¿Por qué?', 'porque', 'explícame', 'por qué me lo propones'])('"%s" es por qué', (t) => {
+    expect(parseCommand(t)).toEqual({ type: 'why' });
   });
   it('"ayuda" es ayuda', () => {
     expect(parseCommand('Ayuda')).toEqual({ type: 'help' });
@@ -78,6 +81,15 @@ describe('handleMessage', () => {
   it('"2" se pasa al orquestador cuando existe', async () => {
     const r = await handleMessage(msg('2'), { ...deps, answerProposal: async (_u, o) => `opción ${o}` });
     expect(r).toBe('opción 2');
+  });
+
+  it('"por qué" sin propuestas lo dice claro', async () => {
+    expect(await handleMessage(msg('¿Por qué?'), deps)).toBe(SIN_EXPLICACION);
+  });
+
+  it('"por qué" muestra la explicación de la última propuesta', async () => {
+    const r = await handleMessage(msg('por qué'), { ...deps, explainLatest: async () => 'Regla: saldo ocioso' });
+    expect(r).toBe('Regla: saldo ocioso');
   });
 
   it('sin saldos responde algo claro', async () => {
