@@ -4,6 +4,7 @@
 import Decimal from 'decimal.js';
 import type { Command, InboundMessage, Money } from '@/contratos';
 import { parseAmountCop } from './amount';
+import type { GoalProgress } from '@/lib/engine/goals';
 import type { Interpreted } from './interpreter';
 
 /** Lo que el router necesita de otros módulos. Se inyecta para poder simularlo. */
@@ -18,13 +19,27 @@ export type RouterDeps = {
   getCushion(userId: string): Promise<string>;
   /** Intérprete IA (H-34) para frases que las regex no entienden. null = no entendió o falló. */
   interpret?(text: string): Promise<Interpreted | null>;
+  /** Metas con su avance (H-13, orquestador de P2). */
+  getGoals?(userId: string): Promise<GoalProgress[]>;
 };
+
+export const SIN_METAS = 'Todavía no tienes metas. Puedes crearlas desde el panel.';
+
+function goalsText(goals: GoalProgress[]): string {
+  if (goals.length === 0) return SIN_METAS;
+  const cop = (a: string) => formatMoney({ amount: a, currency: 'COLt' });
+  return (
+    'Tus metas:\n' +
+    goals.map((g) => `• ${g.name}: ${cop(g.saved)} de ${cop(g.target)} (${g.percent}%)`).join('\n')
+  );
+}
 
 export const ALCANZA_SIN_MONTO = '¿Por cuánto? Escríbeme por ejemplo: *¿me alcanza para 280 mil?*';
 
 export const MENU =
   'Esto es lo que puedo hacer:\n' +
   '• *saldo*: cuánto tienes disponible\n' +
+  '• *metas*: cómo van tus ahorros\n' +
   '• *por qué*: la cuenta de mi última propuesta\n' +
   '• *¿me alcanza para 280 mil?*: si puedes gastar sin tocar tu colchón\n' +
   '• *menú*: ver esta lista\n' +
@@ -61,6 +76,7 @@ export function parseCommand(text: string | undefined): Command {
   }
   if (/^(menu|opciones|comandos|hola|buenas|inicio)$/.test(t)) return { type: 'menu' };
   if (/^(ayuda|help|como funcionas)$/.test(t)) return { type: 'help' };
+  if (/^(mis |ver )?(metas|sobres|ahorros)$/.test(t) || t === 'como van mis metas') return { type: 'goals' };
   if (/^(por que|porque|explicame|explica|y eso)( me (lo )?propones| eso)?$/.test(t)) return { type: 'why' };
   const opt = /^(?:opcion )?([123])$/.exec(t);
   if (opt) return { type: 'answer', option: Number(opt[1]) as 1 | 2 | 3 };
@@ -145,6 +161,8 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
       return AYUDA;
     case 'why':
       return (await deps.explainLatest?.(msg.from)) ?? SIN_EXPLICACION;
+    case 'goals':
+      return goalsText((await deps.getGoals?.(msg.from)) ?? []);
     case 'answer':
       return deps.answerProposal ? deps.answerProposal(msg.from, cmd.option) : SIN_PROPUESTA;
     case 'can_afford': {

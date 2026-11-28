@@ -136,6 +136,18 @@ describe('handleMessage', () => {
     expect(r).toBe('opción 2');
   });
 
+  it('"metas" muestra el avance de cada meta', async () => {
+    const r = await handleMessage(msg('mis metas'), {
+      ...deps,
+      getGoals: async () => [{ id: 'g1', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31 }],
+    });
+    expect(r).toBe('Tus metas:\n• Viaje: $930.000 de $3.000.000 (31%)');
+  });
+
+  it('"metas" sin metas lo dice', async () => {
+    expect(await handleMessage(msg('metas'), deps)).toBe('Todavía no tienes metas. Puedes crearlas desde el panel.');
+  });
+
   it('"por qué" sin propuestas lo dice claro', async () => {
     expect(await handleMessage(msg('¿Por qué?'), deps)).toBe(SIN_EXPLICACION);
   });
