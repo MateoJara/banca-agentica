@@ -1,7 +1,9 @@
 // Router de comandos (H-32). Lo usan igual el chat web y WhatsApp (H-30, H-31):
 // el mismo texto de entrada produce el mismo texto de salida en ambos canales.
 // No mueve plata: solo lee el saldo a través de las dependencias que recibe.
+import Decimal from 'decimal.js';
 import type { Command, InboundMessage, Money } from '@/contratos';
+import { parseAmountCop } from './amount';
 
 /** Lo que el router necesita de otros módulos. Se inyecta para poder simularlo. */
 export type RouterDeps = {
@@ -11,12 +13,17 @@ export type RouterDeps = {
   answerProposal?(userId: string, option: 1 | 2 | 3): Promise<string>;
   /** El "por qué" de la última propuesta (H-21), o undefined si no hay ninguna. */
   explainLatest?(userId: string): Promise<string | undefined>;
+  /** Colchón de la persona en pesos, string decimal ("300000"), para "¿me alcanza?" (H-33). */
+  getCushion(userId: string): Promise<string>;
 };
+
+export const ALCANZA_SIN_MONTO = '¿Por cuánto? Escríbeme por ejemplo: *¿me alcanza para 280 mil?*';
 
 export const MENU =
   'Esto es lo que puedo hacer:\n' +
   '• *saldo*: cuánto tienes disponible\n' +
   '• *por qué*: la cuenta de mi última propuesta\n' +
+  '• *¿me alcanza para 280 mil?*: si puedes gastar sin tocar tu colchón\n' +
   '• *menú*: ver esta lista\n' +
   '• *ayuda*: cómo funciono\n' +
   '• *1*, *2* o *3*: aprobar, más tarde o no';
@@ -54,7 +61,36 @@ export function parseCommand(text: string | undefined): Command {
   if (/^(por que|porque|explicame|explica|y eso)( me (lo )?propones| eso)?$/.test(t)) return { type: 'why' };
   const opt = /^(?:opcion )?([123])$/.exec(t);
   if (opt) return { type: 'answer', option: Number(opt[1]) as 1 | 2 | 3 };
+  if (isCanAffordQuestion(t)) {
+    const amount = parseAmountCop(text ?? '');
+    if (amount) return { type: 'can_afford', amount: { amount, currency: 'COLt' } };
+  }
   return { type: 'unknown' };
+}
+
+/** "¿me alcanza…?", "¿puedo gastar…?", "¿tengo para…?" (sobre el texto ya normalizado). */
+function isCanAffordQuestion(normalized: string): boolean {
+  return /\b(me alcanza|me alcanzan|alcanza|alcanzaria|puedo gastar|puedo comprar|tengo para)\b/.test(normalized);
+}
+
+/** H-33: compara lo que quiere gastar contra el saldo en pesos menos el colchón. */
+function canAffordText(balances: Money[], amount: Money, cushionText: string): string {
+  const available = new Decimal(balances.find((b) => b.currency === 'COLt')?.amount ?? '0');
+  const spend = new Decimal(amount.amount);
+  const cushion = new Decimal(cushionText);
+  const cop = (d: Decimal) => formatMoney({ amount: d.toFixed(2), currency: 'COLt' });
+
+  const overCushion = available.minus(spend).minus(cushion);
+  if (overCushion.gte(0)) {
+    return `Sí. Después de gastar ${cop(spend)} te quedan ${cop(overCushion)} por encima de tu colchón de ${cop(cushion)}.`;
+  }
+  if (available.gte(spend)) {
+    return (
+      `No sin tocar tu colchón. Te faltarían ${cop(overCushion.negated())} para no bajar de ${cop(cushion)}. ` +
+      `Tienes ${cop(available)} en pesos.`
+    );
+  }
+  return `No te alcanza: tienes ${cop(available)} en pesos y te faltarían ${cop(spend.minus(available))}.`;
 }
 
 /** Pone puntos de miles a la parte entera de un string decimal, sin pasar por float. */
@@ -95,7 +131,11 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
       return (await deps.explainLatest?.(msg.from)) ?? SIN_EXPLICACION;
     case 'answer':
       return deps.answerProposal ? deps.answerProposal(msg.from, cmd.option) : SIN_PROPUESTA;
+    case 'can_afford': {
+      const [balances, cushion] = await Promise.all([deps.getBalances(msg.from), deps.getCushion(msg.from)]);
+      return canAffordText(balances, cmd.amount, cushion);
+    }
     default:
-      return NO_ENTENDI;
+      return isCanAffordQuestion(normalize(msg.text ?? '')) ? ALCANZA_SIN_MONTO : NO_ENTENDI;
   }
 }

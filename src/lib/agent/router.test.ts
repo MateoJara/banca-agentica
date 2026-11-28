@@ -1,12 +1,65 @@
 import { describe, expect, it } from 'vitest';
 import type { InboundMessage, Money } from '@/contratos';
-import { formatMoney, handleMessage, MENU, NO_ENTENDI, parseCommand, SIN_EXPLICACION, SIN_PROPUESTA, type RouterDeps } from './router';
+import {
+  ALCANZA_SIN_MONTO,
+  formatMoney,
+  handleMessage,
+  MENU,
+  NO_ENTENDI,
+  parseCommand,
+  SIN_EXPLICACION,
+  SIN_PROPUESTA,
+  type RouterDeps,
+} from './router';
+
+// H-33, escenarios del documento maestro: saldo 1.450.000 COP y colchón 300.000 COP
+describe('¿me alcanza? (H-33)', () => {
+  it.each([
+    ['¿me alcanza para unos tenis de 280 mil?', '280000.00'],
+    ['me alcanzan 1,3 millones?', '1300000.00'],
+    ['¿puedo gastar 50.000?', '50000.00'],
+    ['¿tengo para un millón?', '1000000.00'],
+  ])('"%s" pregunta por %s', (t, amount) => {
+    expect(parseCommand(t)).toEqual({ type: 'can_afford', amount: { amount, currency: 'COLt' } });
+  });
+
+  it('tenis de 280 mil: Sí, quedan 870.000 sobre el colchón', async () => {
+    const r = await handleMessage(msg('¿me alcanza para unos tenis de 280 mil?'), deps);
+    expect(r).toMatch(/^Sí\./);
+    expect(r).toContain('$870.000 por encima de tu colchón de $300.000');
+  });
+
+  it('1.300.000: No, y cuánto falta para no tocar el colchón', async () => {
+    const r = await handleMessage(msg('¿me alcanza para 1.300.000?'), deps);
+    expect(r).toMatch(/^No/);
+    expect(r).toContain('Te faltarían $150.000 para no bajar de $300.000');
+  });
+
+  it('justo en el colchón todavía alcanza', async () => {
+    expect(await handleMessage(msg('¿me alcanza para 1.150.000?'), deps)).toContain('te quedan $0 por encima');
+  });
+
+  it('más que todo el saldo: no alcanza ni tocando el colchón', async () => {
+    const r = await handleMessage(msg('¿me alcanza para 2 millones?'), deps);
+    expect(r).toContain('No te alcanza');
+    expect(r).toContain('te faltarían $550.000');
+  });
+
+  it('sin monto pregunta por cuánto', async () => {
+    expect(await handleMessage(msg('¿me alcanza?'), deps)).toBe(ALCANZA_SIN_MONTO);
+  });
+
+  it('web y WhatsApp responden igual', async () => {
+    const t = '¿me alcanza para unos tenis de 280 mil?';
+    expect(await handleMessage(msg(t, 'whatsapp'), deps)).toBe(await handleMessage(msg(t, 'web'), deps));
+  });
+});
 
 const saldosLaura: Money[] = [
   { amount: '1450000.00', currency: 'COLt' },
   { amount: '12.5', currency: 'USDT' },
 ];
-const deps: RouterDeps = { getBalances: async () => saldosLaura };
+const deps: RouterDeps = { getBalances: async () => saldosLaura, getCushion: async () => '300000' };
 
 const msg = (text: string, channel: InboundMessage['channel'] = 'web'): InboundMessage => ({
   channel,
@@ -93,6 +146,6 @@ describe('handleMessage', () => {
   });
 
   it('sin saldos responde algo claro', async () => {
-    expect(await handleMessage(msg('saldo'), { getBalances: async () => [] })).toMatch(/No encontré saldos/);
+    expect(await handleMessage(msg('saldo'), { ...deps, getBalances: async () => [] })).toMatch(/No encontré saldos/);
   });
 });
