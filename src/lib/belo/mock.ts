@@ -37,6 +37,11 @@ type MockOperation = {
   tx: Tx;
 };
 
+export type BeloMockDump = {
+  states: [string, MockBeloState][];
+  ops: [string, MockOperation][];
+};
+
 const DECIMALS = 2;
 const fmt = (d: Decimal) => d.toFixed(DECIMALS, Decimal.ROUND_DOWN);
 
@@ -62,6 +67,20 @@ export class BeloMock implements BeloClient {
     const b = this.state(userId).balances.find((x) => x.currency === currency);
     if (!b) throw new Error(`Laura no tiene saldo en ${currency}`);
     return b;
+  }
+
+  // --- Estado compartido (lib/db/demo-state): los Map no sobreviven a JSON, por eso se pasan a arreglos ---
+
+  dumpState(): BeloMockDump {
+    return structuredClone({ states: [...this.states], ops: [...this.ops] });
+  }
+
+  // undefined = arranque en frío: vuelve a los datos de Laura
+  loadState(dump: BeloMockDump | undefined): void {
+    const d = structuredClone(dump ?? { states: [], ops: [] });
+    this.states = new Map(d.states);
+    this.ops = new Map(d.ops);
+    this.byIdemKey = new Map(d.ops.map(([ref, op]) => [op.idemKey, ref]));
   }
 
   // Vuelve a los datos iniciales de Laura y borra previews y operaciones (lo usa el panel de demo)

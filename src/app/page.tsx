@@ -1,11 +1,13 @@
 // Página de inicio provisional: comprueba de punta a punta que la app lee los saldos del mock.
 import { getBelo, LAURA_ID } from '@/lib/belo';
+import { withDemoState } from '@/lib/db/demo-state';
 
 // Se calcula en cada petición, porque el saldo cambia durante la demo
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const balances = await getBelo().getBalances(LAURA_ID);
+  // Lee el estado compartido de la demo (Supabase), no solo la memoria de esta instancia
+  const balances = await withDemoState(() => getBelo().getBalances(LAURA_ID));
 
   return (
     <main className="mx-auto max-w-md p-6 font-sans">
