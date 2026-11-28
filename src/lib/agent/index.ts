@@ -2,6 +2,8 @@
 // Conecta el router con los módulos reales; el router en sí no conoce a Belo.
 import type { InboundMessage } from '@/contratos';
 import { getBelo } from '@/lib/belo';
+import { interpret } from './interpreter';
+import { llmFromEnv } from './llm';
 import { handleMessage, type RouterDeps } from './router';
 
 export { formatMoney } from './router';
@@ -21,8 +23,12 @@ function realDeps(): RouterDeps {
       return '300000';
     },
     // answerProposal y explainLatest llegan con getOrchestrator() (issue #7, P2)
+    ...(llm ? { interpret: (text: string) => interpret(text, llm) } : {}),
   };
 }
+
+// IA opcional (LLM_PROVIDER=gemini). Sin llave, el agente funciona igual con regex.
+const llm = llmFromEnv();
 
 /** Responde un mensaje ya normalizado. `msg.from` debe ser el id de usuario (p. ej. LAURA_ID). */
 export function replyTo(msg: InboundMessage): Promise<string> {

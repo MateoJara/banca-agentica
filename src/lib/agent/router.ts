@@ -4,6 +4,7 @@
 import Decimal from 'decimal.js';
 import type { Command, InboundMessage, Money } from '@/contratos';
 import { parseAmountCop } from './amount';
+import type { Interpreted } from './interpreter';
 
 /** Lo que el router necesita de otros módulos. Se inyecta para poder simularlo. */
 export type RouterDeps = {
@@ -15,6 +16,8 @@ export type RouterDeps = {
   explainLatest?(userId: string): Promise<string | undefined>;
   /** Colchón de la persona en pesos, string decimal ("300000"), para "¿me alcanza?" (H-33). */
   getCushion(userId: string): Promise<string>;
+  /** Intérprete IA (H-34) para frases que las regex no entienden. null = no entendió o falló. */
+  interpret?(text: string): Promise<Interpreted | null>;
 };
 
 export const ALCANZA_SIN_MONTO = '¿Por cuánto? Escríbeme por ejemplo: *¿me alcanza para 280 mil?*';
@@ -119,7 +122,20 @@ function balanceText(balances: Money[]): string {
 
 /** Punto de entrada común de los canales: recibe el mensaje y devuelve el texto a responder. */
 export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Promise<string> {
-  const cmd = parseCommand(msg.text);
+  let cmd = parseCommand(msg.text);
+
+  // H-34: si las regex no entendieron, se le pregunta a la IA (si está activa). Si falla, sigue regex.
+  if (cmd.type === 'unknown' && msg.text && deps.interpret) {
+    const ai = await deps.interpret(msg.text);
+    if (ai?.type === 'set_cushion') {
+      return (
+        `Entendí que quieres dejar siempre ${formatMoney(ai.amount)} en tu cuenta. ` +
+        'Por ahora ese colchón se cambia desde el panel; desde aquí todavía no lo puedo cambiar.'
+      );
+    }
+    if (ai) cmd = ai;
+  }
+
   switch (cmd.type) {
     case 'balance':
       return balanceText(await deps.getBalances(msg.from));
