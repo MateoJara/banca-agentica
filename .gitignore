@@ -24,4 +24,7 @@ Thumbs.db
 
 # Archivos locales de Claude
 CLAUDE.md
-.claude/
+# Solo se comparte settings.json (plugins del equipo); el resto de .claude/ queda local
+!.claude/
+.claude/*
+!.claude/settings.json

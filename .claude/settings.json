@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "emotix": {
+      "source": { "source": "github", "repo": "emotixco/claude-skills-founder" }
+    },
+    "marketingskills": {
+      "source": { "source": "github", "repo": "coreyhaines31/marketingskills" }
+    }
+  },
+  "enabledPlugins": {
+    "founder@emotix": true,
+    "marketing-skills@marketingskills": true
+  }
+}

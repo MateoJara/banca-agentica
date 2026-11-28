@@ -8,7 +8,7 @@ junto con `CONTRIBUTING.md` y `docs/plan.md` del repo, que mandan si algo choca.
 ## 0. Contexto en tres líneas
 - Equipo de cinco, unas 43 horas, entrega el domingo 29 a las 12:00 p.m. con tres links: repo,
   pitch y demo. Nada de código del producto antes del kick off (viernes 27, 5:00 p.m.).
-- El repo es **público**. `main` está protegida (PR + 1 aprobación). Cada quien es dueño de una
+- El repo es **público**. `main` está protegida: todo entra por PR, pero sin aprobación obligatoria. Cada quien es dueño de una
   carpeta o módulo.
 - Mateo estudia Ciencia de Datos, trabaja en Windows (PowerShell y Git Bash) y quiere respuestas en
   español, cortas: qué cambió, qué falta y qué tiene que decidir él.
@@ -69,7 +69,9 @@ propio worktree si corren en el mismo computador). Dos sesiones nunca tocan los 
 
 ## 3. Git y equipo
 - Nada directo a `main`. Rama por tarea (`feat/`, `fix/`, `docs/`), commits pequeños con mensajes
-  claros en español, PR con la plantilla, una revisión en máximo 15 minutos, squash.
+  claros en español, PR con la plantilla y squash. Quien abre el PR lo une si funciona. Revisión
+  de otra persona solo si toca dinero, la conexión con Belo o los contratos de `docs/`; para lo
+  demás basta `code-review` en nivel low.
 - Antes de abrir el PR: `git pull origin main` y resolver conflictos en la rama propia.
 - Claude no hace push ni abre PR sin que Mateo lo pida en ese momento. Tampoco reescribe historial
   ni borra ramas sin preguntar.
