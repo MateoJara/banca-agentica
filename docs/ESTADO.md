@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 3:15 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
+**Última actualización:** sáb 28 nov, 3:20 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
 
@@ -15,7 +15,7 @@ WhatsApp responde "saldo".
 **S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
 y `/panel` cargan (probado sáb 3:00 p.m.).
 
-## Qué funciona hoy (en `main`, 177 pruebas en verde)
+## Qué funciona hoy (en `main`, 227 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
   fija 1 USDT = 4.000 COLt, sin comisión (H-02, P1; issue #6 cerrado).
@@ -31,25 +31,26 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   sobres (H-13) (P2).
 - Orquestador con una instancia compartida (`getOrchestrator()`): propuesta, preview, aprobación con
   código y estados (H-20, P2).
-- Panel de demo en `/panel` (H-50, P4): simular gasto o ingreso, adelantar el reloj y Reiniciar
-  (también borra las propuestas del orquestador). Hasta que P1 cierre el issue #4, los movimientos
-  simulados no cambian el saldo del mock y adelantar el reloj no dispara el vigía.
+- Vigía con reloj simulado: detecta gasto, ingreso, saldo quieto y lote de redondeo (H-03, P1).
+- Panel de demo en `/panel` (H-50, P4) conectado al vigía real: un gasto o ingreso simulado mueve el
+  saldo del mock, adelantar el reloj corre el vigía y el panel muestra lo que detectó. Probado en
+  local con el guion del video: tres gastos (23.400, 8.200 y 47.000) y +4 h dan "saldo quieto" con
+  $1.371.400. Reiniciar vuelve saldos, movimientos, reloj, vigía y propuestas al inicio.
 - README v1 con qué hace, cómo correrlo, la arquitectura y el link de la demo (H-52, P4).
 
 ## En curso
 | Quién | Qué |
 |---|---|
-| P1 Mateo | H-03 vigía, reloj y funciones del panel (issue #4) |
+| P1 Mateo | Estado de la demo en Supabase (riesgo de memoria en Vercel); H-04 clip real en Belo |
 | P2 Motor | Conectar las reglas al flujo del chat para el Sprint Goal de S1 |
 | P3 Conversación | Probar WhatsApp en el teléfono; issue #5 (tipos desde `src/contratos`) |
-| P4 Panel y pitch | Conectar el panel al vigía cuando llegue; borrador en HackRadar; guion para las 9:00 p.m. |
+| P4 Panel y pitch | H-24 bitácora en el panel; borrador en HackRadar; guion para las 9:00 p.m. |
 
 ## Roto o bloqueado
 - **Riesgo para la grabación: el estado vive en memoria del servidor.** En Vercel, el reloj del panel
   se perdió una vez entre recargas (volvió a 9:00 a.m.) y otra vez se mantuvo en 6 recargas seguidas.
   Al mock, al orquestador y al panel les puede pasar lo mismo a mitad de una demo. Pedido a P1 en el
   issue #4: que el reloj y el estado de la demo queden en Supabase.
-- Issue #4: el panel espera las funciones del vigía y del reloj.
 
 ## Por confirmar
 - "Apartar" en saldo ocioso = convertir a USDT [por confirmar, decide Mateo]. Cuando se confirme va a
