@@ -5,6 +5,7 @@
 // Uso en una ruta o server action:
 //   return withDemoState(async () => { ...lo de siempre... });
 // Lo que corre dentro de after() necesita su propio withDemoState.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { getDb } from './client';
 
 const USER_ID = 'laura'; // un solo usuario en la demo
@@ -63,6 +64,8 @@ export function supabaseStorage(): DemoStateStorage | null {
 
 // Candado dentro del proceso: dos peticiones en la misma instancia no se mezclan en memoria
 let queue: Promise<unknown> = Promise.resolve();
+// Marca si ya estamos dentro de un withDemoState, para que uno anidado no espere al de afuera
+const insideDemoState = new AsyncLocalStorage<boolean>();
 
 function dumpAll(base: Record<string, unknown>): Record<string, unknown> {
   // Conserva las partes que esta ruta no cargó (por ejemplo, si no importó el orquestador)
@@ -75,9 +78,10 @@ export async function withDemoState<T>(
   fn: () => Promise<T>,
   storage: DemoStateStorage | null = supabaseStorage(),
 ): Promise<T> {
-  if (!storage) return fn();
+  // Sin llaves, o ya dentro de otro withDemoState (el estado ya está cargado): solo corre
+  if (!storage || insideDemoState.getStore()) return fn();
 
-  const run = async () => {
+  const run = () => insideDemoState.run(true, async () => {
     const stored = await storage.load(USER_ID);
     const base = stored?.data ?? {};
     for (const [name, part] of parts) part.load(base[name]);
@@ -88,7 +92,7 @@ export async function withDemoState<T>(
     const after = dumpAll(base);
     if (JSON.stringify(after) !== before) await storage.save(USER_ID, after, stored?.version ?? null);
     return result;
-  };
+  });
 
   const next = queue.then(run, run);
   queue = next.catch(() => undefined);

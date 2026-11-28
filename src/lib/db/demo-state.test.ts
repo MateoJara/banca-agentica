@@ -79,6 +79,12 @@ describe('withDemoState', () => {
     ).rejects.toBeInstanceOf(VersionConflictError);
   });
 
+  it('uno anidado no se queda esperando al de afuera', async () => {
+    const storage = memoryStorage();
+    const out = await withDemoState(() => withDemoState(async () => 'adentro', storage), storage);
+    expect(out).toBe('adentro');
+  });
+
   it('sin almacenamiento (sin llaves) solo corre la función', async () => {
     expect(await withDemoState(async () => 'ok', null)).toBe('ok');
   });
