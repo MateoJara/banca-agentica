@@ -1,0 +1,26 @@
+# Registro de decisiones
+
+Sirve para explicarle cada decisión al jurado. Las decisiones nuevas se agregan al final con fecha,
+hora y quién decidió. Una decisión reemplazada no se borra: se marca **[reemplazada por Dn]**.
+
+Formato: `| # | Fecha y hora | Quién | Contexto | Decisión | Alternativa descartada |`
+
+## Decisiones de arranque (del documento maestro, sección 8)
+
+| # | Fecha y hora | Quién | Contexto | Decisión | Alternativa descartada |
+|---|---|---|---|---|---|
+| D1 | 28 nov | Equipo | Tres ideas evaluadas el 28 nov | Ampliar la Idea 1 (ahorro cotidiano) con WhatsApp y facturas como apoyo | PayBelo solo: más riesgo y menos impacto cotidiano |
+| D2 | 28 nov | Equipo | 20 h y el usuario prioriza WhatsApp | WhatsApp es Must y las facturas son Should, lo primero que se corta | Facturas como Must |
+| D3 | 28 nov | Equipo | El MCP da 403 desde Claude Code, no tiene eventos y la aprobación llega por correo | `BeloMock` por defecto. La operación real belotag va en un clip aparte | Demo en vivo contra Belo real: depende del correo y de la red |
+| D4 | 28 nov | Equipo | No hay API de Claude con crédito | Gemini Flash en tier gratuito detrás de `LlmClient`, con Groq y plantillas como respaldo | Pagar la API, o un modelo local (no corre en Vercel) |
+| D5 | 28 nov | Equipo | La IA no debe decidir sobre dinero | La IA solo interpreta y redacta. Un motor determinista con Decimal calcula los montos | Un agente con herramientas de transferencia |
+| D6 | 28 nov | Equipo | El MCP no mueve plata a alcancías | Sobres y metas virtuales sobre el saldo. Ahorrar es convertir a USDT o quedarse en COLt, que ya rinde | Usar alcancías reales |
+| D7 | 28 nov | Equipo | Vercel no persiste archivos locales y Mateo ya tiene cuentas | Vercel + Supabase Postgres | SQLite o JSON local |
+| D8 | 28 nov | Equipo | Hay 4 personas en el mismo repo | Un monolito modular con un dueño por carpeta y directo a `main` (regla del equipo) | Microservicios, o ramas con PR |
+| D9 | 28 nov | Equipo | Vercel Hobby no tiene cron por minuto | El vigía corre al recibir un mensaje y desde el panel, con reloj simulado | Cron externo |
+| D10 | 28 nov | Equipo | El sandbox exige la ventana de 24 h | En la demo, Laura escribe primero. Lo que queda fuera de la ventana espera en el panel | Plantillas aprobadas de Meta |
+
+## Decisiones durante el hackathon
+
+| # | Fecha y hora | Quién | Contexto | Decisión | Alternativa descartada |
+|---|---|---|---|---|---|
