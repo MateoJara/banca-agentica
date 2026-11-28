@@ -41,8 +41,26 @@ describe('explainProposal (plantilla, sin IA)', () => {
     expect(short.split('\n').length).toBeLessThanOrEqual(6);
   });
 
-  it('sin tasas no inventa la línea de rendimiento', () => {
-    expect(explainProposal(draft).short).not.toContain('rinden');
+  it('sin tasas no inventa la línea de rendimiento, pero sí explica el ahorro en dólares', () => {
+    const { short } = explainProposal(draft);
+    expect(short).not.toContain('rinden');
+    expect(short).toContain('queda en dólares');
+  });
+
+  it('D12 (#17): la conversión a USDT se presenta como ahorro en dólares, con las dos tasas', () => {
+    const { short, why } = explainProposal(draft, { COLt: '0.14', USDT: '0.10' });
+    expect(short).toContain(
+      'Así una parte de tu ahorro queda en dólares y no pierde valor si el peso baja. Tus pesos rinden 14% al año y USDT 10%.',
+    );
+    expect(why).toContain('Para qué: la regla lo pasa a USDT para que ese ahorro quede en dólares');
+  });
+
+  it('si no pasa a USDT, no habla de dólares', () => {
+    const p = { ...draft, action: 'envelope_only' as const, to: { envelopeId: 'env-viaje' } };
+    const { short, why } = explainProposal(p, { COLt: '0.14', USDT: '0.10' });
+    expect(short).toContain('Hoy tus pesos rinden 14%');
+    expect(short).not.toContain('dólares');
+    expect(why).not.toContain('Para qué');
   });
 
   it('funciona con la propuesta guardada por el orquestador', () => {

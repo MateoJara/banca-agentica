@@ -49,9 +49,17 @@ function actionText(p: ExplainableProposal): string {
   }
 }
 
-function ratesLine(rates?: YieldRates): string | null {
-  if (!rates?.COLt || !rates?.USDT) return null;
-  return `Hoy tus pesos rinden ${pct(rates.COLt)} al año y USDT ${pct(rates.USDT)}.`;
+// D12: pasar a USDT se presenta como ahorro en dólares (protege de la devaluación del peso)
+export const AHORRO_EN_DOLARES = 'Así una parte de tu ahorro queda en dólares y no pierde valor si el peso baja.';
+
+const toDollars = (p: ExplainableProposal) => p.action === 'convert' && p.to?.currency === 'USDT';
+
+function ratesLine(p: ExplainableProposal, rates?: YieldRates): string | null {
+  const tasas =
+    rates?.COLt && rates?.USDT ? `rinden ${pct(rates.COLt)} al año y USDT ${pct(rates.USDT)}.` : null;
+  // Las dos tasas siempre se muestran (transparencia); en USDT se agrega el porqué
+  if (toDollars(p)) return tasas ? `${AHORRO_EN_DOLARES} Tus pesos ${tasas}` : AHORRO_EN_DOLARES;
+  return tasas ? `Hoy tus pesos ${tasas}` : null;
 }
 
 function balanceAfterText(m: Money): string {
@@ -73,7 +81,7 @@ export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Exp
   }
   lines.push(`Te propongo ${actionText(p)} (regla: ${regla}).`);
   lines.push(balanceAfterText(p.balanceAfter));
-  const tasas = ratesLine(rates);
+  const tasas = ratesLine(p, rates);
   if (tasas) lines.push(tasas);
   lines.push(OPCIONES + ' Escribe *por qué* para ver la cuenta.');
 
@@ -94,6 +102,9 @@ export function explainWhy(p: ExplainableProposal): string {
   const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${RULE_NAMES[p.ruleType]}.`];
   if (datos.length) lines.push(`• Datos: ${datos.join(' · ')}.`);
   if (p.calculation) lines.push(`• Cuenta: ${p.calculation}.`);
+  if (toDollars(p)) {
+    lines.push('• Para qué: la regla lo pasa a USDT para que ese ahorro quede en dólares y no pierda valor si el peso baja.');
+  }
   lines.push(`• ${balanceAfterText(p.balanceAfter)}`);
   lines.push('Nada se mueve sin tu aprobación en Belo.');
   return lines.join('\n');

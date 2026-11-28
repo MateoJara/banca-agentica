@@ -10,7 +10,10 @@ import { advanceClock, resetDemo } from '@/lib/watcher';
 import { processInbound } from './inbound';
 
 const say = (text: string, channel: InboundMessage['channel'] = 'web') =>
-  processInbound({ channel, from: LAURA_ID, text, at: new Date().toISOString() });
+  processInbound({ channel, from: LAURA_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
+
+// Avisos de propuesta en la conversación (también guarda lo que escribe Laura y las respuestas)
+const propuestas = () => getNotifier().list(LAURA_ID).filter((m) => m.text.includes('Te propongo'));
 
 describe('flujo central: saldo quieto → propuesta → "1" → aprobación → resultado', () => {
   beforeEach(async () => {
@@ -24,8 +27,9 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
     await say('saldo'); // el vigía conoce el estado inicial
     await runPipeline(LAURA_ID, await advanceClock(4));
 
-    const avisos = getNotifier().list(LAURA_ID);
+    const avisos = propuestas();
     expect(avisos).toHaveLength(1);
+    expect(avisos[0].from).toBe('agente');
     expect(avisos[0].text).toContain('regla: saldo ocioso');
     expect(avisos[0].text).toContain('*1* para aprobar');
 
@@ -56,6 +60,22 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
     await runPipeline(LAURA_ID, await advanceClock(4));
     await say('hola', 'whatsapp');
     await say('saldo', 'whatsapp');
-    expect(getNotifier().list(LAURA_ID)).toHaveLength(1);
+    expect(propuestas()).toHaveLength(1);
+  });
+
+  it('la conversación queda guardada en orden para el chat web (#16)', async () => {
+    await say('saldo');
+    await runPipeline(LAURA_ID, await advanceClock(4));
+    await say('por qué', 'whatsapp');
+    const conv = getNotifier()
+      .list(LAURA_ID)
+      .map((m) => `${m.from}: ${m.text.split('\n')[0]}`);
+    expect(conv).toEqual([
+      'laura: saldo',
+      'agente: Tu saldo disponible:',
+      expect.stringMatching(/^agente: Tu saldo lleva [\d,]+ h quieto/),
+      'laura: por qué',
+      expect.stringMatching(/^agente: Por qué te propuse/),
+    ]);
   });
 });

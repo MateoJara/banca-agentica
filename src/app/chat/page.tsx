@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Msg = { from: 'laura' | 'agente'; text: string };
+type ServerMsg = Msg & { id: number };
 
 const BIENVENIDA: Msg = {
   from: 'agente',
@@ -34,18 +35,32 @@ export default function ChatPage() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [msgs]);
 
-  // Avisos que el agente manda por su cuenta (propuestas, resultados): se consultan cada 3 s.
-  // Al abrir el chat también aparecen los avisos que llegaron antes (desde el último Reiniciar).
+  // La conversación vive en el servidor (issue #16): al abrir o recargar se trae completa, y cada 3 s
+  // llega lo nuevo (avisos del agente y lo que Laura escriba por WhatsApp). Si el panel se reinicia,
+  // el chat vuelve a empezar.
+  const lastIdRef = useRef(0);
+  const seenRef = useRef(new Set<number>()); // ids que este chat ya pintó al enviar
+  const sendingRef = useRef(false);
+
   useEffect(() => {
-    let lastId = 0;
     let stopped = false;
     async function poll() {
+      if (sendingRef.current) return; // la respuesta del envío llega por su lado
       try {
-        const res = await fetch(`/api/chat?after=${lastId}`, { cache: 'no-store' });
-        const data = (await res.json()) as { messages: { id: number; text: string }[] };
-        if (stopped || data.messages.length === 0) return;
-        lastId = data.messages[data.messages.length - 1].id;
-        setMsgs((m) => [...m, ...data.messages.map((x) => ({ from: 'agente' as const, text: x.text }))]);
+        const res = await fetch(`/api/chat?after=${lastIdRef.current}`, { cache: 'no-store' });
+        const data = (await res.json()) as { messages: ServerMsg[]; latest: number };
+        if (stopped || sendingRef.current) return;
+        if (data.latest < lastIdRef.current) {
+          // Reiniciar en el panel: la conversación del servidor volvió a cero
+          lastIdRef.current = 0;
+          seenRef.current.clear();
+          setMsgs([BIENVENIDA]);
+          return;
+        }
+        if (data.messages.length === 0) return;
+        lastIdRef.current = data.messages[data.messages.length - 1].id;
+        const fresh = data.messages.filter((x) => !seenRef.current.has(x.id));
+        setMsgs((m) => [...m, ...fresh.map((x) => ({ from: x.from, text: x.text }))]);
       } catch {
         // Sin conexión: se intenta en la siguiente vuelta
       }
@@ -65,17 +80,21 @@ export default function ChatPage() {
     setMsgs((m) => [...m, { from: 'laura', text: t }]);
     setText('');
     setSending(true);
+    sendingRef.current = true;
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: t }),
       });
-      const data = (await res.json()) as { reply?: string; error?: string };
+      const data = (await res.json()) as { reply?: string; error?: string; ids?: number[] };
+      // Lo que ya se pintó aquí no se repite cuando llegue por la consulta periódica
+      for (const id of data.ids ?? []) seenRef.current.add(id);
       setMsgs((m) => [...m, { from: 'agente', text: data.reply ?? data.error ?? 'Algo salió mal.' }]);
     } catch {
       setMsgs((m) => [...m, { from: 'agente', text: 'No hay conexión. Intenta de nuevo.' }]);
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }

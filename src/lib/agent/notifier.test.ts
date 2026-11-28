@@ -9,7 +9,7 @@ describe('Notifier', () => {
     const n = new Notifier({ whatsapp: { send }, phoneFor, now: () => 't1' });
     expect(await n.notify('laura', 'Tengo una propuesta')).toEqual({ id: 1, whatsapp: 'sent' });
     expect(send).toHaveBeenCalledWith('whatsapp:+573001112233', 'Tengo una propuesta');
-    expect(n.list('laura')).toEqual([{ id: 1, text: 'Tengo una propuesta', at: 't1' }]);
+    expect(n.list('laura')).toEqual([{ id: 1, text: 'Tengo una propuesta', at: 't1', from: 'agente' }]);
   });
 
   it('sin Twilio el aviso igual queda en la web', async () => {
@@ -47,8 +47,34 @@ describe('Notifier', () => {
 
     const b = new Notifier({ whatsapp: null, phoneFor });
     b.load(saved);
-    expect(b.list('laura')).toEqual([{ id: 1, text: 'propuesta', at: 't1' }]);
+    expect(b.list('laura')).toEqual([{ id: 1, text: 'propuesta', at: 't1', from: 'agente' }]);
     expect((await b.notify('laura', 'otra')).id).toBe(2); // los ids siguen, no se repiten
+  });
+
+  it('record guarda la conversación sin mandar WhatsApp (#16)', async () => {
+    const send = vi.fn(async () => {});
+    const n = new Notifier({ whatsapp: { send }, phoneFor, now: () => 't' });
+    n.record('laura', 'laura', 'saldo');
+    n.record('laura', 'agente', 'Tu saldo…');
+    expect(send).not.toHaveBeenCalled();
+    expect(n.list('laura').map((m) => [m.from, m.text])).toEqual([
+      ['laura', 'saldo'],
+      ['agente', 'Tu saldo…'],
+    ]);
+  });
+
+  it('guarda solo los últimos 100 mensajes', () => {
+    const n = new Notifier({ whatsapp: null, phoneFor });
+    for (let i = 1; i <= 105; i++) n.record('laura', 'laura', `m${i}`);
+    const list = n.list('laura');
+    expect(list).toHaveLength(100);
+    expect(list[0].text).toBe('m6');
+  });
+
+  it('un estado guardado antes del #16 (sin from) se lee como avisos del agente', () => {
+    const n = new Notifier({ whatsapp: null, phoneFor });
+    n.load({ lastId: 1, outbox: { laura: [{ id: 1, text: 'viejo', at: 't' }] } });
+    expect(n.list('laura')[0].from).toBe('agente');
   });
 
   it('load(undefined) es arranque en frío: bandeja vacía', async () => {
