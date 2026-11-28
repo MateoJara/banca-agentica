@@ -1,0 +1,94 @@
+// H-03 Vigía y controles de la demo (issue #4). Firmas iguales a las de src/app/panel/demo.ts de P4,
+// para que el panel solo cambie el import.
+// En Vercel Hobby no hay cron por minuto: el vigía corre al adelantar el reloj, al simular un movimiento
+// y cuando entra un mensaje (runWatcher), según la decisión D9.
+import Decimal from 'decimal.js';
+import { z } from 'zod';
+import type { Currency, WatchEvent } from '@/contratos';
+import { getBeloMock, LAURA_ID, type Balance, type Tx } from '@/lib/belo';
+import { advance, nowIso, resetClock } from './clock';
+import { DEFAULT_WATCHER_CONFIG, initialMemory, runWatch, type WatcherConfig, type WatcherMemory } from './watcher';
+
+export { DEMO_START, MAX_ADVANCE_HOURS, nowIso } from './clock';
+export { runWatch, initialMemory, type WatcherConfig, type WatcherMemory } from './watcher';
+
+const MAX_EVENTS = 50;
+
+type WatcherState = { memory?: WatcherMemory; events: WatchEvent[]; config: WatcherConfig };
+const globalForWatcher = globalThis as unknown as { demoWatcher?: WatcherState };
+
+function state(): WatcherState {
+  globalForWatcher.demoWatcher ??= { events: [], config: { ...DEFAULT_WATCHER_CONFIG } };
+  return globalForWatcher.demoWatcher;
+}
+
+// Corre el vigía sobre el estado actual del mock. Devuelve solo lo nuevo.
+export async function runWatcher(userId: string = LAURA_ID): Promise<WatchEvent[]> {
+  const belo = getBeloMock();
+  const [transactions, balances] = await Promise.all([belo.listTransactions(userId), belo.getBalances(userId)]);
+  const s = state();
+  s.memory ??= initialMemory(transactions);
+  const events = runWatch({ now: nowIso(), transactions, balances, config: s.config }, s.memory);
+  // Historial para el panel: más reciente primero
+  s.events = [...[...events].reverse(), ...s.events].slice(0, MAX_EVENTS);
+  return events;
+}
+
+// Para cuando Laura cambie su regla ("deja quieto 6 h", lote a las 21:00)
+export function setWatcherConfig(config: Partial<WatcherConfig>): void {
+  Object.assign(state().config, config);
+}
+
+export async function resetDemo(): Promise<void> {
+  getBeloMock().reset(LAURA_ID);
+  resetClock();
+  globalForWatcher.demoWatcher = undefined;
+}
+
+export async function getClock(): Promise<string> {
+  return nowIso();
+}
+
+export async function advanceClock(hours: number): Promise<WatchEvent[]> {
+  advance(hours);
+  return runWatcher();
+}
+
+// Monto: decimal positivo con hasta 2 decimales, como string (nunca number)
+export const simulateInputSchema = z.object({
+  kind: z.enum(['expense', 'income']),
+  amount: z.string().trim().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Monto inválido: usa solo números, p. ej. 45000'),
+  currency: z.enum(['COLt', 'USDT']).default('COLt'),
+  description: z.string().trim().max(60).optional(),
+});
+export type SimulateInput = z.input<typeof simulateInputSchema>;
+
+// Crea un movimiento en el mock (mueve el saldo) y corre el vigía
+export async function simulateTransaction(input: SimulateInput): Promise<WatchEvent[]> {
+  const parsed = simulateInputSchema.parse(input);
+  if (new Decimal(parsed.amount).lte(0)) throw new Error('El monto debe ser mayor que cero');
+  const s = state();
+  // El vigía tiene que conocer lo previo antes del movimiento nuevo, para reportarlo como nuevo
+  if (!s.memory) await runWatcher();
+  getBeloMock().addTransaction(LAURA_ID, {
+    direction: parsed.kind === 'expense' ? 'out' : 'in',
+    amount: { amount: new Decimal(parsed.amount).toFixed(2), currency: parsed.currency as Currency },
+    description: parsed.description || (parsed.kind === 'expense' ? 'Gasto simulado' : 'Ingreso simulado'),
+    at: nowIso(),
+  });
+  return runWatcher();
+}
+
+export type DemoSnapshot = {
+  clock: string;
+  balances: Balance[];
+  transactions: Tx[]; // más reciente primero
+  events: WatchEvent[]; // más reciente primero
+};
+
+export async function getDemoSnapshot(): Promise<DemoSnapshot> {
+  const belo = getBeloMock();
+  const [balances, txs] = await Promise.all([belo.getBalances(LAURA_ID), belo.listTransactions(LAURA_ID)]);
+  const transactions = txs.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return { clock: nowIso(), balances, transactions, events: structuredClone(state().events) };
+}

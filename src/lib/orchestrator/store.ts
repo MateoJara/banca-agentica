@@ -1,6 +1,7 @@
 // Almacén de propuestas y operaciones. Por ahora en memoria del servidor, igual que el BeloMock
 // y el panel; la interfaz permite pasarlo a Supabase sin tocar el orquestador.
 import type { Operation, Proposal } from '@/contratos';
+import type { Envelope } from '@/lib/engine/goals';
 
 export interface OrchestratorStore {
   // Devuelve false si ya existe una propuesta con la misma idemKey (no la guarda)
@@ -14,6 +15,8 @@ export interface OrchestratorStore {
   getOperationByRef(beloRef: string): Operation | undefined;
   getOperationByProposal(proposalId: string): Operation | undefined;
   listOperations(): Operation[];
+  getEnvelopes(userId: string): Envelope[] | undefined; // undefined = todavía sin cargar
+  setEnvelopes(userId: string, envelopes: Envelope[]): void;
   nextId(prefix: string): string;
   reset(): void;
 }
@@ -22,6 +25,7 @@ export class MemoryStore implements OrchestratorStore {
   private proposals = new Map<string, Proposal>();
   private idemKeys = new Set<string>();
   private operations = new Map<string, Operation>(); // por beloRef
+  private envelopes = new Map<string, Envelope[]>(); // por usuario
   private seq = 0;
 
   insertProposal(p: Proposal): boolean {
@@ -75,6 +79,15 @@ export class MemoryStore implements OrchestratorStore {
     return [...this.operations.values()].map((op) => structuredClone(op));
   }
 
+  getEnvelopes(userId: string): Envelope[] | undefined {
+    const list = this.envelopes.get(userId);
+    return list && structuredClone(list);
+  }
+
+  setEnvelopes(userId: string, envelopes: Envelope[]): void {
+    this.envelopes.set(userId, structuredClone(envelopes));
+  }
+
   nextId(prefix: string): string {
     this.seq += 1;
     return `${prefix}-${String(this.seq).padStart(3, '0')}`;
@@ -84,6 +97,7 @@ export class MemoryStore implements OrchestratorStore {
     this.proposals.clear();
     this.idemKeys.clear();
     this.operations.clear();
+    this.envelopes.clear();
     this.seq = 0;
   }
 }

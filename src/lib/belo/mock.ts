@@ -10,6 +10,17 @@ import type { Balance, BeloClient, Contact, Preview, TransferInput, Tx } from '.
 // Tasa fija del mock: 1 USDT = 4.000 COLt. Sin comisiones (belotag no cobra en Belo real).
 export const MOCK_COLT_PER_USDT = '4000';
 export const PREVIEW_TTL_MS = 15 * 60_000;
+// Las operaciones que crea el agente llevan este prefijo; el vigía no las cuenta como gastos de Laura
+export const AGENT_OP_PREFIX = 'op-';
+
+// Movimiento hecho por fuera del agente (lo simula el panel de demo)
+export type ExternalTxInput = {
+  direction: 'in' | 'out';
+  amount: Money;
+  description: string;
+  counterparty?: string;
+  at: string;
+};
 
 export type ApproveResult =
   | { ok: true; tx: Tx }
@@ -109,7 +120,7 @@ export class BeloMock implements BeloClient {
     }
 
     const at = this.now();
-    const beloRef = `op-${randomUUID().slice(0, 8)}`;
+    const beloRef = `${AGENT_OP_PREFIX}${randomUUID().slice(0, 8)}`;
     const preview: Preview = {
       beloRef,
       approvalUrl: `/aprobar/${beloRef}`,
@@ -153,6 +164,34 @@ export class BeloMock implements BeloClient {
   }
 
   // --- Solo del mock: en Belo real esto pasa dentro de Belo (link + código por correo) ---
+
+  // Gasto o ingreso de Laura por fuera del agente: mueve el saldo y queda en los movimientos
+  addTransaction(userId: string, input: ExternalTxInput): Tx {
+    const amount = new Decimal(input.amount.amount);
+    if (!amount.isFinite() || amount.lte(0) || amount.decimalPlaces() > DECIMALS) {
+      throw new Error('El monto debe ser mayor que cero y con máximo 2 decimales');
+    }
+    const bal = this.balance(userId, input.amount.currency);
+    if (input.direction === 'out' && amount.gt(bal.available)) {
+      throw new Error(`Saldo insuficiente en ${input.amount.currency}`);
+    }
+    bal.available = fmt(
+      input.direction === 'out' ? new Decimal(bal.available).minus(amount) : new Decimal(bal.available).plus(amount),
+    );
+    const s = this.state(userId);
+    const tx: Tx = {
+      id: `sim-${String(s.transactions.length + 1).padStart(3, '0')}-${randomUUID().slice(0, 4)}`,
+      type: 'transfer',
+      direction: input.direction,
+      amount: { amount: fmt(amount), currency: input.amount.currency },
+      counterparty: input.counterparty,
+      description: input.description,
+      status: 'success',
+      at: input.at,
+    };
+    s.transactions.push(tx);
+    return structuredClone(tx);
+  }
 
   // El código que Belo mandaría al correo; el panel lo muestra como "correo simulado"
   getApprovalCode(ref: string): string | undefined {

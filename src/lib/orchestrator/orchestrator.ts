@@ -3,6 +3,7 @@
 import type { Operation, OpStatus, Proposal, Rule } from '@/contratos';
 import type { Balance, BeloClient, Tx } from '@/lib/belo';
 import { applyCaps, capLimitsFromRules, capRoom, sumMoved, type MovedItem } from '@/lib/engine/caps';
+import { creditEnvelope, envelopeFor, goalsProgress, type Envelope, type GoalProgress } from '@/lib/engine/goals';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
 import { toDecimal } from '@/lib/engine/money';
 import { canTransition, transition } from './state-machine';
@@ -25,6 +26,7 @@ export type OrchestratorDeps = {
   store: OrchestratorStore;
   now: () => string; // reloj simulado, ISO 8601
   getCapRules?: (userId: string) => Rule[]; // reglas daily_cap / monthly_cap; sin ellas, topes por defecto
+  initialEnvelopes?: (userId: string) => Envelope[]; // sobres y metas al arrancar (seed de Laura)
 };
 
 // Lo que ya cuenta contra los topes: lo aprobado y lo que está en camino de aprobarse
@@ -107,6 +109,38 @@ export class Orchestrator {
 
   existingIdemKeys(userId: string): Set<string> {
     return new Set(this.deps.store.listProposals(userId).map((p) => p.idemKey));
+  }
+
+  // H-13 Sobres de la persona; se cargan del seed la primera vez (y después de un reinicio)
+  envelopes(userId: string): Envelope[] {
+    const { store } = this.deps;
+    let list = store.getEnvelopes(userId);
+    if (!list) {
+      list = this.deps.initialEnvelopes?.(userId) ?? [];
+      store.setEnvelopes(userId, list);
+    }
+    return list;
+  }
+
+  // Para el comando "metas": nombre, ahorrado, objetivo y porcentaje de cada meta
+  getGoals(userId: string): GoalProgress[] {
+    return goalsProgress(this.envelopes(userId));
+  }
+
+  // Cuando una operación termina en success, lo apartado se suma a su sobre
+  private creditFor(p: Proposal): void {
+    const list = this.envelopes(p.userId);
+    const target = envelopeFor(p, list);
+    if (!target || target.currency !== p.amount.currency) return;
+    this.deps.store.setEnvelopes(
+      p.userId,
+      list.map((e) => (e.id === target.id ? creditEnvelope(e, p.amount) : e)),
+    );
+  }
+
+  // La propuesta más reciente, en cualquier estado (para "por qué")
+  latestProposal(userId: string): Proposal | undefined {
+    return this.deps.store.listProposals(userId)[0];
   }
 
   // La propuesta más reciente que espera respuesta. Si ya venció, la marca `expired`.
@@ -226,7 +260,11 @@ export class Orchestrator {
     const next: Operation = { ...current, status: to, updatedAt: this.deps.now() };
     store.updateOperation(next);
     const proposal = store.getProposal(current.proposalId);
-    if (proposal) store.updateProposal(advance(proposal, to));
+    if (proposal) {
+      store.updateProposal(advance(proposal, to));
+      // Solo una vez: canTransition ya garantizó que antes no estaba en success
+      if (to === 'success') this.creditFor(proposal);
+    }
     return next;
   }
 
