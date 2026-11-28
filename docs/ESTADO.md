@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 4:00 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
+**Última actualización:** sáb 28 nov, 4:20 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
 
@@ -15,7 +15,7 @@ WhatsApp responde "saldo".
 **S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
 y `/panel` cargan (probado sáb 3:00 p.m.).
 
-## Qué funciona hoy (en `main`, 270 pruebas en verde)
+## Qué funciona hoy (en `main`, 297 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
   fija 1 USDT = 4.000 COLt, sin comisión (H-02, P1; issue #6 cerrado).
@@ -42,33 +42,34 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 - Bitácora en el panel (H-24, P4): cada propuesta con su regla, monto, cuenta, saldo final, vencimiento
   y estado. Probado en local: pasa de "Propuesta" a "Esperando aprobación" tras el "1". Usa `listLog` del orquestador
   (issue #13, P2): todas las propuestas con su operación en Belo.
-- Reiniciar del panel también borra los avisos del chat (P4).
+- Reiniciar del panel también borra la conversación y los avisos del chat, y el chat lo detecta solo
+  sin recargar; la conversación sobrevive a recargar `/chat` (#16, P3 y P4).
 - Panel con estado compartido en Supabase (`withDemoState`, D11, issue #12). En local sin llaves
   sigue en memoria. Probado en Vercel: la propuesta se mantiene en 8 recargas seguidas.
+- Dividir la cuenta y "mándale X a mamá" por belotag, en el motor y en el chat (H-36, P2 y P3).
 - README v1 con qué hace, cómo correrlo, la arquitectura y el link de la demo (H-52, P4).
 
 ## En curso
 | Quién | Qué |
 |---|---|
-| P1 Mateo | H-04 clip real en Belo; issue #14 (contrato `manual_transfer`) |
-| P2 Motor | H-36 dividir la cuenta y "mándale" (motor listo, espera #14); H-14 comparador COLt vs USDT |
-| P3 Conversación | Probar WhatsApp en el teléfono; issues #15, #16, #17 y #5; H-34 intérprete IA |
+| P1 Mateo | H-04 clip real en Belo |
+| P2 Motor | H-14 comparador COLt vs USDT |
+| P3 Conversación | Variables de Twilio y Gemini en Vercel, probar WhatsApp en el teléfono; H-34 intérprete IA; #5 |
 | P4 Panel y pitch | Guion final para las 9:00 p.m. y reparto de speeches; borrador en HackRadar; README |
 
 ## Roto o bloqueado
-- **Una sola Laura para todo el equipo en Vercel.** El estado de la demo ya vive en Supabase (D11) y se
-  comparte entre el panel, el chat y `/aprobar`. Por eso, si dos personas prueban a la vez, se pisan:
-  a las 3:30 p.m. un "1" de P4 no encontró propuesta porque otra persona ya había respondido. Para el
-  ensayo y la grabación, una sola persona usa la demo y empieza con Reiniciar.
-- Después de Reiniciar hay que recargar `/chat`: la página recuerda el último aviso que vio y no
-  muestra los nuevos (issue #16, P3).
-- Issues abiertos: #14 contrato `manual_transfer` (Mateo) y #15 chat "divide…" y "mándale…" (P3),
-  ambos para H-36; #17 texto de la propuesta como ahorro en dólares (D12); #5 tipos desde
-  `src/contratos` (P3).
+- **Regla para probar (Mateo): en producción solo maneja la demo quien va a grabar; el
+  resto prueba en local.** El estado de la demo vive en Supabase (D11) y se comparte entre el panel,
+  el chat y `/aprobar`, así que dos personas a la vez se pisan (a las 3:30 p.m. un "1" de P4 no
+  encontró propuesta porque otra persona ya había respondido). Antes de grabar: Reiniciar.
+- **Twilio y Gemini no están en Vercel** (P3): faltan `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
+  `TWILIO_WHATSAPP_FROM`, `LAURA_PHONE`, `LLM_PROVIDER` y `GEMINI_API_KEY`, y luego Redeploy. Hasta
+  entonces WhatsApp y la IA no corren en producción; el chat web sí (con plantillas).
+- Issue abierto: #5 tipos desde `src/contratos` (P3).
 
 ## Decidido
 - "Apartar" en saldo ocioso = convertir a USDT, presentado como **ahorro en dólares** (D12, Mateo).
-  Falta que el texto de la propuesta lo diga (issue #17).
+  El texto de la propuesta ya lo dice (issue #17, P3).
 
 ## Próximos hitos
 | Hora | Hito |
