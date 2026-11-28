@@ -84,6 +84,10 @@ describe('BeloMock.approve', () => {
     const q = await m.previewTransfer({ ...convert450, idemKey: 'otra' });
     c.advance(16 * 60_000);
     expect(await m.approve(q.beloRef, m.getApprovalCode(q.beloRef)!)).toEqual({ ok: false, reason: 'expired' });
+    expect((await m.getTransaction(q.beloRef)).status).toBe('failed');
+    await expect(
+      m.previewTransfer({ ...convert450, idemKey: 'dec', amount: { amount: '100.005', currency: 'COLt' } }),
+    ).rejects.toThrow(/decimales/);
     expect(await m.approve('op-nada', '123456')).toEqual({ ok: false, reason: 'not_found' });
   });
 

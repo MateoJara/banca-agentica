@@ -85,6 +85,8 @@ export class BeloMock implements BeloClient {
 
     const amount = new Decimal(input.amount.amount);
     if (!amount.isFinite() || amount.lte(0)) throw new Error('El monto debe ser mayor que cero');
+    // Lo que se cotiza es exactamente lo que se debita: nada de decimales de más
+    if (amount.decimalPlaces() > DECIMALS) throw new Error(`El monto admite máximo ${DECIMALS} decimales`);
 
     const from = this.balance(input.userId, input.amount.currency);
     if (amount.gt(from.available)) throw new Error(`Saldo insuficiente en ${input.amount.currency}`);
@@ -161,7 +163,13 @@ export class BeloMock implements BeloClient {
     const op = this.ops.get(ref);
     if (!op) return { ok: false, reason: 'not_found' };
     if (op.tx.status !== 'awaiting_approval') return { ok: false, reason: 'already_done' };
-    if (Date.parse(this.now()) > Date.parse(op.preview.expiresAt)) return { ok: false, reason: 'expired' };
+    if (Date.parse(this.now()) > Date.parse(op.preview.expiresAt)) {
+      // Vencida: queda en estado final para que getTransaction no la reporte como aprobable
+      op.tx.status = 'failed';
+      op.tx.description = `${op.tx.description} (venció sin aprobar)`;
+      this.state(op.userId).transactions.push(structuredClone(op.tx));
+      return { ok: false, reason: 'expired' };
+    }
     if (code.trim() !== op.code) return { ok: false, reason: 'bad_code' };
 
     op.tx.status = 'pending';
