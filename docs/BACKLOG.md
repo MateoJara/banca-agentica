@@ -8,8 +8,8 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 
 | Orden | ID | Historia | Est. | Dueño | Sprint | Estado |
 |---|---|---|---|---|---|---|
-| 1 | H-01 | Esqueleto Next.js desplegado en Vercel con Supabase y `.env.example` | 1 h | P1 | S0 | pendiente |
-| 2 | H-51 | `npm run seed` con los datos de Laura (saldos, movimientos, contactos, metas) | 0,5 h | P1 | S0 | pendiente |
+| 1 | H-01 | Esqueleto Next.js desplegado en Vercel con Supabase y `.env.example` | 1 h | P1 | S0 | hecha |
+| 2 | H-51 | `npm run seed` con los datos de Laura (saldos, movimientos, contactos, metas) | 0,5 h | P1 | S0 | hecha |
 | 3 | H-02 | `BeloClient` + `BeloMock` con las formas de respuesta de `docs/belo-mcp.md` | 1,5 h | P1 | S0-S1 | pendiente |
 | 4 | H-30 | Chat web con el mismo router que WhatsApp | 1,5 h | P3 | S0-S1 | pendiente |
 | 5 | H-32 | Comandos "saldo", "menú", "ayuda", "1/2/3" y mensaje no entendido | 1 h | P3 | S0-S2 | pendiente |
@@ -23,7 +23,7 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | 13 | H-11 | Redondeo a sobre y propuesta en lote diario | 1 h | P2 | S2 | pendiente |
 | 14 | H-13 | Metas con sobres virtuales y comando "metas" | 1 h | P2 | S2 | pendiente |
 | 15 | H-33 | "¿me alcanza para X?" con colchón | 1 h | P3 | S2 | pendiente |
-| 16 | H-52 | README: qué hace, cómo correrlo, arquitectura | 0,5 h | P4 | S2 y S4 | pendiente |
+| 16 | H-52 | README: qué hace, cómo correrlo, arquitectura | 0,5 h | P4 | S2 y S4 | en curso |
 | 17 | H-53 | Video de 3 min o menos (ver `docs/GUION.md`) | 3 h | P4 + todos | S2 y S4 | pendiente |
 
 ## Should (en este orden; se cortan de abajo hacia arriba)
