@@ -172,6 +172,14 @@ export class Orchestrator {
     return result;
   }
 
+  // Para la pantalla /aprobar: la operación y su propuesta por la referencia de Belo. Solo lectura.
+  findByRef(beloRef: string): { operation: Operation; proposal: Proposal } | undefined {
+    const { store } = this.deps;
+    const operation = store.getOperationByRef(beloRef);
+    const proposal = operation && store.getProposal(operation.proposalId);
+    return operation && proposal ? { operation, proposal } : undefined;
+  }
+
   // Issue #13 (H-24): bitácora del panel, más reciente primero. Solo lectura.
   listLog(userId: string): { proposal: Proposal; operation?: Operation }[] {
     const { store } = this.deps;
