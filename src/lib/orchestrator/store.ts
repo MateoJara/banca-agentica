@@ -17,6 +17,8 @@ export interface OrchestratorStore {
   listOperations(): Operation[];
   getEnvelopes(userId: string): Envelope[] | undefined; // undefined = todavía sin cargar
   setEnvelopes(userId: string, envelopes: Envelope[]): void;
+  // H-22: marca que ya se avisó; devuelve false si ya estaba marcada (un solo aviso por propuesta)
+  markReminded(proposalId: string): boolean;
   nextId(prefix: string): string;
   reset(): void;
 }
@@ -26,6 +28,7 @@ export class MemoryStore implements OrchestratorStore {
   private idemKeys = new Set<string>();
   private operations = new Map<string, Operation>(); // por beloRef
   private envelopes = new Map<string, Envelope[]>(); // por usuario
+  private reminded = new Set<string>(); // propuestas ya avisadas (H-22)
   private seq = 0;
 
   insertProposal(p: Proposal): boolean {
@@ -88,6 +91,12 @@ export class MemoryStore implements OrchestratorStore {
     this.envelopes.set(userId, structuredClone(envelopes));
   }
 
+  markReminded(proposalId: string): boolean {
+    if (this.reminded.has(proposalId)) return false;
+    this.reminded.add(proposalId);
+    return true;
+  }
+
   nextId(prefix: string): string {
     this.seq += 1;
     return `${prefix}-${String(this.seq).padStart(3, '0')}`;
@@ -98,6 +107,7 @@ export class MemoryStore implements OrchestratorStore {
     this.idemKeys.clear();
     this.operations.clear();
     this.envelopes.clear();
+    this.reminded.clear();
     this.seq = 0;
   }
 }
