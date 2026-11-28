@@ -1,8 +1,10 @@
 // H-20 Pantalla que imita la aprobación de Belo (link + código por correo) para el mock.
 // En Belo real esta pantalla es de Belo; aquí solo existe para la demo.
+import Decimal from 'decimal.js';
 import Link from 'next/link';
 import { formatMoney } from '@/lib/agent';
-import { getBeloMock } from '@/lib/belo';
+import { getBelo, getBeloMock } from '@/lib/belo';
+import { compareYields } from '@/lib/engine/yield';
 import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { nowIso } from '@/lib/watcher/clock';
@@ -34,8 +36,14 @@ export default async function AprobarPage({
   const view = await withDemoState(async () => {
     const found = getOrchestrator().findByRef(ref);
     if (!found) return null;
+    // H-14: tasas de hoy para comparar pesos y dólares (si Belo no responde, no se muestra)
+    const balances = await getBelo()
+      .getBalances(found.proposal.userId)
+      .catch(() => []);
+    const rates = Object.fromEntries(balances.map((b) => [b.currency, b.yield.rate]));
     return {
       ...found,
+      yields: found.proposal.to?.currency === 'USDT' ? compareYields(found.proposal.amount, rates) : null,
       code: found.operation.status === 'awaiting_approval' ? getBeloMock().getApprovalCode(ref) : undefined,
       secondsLeft: Math.max(0, Math.floor((Date.parse(found.proposal.expiresAt) - Date.parse(nowIso())) / 1000)),
     };
@@ -53,7 +61,8 @@ export default async function AprobarPage({
     );
   }
 
-  const { operation, proposal, code, secondsLeft } = view;
+  const { operation, proposal, code, secondsLeft, yields } = view;
+  const pct = (rate: string) => `${new Decimal(rate).times(100).toFixed().replace('.', ',')}%`;
   const waiting = operation.status === 'awaiting_approval' && secondsLeft > 0;
   const destino =
     proposal.action === 'transfer_belotag'
@@ -81,6 +90,28 @@ export default async function AprobarPage({
           <dd className="font-mono">{operation.beloRef}</dd>
         </dl>
       </section>
+
+      {yields && (
+        <section className="space-y-2 rounded border p-4 text-sm" aria-label="Pesos o dólares">
+          <h2 className="font-semibold">Pesos o dólares: cuánto rendiría en un año</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded border p-2">
+              <p className="opacity-60">Si se queda en pesos (COLt, {pct(yields.colt.rate)})</p>
+              <p className="text-lg font-semibold">{formatMoney({ amount: yields.colt.yearly, currency: 'COLt' })}</p>
+            </div>
+            <div className="rounded border p-2">
+              <p className="opacity-60">Si pasa a dólares (USDT, {pct(yields.usdt.rate)})</p>
+              <p className="text-lg font-semibold">{formatMoney({ amount: yields.usdt.yearly, currency: 'COLt' })}</p>
+            </div>
+          </div>
+          <p className="opacity-80">
+            {yields.higher === 'COLt'
+              ? `En pesos rinde ${formatMoney({ amount: yields.difference, currency: 'COLt' })} más al año. En dólares rinde menos, pero ese ahorro no pierde valor si el peso baja.`
+              : 'Con las tasas de hoy, en dólares rinde igual o más, y además no pierde valor si el peso baja.'}{' '}
+            Cuenta con la tasa de hoy; las tasas cambian.
+          </p>
+        </section>
+      )}
 
       {error && (
         <p role="alert" className="rounded border border-red-500 bg-red-500/10 p-3 text-sm">
