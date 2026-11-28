@@ -10,6 +10,13 @@ import { canTransition, transition } from './state-machine';
 import type { OrchestratorStore } from './store';
 
 export const PROPOSAL_TTL_MS = 15 * 60_000;
+// H-22: el aviso sale cuando quedan 5 min (a los 10 de los 15)
+export const REMINDER_BEFORE_MS = 5 * 60_000;
+
+export type TickResult = {
+  reminders: { proposal: Proposal; minutesLeft: number }[]; // avisar: "te quedan N min"
+  expired: Proposal[]; // avisar: "venció, no se movió nada"
+};
 
 // Lo que en Belo real pasa dentro de Belo (link + código por correo). En la demo lo hace el
 // BeloMock; firmas pedidas a P1 en el issue para:belo de H-20.
@@ -136,6 +143,33 @@ export class Orchestrator {
       p.userId,
       list.map((e) => (e.id === target.id ? creditEnvelope(e, p.amount) : e)),
     );
+  }
+
+  // H-22 Revisa vencimientos y avisos. No hay cron en Vercel Hobby: lo llaman el vigía o el panel
+  // cada vez que corren (D9). Cada propuesta recibe como mucho un aviso y un vencimiento.
+  tick(userId: string): TickResult {
+    const { store } = this.deps;
+    const now = this.nowMs();
+    const result: TickResult = { reminders: [], expired: [] };
+
+    for (const p of store.listProposals(userId)) {
+      if (p.status !== 'proposed' && p.status !== 'awaiting_approval') continue;
+      const expiresAt = Date.parse(p.expiresAt);
+
+      if (now >= expiresAt) {
+        if (p.status === 'proposed') {
+          store.updateProposal(advance(p, 'expired'));
+        } else {
+          const op = store.getOperationByProposal(p.id);
+          if (op) this.applyStatus(op, 'expired');
+          else store.updateProposal(advance(p, 'expired'));
+        }
+        result.expired.push(store.getProposal(p.id)!);
+      } else if (now >= expiresAt - REMINDER_BEFORE_MS && store.markReminded(p.id)) {
+        result.reminders.push({ proposal: p, minutesLeft: Math.ceil((expiresAt - now) / 60_000) });
+      }
+    }
+    return result;
   }
 
   // La propuesta más reciente, en cualquier estado (para "por qué")

@@ -3,6 +3,7 @@
 import { getBelo, getBeloMock } from '@/lib/belo';
 import { lauraSeed } from '@/lib/db/seed-data';
 import type { Envelope } from '@/lib/engine/goals';
+import { nowIso } from '@/lib/watcher/clock';
 import { Orchestrator, type ApproveResult, type MockApprover } from './orchestrator';
 import { MemoryStore } from './store';
 
@@ -27,9 +28,6 @@ function shared(): Shared {
   return globalForOrchestrator.orchestratorShared;
 }
 
-// [por confirmar] Reloj: por ahora la hora real. Cuando exista el reloj simulado del vigía (H-03,
-// P1) se pasa aquí para que los vencimientos sigan el reloj de la demo.
-const realClock = (): string => new Date().toISOString();
 
 // Reglas y sobres del seed de Laura (lib/db, P1). Cuando el estado viva en Supabase se leen de ahí.
 function lauraRules(userId: string) {
@@ -50,7 +48,7 @@ export function getOrchestrator(): Orchestrator {
     belo: getBelo(),
     approver: mockApprover,
     store: s.store,
-    now: realClock,
+    now: nowIso, // reloj simulado del vigía (H-03): los vencimientos siguen la hora de la demo
     getCapRules: lauraRules,
     initialEnvelopes: lauraEnvelopes,
   });
