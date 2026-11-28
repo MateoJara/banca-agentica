@@ -1,26 +1,85 @@
-// Página de inicio provisional: comprueba de punta a punta que la app lee los saldos del mock.
+// Página de inicio (issue #19): lo primero que ve el jurado al abrir el link de la demo.
+// Dice qué es, lleva al chat y al panel, y muestra los saldos actuales de Laura.
+import Link from 'next/link';
+import { formatMoney } from '@/lib/agent/router';
 import { getBelo, LAURA_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 
 // Se calcula en cada petición, porque el saldo cambia durante la demo
 export const dynamic = 'force-dynamic';
 
+const REPO_URL = 'https://github.com/MateoJara/banca-agentica';
+
 export default async function Home() {
   // Lee el estado compartido de la demo (Supabase), no solo la memoria de esta instancia
   const balances = await withDemoState(() => getBelo().getBalances(LAURA_ID));
 
   return (
-    <main className="mx-auto max-w-md p-6 font-sans">
-      <h1 className="text-2xl font-semibold">Banca agéntica</h1>
-      <p className="mt-1 text-sm opacity-70">Saldos de Laura (Belo simulado)</p>
-      <ul className="mt-4 space-y-2">
-        {balances.map((b) => (
-          <li key={b.currency} className="flex justify-between rounded border p-3">
-            <span>{b.currency}</span>
-            <span className="font-mono">{b.available}</span>
+    <main className="mx-auto max-w-2xl space-y-8 p-6 font-sans">
+      <header className="space-y-2">
+        <p className="text-xs uppercase tracking-wide opacity-60">Equipo Piedra-hito · Hackathon 30X · Reto Belo</p>
+        <h1 className="text-3xl font-semibold">Banca agéntica</h1>
+        <p className="text-base opacity-80">
+          Un agente que ahorra por Laura desde WhatsApp. Ella fija las reglas, cada operación se aprueba
+          en Belo con link y código, y el agente explica qué hizo, por qué y con cuánta plata.
+        </p>
+      </header>
+
+      <nav className="grid gap-3 sm:grid-cols-2" aria-label="Demo">
+        <Link
+          href="/chat"
+          className="rounded-lg border p-4 hover:bg-black/5 dark:hover:bg-white/10"
+        >
+          <span className="block text-lg font-semibold">Chat de Laura →</span>
+          <span className="block text-sm opacity-70">La misma conversación que por WhatsApp</span>
+        </Link>
+        <Link
+          href="/panel"
+          className="rounded-lg border p-4 hover:bg-black/5 dark:hover:bg-white/10"
+        >
+          <span className="block text-lg font-semibold">Panel de demo →</span>
+          <span className="block text-sm opacity-70">Simular gastos, adelantar el reloj y reiniciar</span>
+        </Link>
+      </nav>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Cómo probarlo</h2>
+        <ol className="list-decimal space-y-1 pl-5 text-sm">
+          <li>
+            En el <Link href="/panel" className="underline">panel</Link>, pulsa <strong>Reiniciar demo</strong> y
+            luego <strong>Adelantar 4 h</strong>.
           </li>
-        ))}
-      </ul>
+          <li>
+            En el <Link href="/chat" className="underline">chat</Link> llega la propuesta de ahorro. Responde{' '}
+            <strong>1</strong>.
+          </li>
+          <li>
+            Abre el link, aprueba con el código del correo simulado y vuelve al chat. Prueba también{' '}
+            <strong>por qué</strong>, <strong>metas</strong> o <strong>¿me alcanza para 280 mil?</strong>
+          </li>
+        </ol>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Saldos de Laura ahora</h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {balances.map((b) => (
+            <li key={b.currency} className="flex flex-wrap justify-between gap-x-3 rounded border p-3">
+              <span>{b.currency === 'COLt' ? 'Pesos (COLt)' : 'Dólares (USDT)'}</span>
+              <span className="font-mono">{formatMoney({ amount: b.available, currency: b.currency })}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs opacity-60">Belo simulado con datos ficticios. Nada de esto es plata real.</p>
+      </section>
+
+      <footer className="text-sm opacity-70">
+        Código y arquitectura en{' '}
+        <a href={REPO_URL} className="underline">
+          GitHub
+        </a>
+        .
+      </footer>
     </main>
   );
 }
