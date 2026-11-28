@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Proposal, Rule } from '@/contratos';
 import { evaluateIdleBalance } from '@/lib/engine/idle-balance';
-import { explainAnswer, explainProposal, explainResult, explainWhy } from './explainer';
+import { absoluteUrl, explainAnswer, explainProposal, explainResult, explainWhy } from './explainer';
 
 // Escenario del documento maestro (H-10): saldo 1.200.000, colchón 300.000, 4 h quieto → 450.000
 const rule: Rule = {
@@ -97,6 +97,21 @@ describe('explainAnswer (respuesta a 1/2/3)', () => {
 
   it('error de Belo dice que no se movió nada', () => {
     expect(explainAnswer({ kind: 'belo_error', proposal, message: 'timeout' })).toContain('no se movió nada');
+  });
+});
+
+describe('absoluteUrl (links que se abren desde WhatsApp)', () => {
+  it('usa PUBLIC_BASE_URL si existe', () => {
+    expect(absoluteUrl('/aprobar/b1', { PUBLIC_BASE_URL: 'https://demo.example/' })).toBe('https://demo.example/aprobar/b1');
+  });
+  it('si no, la URL de producción que pone Vercel', () => {
+    expect(absoluteUrl('/aprobar/b1', { VERCEL_PROJECT_PRODUCTION_URL: 'banca-agentica-sandy.vercel.app' })).toBe(
+      'https://banca-agentica-sandy.vercel.app/aprobar/b1',
+    );
+  });
+  it('sin base queda relativo, y un link completo no se toca', () => {
+    expect(absoluteUrl('/aprobar/b1', {})).toBe('/aprobar/b1');
+    expect(absoluteUrl('https://belo.app/x', { PUBLIC_BASE_URL: 'https://otra' })).toBe('https://belo.app/x');
   });
 });
 

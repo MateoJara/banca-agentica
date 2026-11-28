@@ -99,6 +99,19 @@ export function explainWhy(p: ExplainableProposal): string {
   return lines.join('\n');
 }
 
+/**
+ * El mock arma links relativos ("/aprobar/ref"); en WhatsApp solo se abren si son completos.
+ * Base: PUBLIC_BASE_URL, o la URL de producción que Vercel pone sola. Sin ninguna, queda relativo
+ * (sirve en el chat web).
+ */
+export function absoluteUrl(url: string, env: Record<string, string | undefined> = process.env): string {
+  if (!url.startsWith('/')) return url;
+  const base =
+    env.PUBLIC_BASE_URL ||
+    (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '');
+  return base ? base.replace(/\/+$/, '') + url : url;
+}
+
 /** Respuesta a "1", "2" o "3" según lo que hizo el orquestador. */
 export function explainAnswer(r: AnswerResult): string {
   switch (r.kind) {
@@ -106,7 +119,7 @@ export function explainAnswer(r: AnswerResult): string {
       return 'No tienes ninguna propuesta pendiente en este momento.';
     case 'awaiting_approval':
       return (
-        `Perfecto. Para ${actionText(r.proposal)}, apruébalo en Belo en este link:\n${r.operation.approvalUrl}\n` +
+        `Perfecto. Para ${actionText(r.proposal)}, apruébalo en Belo en este link:\n${absoluteUrl(r.operation.approvalUrl)}\n` +
         'El código te llega al correo. Escríbelo solo en Belo, nunca aquí. El link vence en 15 minutos.'
       );
     case 'postponed':

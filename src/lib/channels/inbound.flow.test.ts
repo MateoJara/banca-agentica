@@ -1,0 +1,61 @@
+// Flujo central de la demo con los módulos reales del equipo (vigía, motor, orquestador, pipeline,
+// BeloMock y agente). Sin Twilio (las pruebas no cargan .env.local): ningún WhatsApp sale de aquí.
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { InboundMessage } from '@/contratos';
+import { getNotifier } from '@/lib/agent';
+import { getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
+import { runPipeline } from '@/lib/orchestrator/pipeline';
+import { advanceClock, resetDemo } from '@/lib/watcher';
+import { processInbound } from './inbound';
+
+const say = (text: string, channel: InboundMessage['channel'] = 'web') =>
+  processInbound({ channel, from: LAURA_ID, text, at: new Date().toISOString() });
+
+describe('flujo central: saldo quieto → propuesta → "1" → aprobación → resultado', () => {
+  beforeEach(async () => {
+    await resetDemo();
+    resetOrchestrator();
+    getNotifier().reset();
+  });
+
+  it('corre de punta a punta por el chat', async () => {
+    // El presentador adelanta 4 h en el panel: el vigía detecta saldo quieto y el pipeline anuncia
+    await say('saldo'); // el vigía conoce el estado inicial
+    await runPipeline(LAURA_ID, await advanceClock(4));
+
+    const avisos = getNotifier().list(LAURA_ID);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0].text).toContain('regla: saldo ocioso');
+    expect(avisos[0].text).toContain('*1* para aprobar');
+
+    // "por qué" explica la propuesta recién creada
+    expect(await say('por qué')).toContain('Regla: saldo ocioso');
+
+    // "1" → link de aprobación tipo Belo, sin pedir el código en el chat
+    const r1 = await say('1');
+    expect(r1).toContain('apruébalo en Belo');
+    expect(r1).toContain('nunca aquí');
+
+    // Laura aprueba en la pantalla tipo Belo con el código del "correo"
+    const proposal = getOrchestrator().latestProposal(LAURA_ID)!;
+    expect(proposal.status).toBe('awaiting_approval');
+    const ref = r1.match(/aprobar\/([^\s/?]+)/)?.[1] ?? r1.match(/ref=([^\s&]+)/)?.[1];
+    expect(ref, `no encontré la referencia en: ${r1}`).toBeTruthy();
+    const code = getBeloMock().getApprovalCode(ref!);
+    const approved = await getOrchestrator().approveOperation(ref!, code!);
+    expect(approved.ok).toBe(true);
+    expect(getOrchestrator().latestProposal(LAURA_ID)!.status).toBe('success');
+
+    // Ya no queda nada pendiente
+    expect(await say('1')).toContain('No tienes ninguna propuesta pendiente');
+  });
+
+  it('el mensaje entrante también corre el vigía (D9) sin duplicar la propuesta', async () => {
+    await say('saldo');
+    await runPipeline(LAURA_ID, await advanceClock(4));
+    await say('hola', 'whatsapp');
+    await say('saldo', 'whatsapp');
+    expect(getNotifier().list(LAURA_ID)).toHaveLength(1);
+  });
+});
