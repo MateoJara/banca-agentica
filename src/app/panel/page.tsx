@@ -1,4 +1,5 @@
 // Panel de demo (H-50): simular gasto o ingreso, adelantar el reloj y reiniciar.
+import type { WatchEvent } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';
 import { advanceAction, resetAction, simulateAction } from './actions';
 import { getDemoSnapshot } from './demo';
@@ -15,7 +16,20 @@ const hora = new Intl.DateTimeFormat('es-CO', {
   minute: '2-digit',
 });
 
-const btn = 'rounded border px-3 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10';
+function describeEvent(e: WatchEvent): string {
+  switch (e.kind) {
+    case 'expense_detected':
+      return `Gasto de ${formatMoney(e.amount)} · ${hora.format(new Date(e.at))}`;
+    case 'income_detected':
+      return `Ingreso de ${formatMoney(e.amount)} · ${hora.format(new Date(e.at))}`;
+    case 'idle_balance':
+      return `Saldo quieto: ${formatMoney(e.available)} sin movimiento desde ${hora.format(new Date(e.idleSince))}`;
+    case 'round_up_batch':
+      return `Lote de redondeo del día · ${hora.format(new Date(e.at))}`;
+  }
+}
+
+const btn ='rounded border px-3 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10';
 const input = 'rounded border bg-transparent px-2 py-2 text-sm';
 
 export default async function PanelPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -92,7 +106,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
             </button>
           </form>
           <p className="text-xs opacity-60">
-            Reiniciar vuelve saldos, movimientos y reloj a los datos de Laura.
+            Reiniciar vuelve saldos, movimientos, propuestas y reloj a los datos de Laura.
           </p>
         </div>
       </section>
@@ -107,9 +121,21 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
             </li>
           ))}
         </ul>
-        <p className="text-xs opacity-60">
-          Por ahora los movimientos simulados no cambian el saldo del mock (pendiente de P1, issue #4).
-        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Lo que detectó el vigía</h2>
+        {snap.events.length === 0 ? (
+          <p className="text-sm opacity-60">Nada todavía. Simula un movimiento o adelanta el reloj.</p>
+        ) : (
+          <ul className="divide-y rounded border" data-testid="events">
+            {snap.events.map((e, i) => (
+              <li key={i} className="p-3 text-sm">
+                {describeEvent(e)}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-2">
