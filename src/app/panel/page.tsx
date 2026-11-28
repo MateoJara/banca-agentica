@@ -1,7 +1,9 @@
 // Panel de demo (H-50): simular gasto o ingreso, adelantar el reloj y reiniciar.
 import type { WatchEvent } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';
+import { withDemoState } from '@/lib/db/demo-state';
 import { advanceAction, resetAction, simulateAction } from './actions';
+import { getBitacora, RULE_LABEL, STATUS_LABEL } from './bitacora';
 import { getDemoSnapshot } from './demo';
 
 // El estado cambia con cada botón
@@ -34,7 +36,11 @@ const input = 'rounded border bg-transparent px-2 py-2 text-sm';
 
 export default async function PanelPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const snap = await getDemoSnapshot();
+  // Lee el estado compartido (D11): lo mismo que ven el chat, WhatsApp y /aprobar
+  const { snap, log } = await withDemoState(async () => ({
+    snap: await getDemoSnapshot(),
+    log: getBitacora(),
+  }));
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-6 font-sans">
@@ -132,6 +138,35 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
             {snap.events.map((e, i) => (
               <li key={i} className="p-3 text-sm">
                 {describeEvent(e)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Bitácora</h2>
+        {log.length === 0 ? (
+          <p className="text-sm opacity-60">Todavía no hay propuestas ni operaciones.</p>
+        ) : (
+          <ul className="divide-y rounded border" data-testid="bitacora">
+            {log.map(({ proposal: p, operation: op }) => (
+              <li key={p.id} className="space-y-1 p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">
+                    {RULE_LABEL[p.ruleType]} · {formatMoney(p.amount)}
+                    {p.to?.currency && p.to.currency !== p.amount.currency && ` → ${p.to.currency}`}
+                    {p.to?.belotag && ` → ${p.to.belotag}`}
+                  </span>
+                  <span className="rounded-full border px-2 py-0.5 text-xs">
+                    {STATUS_LABEL[op?.status ?? p.status]}
+                  </span>
+                </div>
+                <p className="font-mono text-xs opacity-70">{p.calculation}</p>
+                <p className="text-xs opacity-60">
+                  Queda {formatMoney(p.balanceAfter)} · vence {hora.format(new Date(p.expiresAt))}
+                  {op && ` · Belo ${op.beloRef}`}
+                </p>
               </li>
             ))}
           </ul>

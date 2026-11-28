@@ -4,6 +4,7 @@
 import { LAURA_ID } from '@/lib/belo';
 import type { Channel } from '@/contratos';
 import { twilioConfigFromEnv, WhatsAppSender } from '@/lib/channels/whatsapp-sender';
+import { registerDemoPart } from '@/lib/db/demo-state';
 
 export type OutboxMessage = { id: number; text: string; at: string };
 export type NotifyResult = { id: number; whatsapp: 'sent' | 'skipped' | 'failed' };
@@ -43,8 +44,23 @@ export class Notifier {
   /** Para el botón Reiniciar del panel de demo. */
   reset(): void {
     this.outbox.clear();
+    this.lastId = 0;
+  }
+
+  /** Estado en JSON para guardarlo entre instancias (lib/db/demo-state, issue #11). */
+  dump(): NotifierDump {
+    return structuredClone({ lastId: this.lastId, outbox: Object.fromEntries(this.outbox) });
+  }
+
+  /** Carga lo guardado; undefined = arranque en frío (bandeja vacía). */
+  load(data: unknown): void {
+    const d = data as NotifierDump | undefined;
+    this.outbox = new Map(Object.entries(structuredClone(d?.outbox ?? {})));
+    this.lastId = d?.lastId ?? 0;
   }
 }
+
+export type NotifierDump = { lastId: number; outbox: Record<string, OutboxMessage[]> };
 
 // Una sola instancia por proceso, igual que el BeloMock
 const globalForNotifier = globalThis as unknown as { notifier?: Notifier };
@@ -60,3 +76,9 @@ export function getNotifier(): Notifier {
   })();
   return globalForNotifier.notifier;
 }
+
+// En Vercel cada petición puede caer en otra instancia: la bandeja se guarda con el resto de la demo
+registerDemoPart('notifier', {
+  dump: () => getNotifier().dump(),
+  load: (data) => getNotifier().load(data),
+});

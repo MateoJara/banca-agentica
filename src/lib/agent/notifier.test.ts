@@ -40,6 +40,25 @@ describe('Notifier', () => {
     expect(n.list('laura', 1).map((m) => m.text)).toEqual(['b']);
   });
 
+  it('dump/load conserva la bandeja entre instancias (issue #11)', async () => {
+    const a = new Notifier({ whatsapp: null, phoneFor, now: () => 't1' });
+    await a.notify('laura', 'propuesta');
+    const saved = JSON.parse(JSON.stringify(a.dump())); // como pasa por Supabase
+
+    const b = new Notifier({ whatsapp: null, phoneFor });
+    b.load(saved);
+    expect(b.list('laura')).toEqual([{ id: 1, text: 'propuesta', at: 't1' }]);
+    expect((await b.notify('laura', 'otra')).id).toBe(2); // los ids siguen, no se repiten
+  });
+
+  it('load(undefined) es arranque en frío: bandeja vacía', async () => {
+    const n = new Notifier({ whatsapp: null, phoneFor });
+    await n.notify('laura', 'a');
+    n.load(undefined);
+    expect(n.list('laura')).toEqual([]);
+    expect((await n.notify('laura', 'b')).id).toBe(1);
+  });
+
   it('reset deja la bandeja vacía', async () => {
     const n = new Notifier({ whatsapp: null, phoneFor });
     await n.notify('laura', 'a');

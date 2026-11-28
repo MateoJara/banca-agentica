@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 3:20 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
+**Última actualización:** sáb 28 nov, 3:40 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
 
@@ -15,7 +15,7 @@ WhatsApp responde "saldo".
 **S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
 y `/panel` cargan (probado sáb 3:00 p.m.).
 
-## Qué funciona hoy (en `main`, 227 pruebas en verde)
+## Qué funciona hoy (en `main`, 246 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
   fija 1 USDT = 4.000 COLt, sin comisión (H-02, P1; issue #6 cerrado).
@@ -36,21 +36,29 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   saldo del mock, adelantar el reloj corre el vigía y el panel muestra lo que detectó. Probado en
   local con el guion del video: tres gastos (23.400, 8.200 y 47.000) y +4 h dan "saldo quieto" con
   $1.371.400. Reiniciar vuelve saldos, movimientos, reloj, vigía y propuestas al inicio.
+- Del vigía a Laura (issue #9, P2): al simular o adelantar el reloj desde el panel, el pipeline crea
+  la propuesta y la anuncia. Probado en local: +4 h → propuesta de saldo ocioso de $575.000 a USDT;
+  "1" en el chat responde con el link de `/aprobar`.
+- Bitácora en el panel (H-24, P4): cada propuesta con su regla, monto, cuenta, saldo final, vencimiento
+  y estado. Probado en local: pasa de "Propuesta" a "Esperando aprobación" tras el "1". Hasta que P2
+  agregue `listLog` (issue #13) muestra solo la última propuesta y sin la referencia de Belo.
+- Panel con estado compartido en Supabase (`withDemoState`, D11, issue #12). En local sin llaves
+  sigue en memoria; falta comprobarlo en Vercel.
 - README v1 con qué hace, cómo correrlo, la arquitectura y el link de la demo (H-52, P4).
 
 ## En curso
 | Quién | Qué |
 |---|---|
-| P1 Mateo | Estado de la demo en Supabase (riesgo de memoria en Vercel); H-04 clip real en Belo |
-| P2 Motor | Conectar las reglas al flujo del chat para el Sprint Goal de S1 |
+| P1 Mateo | Estado compartido en Supabase (D11) en todas las rutas; H-04 clip real en Belo |
+| P2 Motor | Issue #10 (orquestador en el estado compartido) e issue #13 (`listLog`) |
 | P3 Conversación | Probar WhatsApp en el teléfono; issue #5 (tipos desde `src/contratos`) |
-| P4 Panel y pitch | H-24 bitácora en el panel; borrador en HackRadar; guion para las 9:00 p.m. |
+| P4 Panel y pitch | Probar el panel en Vercel con Supabase; borrador en HackRadar; guion para las 9:00 p.m. |
 
 ## Roto o bloqueado
-- **Riesgo para la grabación: el estado vive en memoria del servidor.** En Vercel, el reloj del panel
-  se perdió una vez entre recargas (volvió a 9:00 a.m.) y otra vez se mantuvo en 6 recargas seguidas.
-  Al mock, al orquestador y al panel les puede pasar lo mismo a mitad de una demo. Pedido a P1 en el
-  issue #4: que el reloj y el estado de la demo queden en Supabase.
+- **Riesgo para la grabación (en camino de resolverse):** en Vercel el estado en memoria se perdió una
+  vez entre recargas. P1 lo pasó a Supabase (D11): ya están el mock, el reloj, el vigía y el panel;
+  falta el orquestador (issue #10, P2, bloqueo). Hasta entonces una propuesta creada en una instancia
+  puede no aparecer en otra.
 
 ## Por confirmar
 - "Apartar" en saldo ocioso = convertir a USDT [por confirmar, decide Mateo]. Cuando se confirme va a

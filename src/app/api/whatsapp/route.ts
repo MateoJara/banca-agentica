@@ -1,8 +1,10 @@
 // Webhook de WhatsApp (H-31). Twilio manda cada mensaje aquí como formulario POST.
 // 1) Firma inválida → 403. 2) Número no vinculado → aviso, sin ejecutar nada.
-// 3) Laura → mismo router que el chat web, respuesta inmediata en TwiML.
-import { replyTo } from '@/lib/agent';
+// 3) Laura → vigía + pipeline + router dentro de withDemoState (issue #11), respuesta en TwiML.
+// La firma se valida antes de cargar el estado: no lo necesita.
 import { LAURA_ID } from '@/lib/belo';
+import { processInbound } from '@/lib/channels/inbound';
+import { withDemoState } from '@/lib/db/demo-state';
 import { isValidTwilioSignature } from '@/lib/channels/twilio-signature';
 import { NO_VINCULADO, parseTwilioMessage, twiml } from '@/lib/channels/whatsapp';
 
@@ -40,7 +42,7 @@ export async function POST(req: Request) {
   if (!parsed.linked) return xml(twiml(NO_VINCULADO));
 
   try {
-    return xml(twiml(await replyTo(parsed.msg)));
+    return xml(twiml(await withDemoState(() => processInbound(parsed.msg))));
   } catch (err) {
     console.error('[api/whatsapp]', err);
     return xml(twiml('No pude responder ahora. Intenta de nuevo en un momento.'));
