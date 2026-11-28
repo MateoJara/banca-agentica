@@ -109,6 +109,11 @@ export class Orchestrator {
     return new Set(this.deps.store.listProposals(userId).map((p) => p.idemKey));
   }
 
+  // La propuesta más reciente, en cualquier estado (para "por qué")
+  latestProposal(userId: string): Proposal | undefined {
+    return this.deps.store.listProposals(userId)[0];
+  }
+
   // La propuesta más reciente que espera respuesta. Si ya venció, la marca `expired`.
   pendingProposal(userId: string): Proposal | undefined {
     const { store } = this.deps;
