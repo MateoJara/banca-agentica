@@ -36,7 +36,10 @@ describe('H-11 redondeo en lote', () => {
     const p = evaluateRoundUpBatch(input())!;
     expect(p.amount).toEqual({ amount: '11400.00', currency: 'COLt' });
     expect(p.calculation).toBe('6.600 + 1.800 + 3.000 = 11.400 (redondeo a 10.000 de 3 gastos)');
-    expect(p.balanceAfter.amount).toBe('1438600.00');
+    // D12: sobre virtual en COLt, la plata no se mueve
+    expect(p.action).toBe('envelope_only');
+    expect(p.to).toBeUndefined();
+    expect(p.balanceAfter.amount).toBe('1450000.00');
     expect(p.ruleType).toBe('round_up');
     expect(p.idemKey).toBe('laura:round_up:2026-11-28');
     expect(p.inputs).toMatchObject({ expenses: '3', expenseIds: 'g1,g2,g3' });

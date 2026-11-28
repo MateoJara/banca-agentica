@@ -337,6 +337,56 @@ describe('H-22 vencimiento y aviso', () => {
   });
 });
 
+describe('D12 sobres virtuales (redondeo en COLt)', () => {
+  const sobre: ProposalDraft = {
+    ...draft,
+    ruleType: 'round_up',
+    action: 'envelope_only',
+    amount: { amount: '11400.00', currency: 'COLt' },
+    to: undefined,
+    balanceAfter: { amount: '1200000.00', currency: 'COLt' },
+    idemKey: 'laura:round_up:2026-11-28',
+  };
+  const envelopes = () => [
+    { id: 'env-viaje', name: 'Viaje', kind: 'goal' as const, target: '3000000.00', balance: '930000.00', currency: 'COLt' as const },
+    { id: 'env-redondeo', name: 'Redondeo', kind: 'round_up' as const, target: null, balance: '0.00', currency: 'COLt' as const },
+  ];
+
+  beforeEach(() => {
+    orch = new Orchestrator({ belo, approver: belo, store, now: () => clock, initialEnvelopes: envelopes });
+  });
+
+  it('"1" lo completa sin pasar por Belo y suma al sobre de redondeo', async () => {
+    orch.createProposal(sobre);
+    const answer = await orch.answerProposal('laura', 1);
+    expect(answer).toMatchObject({ kind: 'envelope_done', proposal: { status: 'success' } });
+    expect(belo.previews).toHaveLength(0);
+    expect(orch.envelopes('laura').find((e) => e.id === 'env-redondeo')!.balance).toBe('11400.00');
+  });
+
+  it('no cuenta contra los topes ni se recorta', async () => {
+    // Tope diario casi lleno por una conversión real
+    orch.createProposal({ ...draft, amount: { amount: '990000.00', currency: 'COLt' }, idemKey: 'k1' });
+    await orch.answerProposal('laura', 1);
+    await orch.approveOperation('ref-1', CODE);
+
+    const p = orch.createProposal(sobre)!;
+    expect(p.amount.amount).toBe('11400.00');
+    expect((await orch.answerProposal('laura', 1)).kind).toBe('envelope_done');
+
+    // Y el sobre no ocupó tope: una conversión de 10.000 todavía cabe
+    expect(orch.createProposal({ ...draft, amount: { amount: '10000.00', currency: 'COLt' }, idemKey: 'k3' })!.amount.amount).toBe(
+      '10000.00',
+    );
+  });
+
+  it('"3" lo rechaza sin tocar el sobre', async () => {
+    orch.createProposal(sobre);
+    expect((await orch.answerProposal('laura', 3)).kind).toBe('rejected');
+    expect(orch.envelopes('laura').find((e) => e.id === 'env-redondeo')!.balance).toBe('0.00');
+  });
+});
+
 describe('máquina de estados', () => {
   it('solo avanza', () => {
     expect(transition('proposed', 'awaiting_approval')).toBe('awaiting_approval');

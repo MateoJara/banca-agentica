@@ -81,8 +81,8 @@ export function evaluateIdleBalance(input: IdleBalanceInput): ProposalDraft | nu
   return {
     userId,
     ruleType: 'idle_balance',
-    // [por confirmar] Apartar = convertir a USDT para que pase por preview y aprobación en Belo.
-    // Alternativa: 'envelope_only' (sobre virtual, sin mover plata). Lo decide P1 (Mateo).
+    // D12: apartar el saldo ocioso = convertir a USDT, presentado como ahorro en dólares
+    // (protege el ahorro si el peso se devalúa). Pasa por preview y aprobación en Belo.
     action: 'convert',
     amount: { amount: toAmountText(amount), currency: 'COLt' },
     to: { currency: 'USDT' },
