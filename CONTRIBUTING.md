@@ -14,8 +14,8 @@ Somos cinco y tenemos unas 43 horas. Estas reglas existen para no pisarnos y par
 2. `git switch main && git pull` y luego `git switch -c feat/<tema>`.
 3. Haz commits pequeños con mensajes claros: `agrega límite diario al agente de pagos`.
 4. Antes de abrir el PR: `git pull origin main` y resuelve conflictos en tu rama.
-5. Abre el Pull Request con la plantilla y pide revisión a una persona.
-6. La otra persona revisa en máximo 15 minutos. Si funciona y no rompe nada, se aprueba y se une con squash.
+5. Abre el Pull Request con la plantilla. No hace falta aprobación: si funciona y no rompe nada, lo unes tú mismo con squash.
+6. Pide que otra persona lo revise solo si toca dinero, la conexión con Belo o los contratos de `docs/`. Para lo demás, basta una revisión rápida con Claude (`code-review` en nivel low) antes de unir.
 
 ## Para no chocar
 
