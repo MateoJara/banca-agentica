@@ -12,7 +12,12 @@ function realDeps(): RouterDeps {
       const balances = await getBelo().getBalances(userId);
       return balances.map((b) => ({ amount: b.available, currency: b.currency }));
     },
-    // answerProposal llega cuando exista el orquestador (P2)
+    // [por confirmar] Colchón fijo de Laura (docs/contratos.md, regla idle_balance) hasta que P2
+    // guarde las reglas; entonces se lee de la regla activa de la persona.
+    async getCushion() {
+      return '300000';
+    },
+    // answerProposal y explainLatest llegan con getOrchestrator() (issue #7, P2)
   };
 }
 
