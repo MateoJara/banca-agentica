@@ -220,7 +220,7 @@ describe('H-23 topes en el orquestador', () => {
       approver: belo,
       store,
       now: () => clock,
-      getCapRules: () => [{ id: 'c', userId: 'laura', type: 'daily_cap', params: { limit: '100000' }, active: true }],
+      getCapRules: () => [{ id: 'c', userId: 'laura', type: 'daily_cap', params: { amount: '100000' }, active: true }],
     });
     expect(orch.createProposal(draft)!.amount.amount).toBe('100000.00');
   });
@@ -240,6 +240,48 @@ describe('H-23 topes en el orquestador', () => {
     orch.createProposal(other('900000.00', 'k1'));
     await orch.answerProposal('laura', 3);
     expect(orch.createProposal(draft)!.amount.amount).toBe('450000.00');
+  });
+});
+
+describe('H-13 sobres en el orquestador', () => {
+  const seedEnvelopes = () => [
+    { id: 'env-viaje', name: 'Viaje', kind: 'goal' as const, target: '3000000.00', balance: '930000.00', currency: 'COLt' as const },
+    { id: 'env-redondeo', name: 'Redondeo', kind: 'round_up' as const, target: null, balance: '0.00', currency: 'COLt' as const },
+  ];
+
+  beforeEach(() => {
+    orch = new Orchestrator({ belo, approver: belo, store, now: () => clock, initialEnvelopes: seedEnvelopes });
+  });
+
+  it('metas: Viaje va en 31% al arrancar', () => {
+    expect(orch.getGoals('laura')).toEqual([
+      { id: 'env-viaje', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31 },
+    ]);
+  });
+
+  it('al aprobar, lo apartado suma a la meta una sola vez', async () => {
+    orch.createProposal(draft);
+    await orch.answerProposal('laura', 1);
+    await orch.approveOperation('ref-1', CODE);
+    expect(orch.getGoals('laura')[0]).toMatchObject({ saved: '1380000.00', percent: 46 });
+
+    // Un success repetido no vuelve a sumar
+    orch.applyStatus(store.getOperationByRef('ref-1')!, 'success');
+    expect(orch.getGoals('laura')[0].saved).toBe('1380000.00');
+  });
+
+  it('rechazar no suma nada', async () => {
+    orch.createProposal(draft);
+    await orch.answerProposal('laura', 3);
+    expect(orch.getGoals('laura')[0].saved).toBe('930000.00');
+  });
+
+  it('el reinicio vuelve a los sobres del seed', async () => {
+    orch.createProposal(draft);
+    await orch.answerProposal('laura', 1);
+    await orch.approveOperation('ref-1', CODE);
+    store.reset();
+    expect(orch.getGoals('laura')[0].saved).toBe('930000.00');
   });
 });
 

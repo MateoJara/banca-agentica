@@ -13,15 +13,16 @@ export const DEFAULT_MONTHLY_CAP = '5000000';
 
 export type CapLimits = { daily: string; monthly: string };
 
+// Mismo nombre que usa el seed de P1 (lib/db/seed-data.ts): { amount: "1000000" }
 const CapParams = z.object({
-  limit: z.string().refine(isMoneyText, 'tope con máximo dos decimales, sin puntos de miles'),
+  amount: z.string().refine(isMoneyText, 'tope con máximo dos decimales, sin puntos de miles'),
 });
 
 // Toma los topes de las reglas activas daily_cap y monthly_cap; si no hay, usa los de por defecto
 export function capLimitsFromRules(rules: readonly Rule[]): CapLimits {
   const limitOf = (type: 'daily_cap' | 'monthly_cap', fallback: string): string => {
     const rule = rules.find((r) => r.type === type && r.active);
-    return rule ? CapParams.parse(rule.params).limit : fallback;
+    return rule ? CapParams.parse(rule.params).amount : fallback;
   };
   return {
     daily: limitOf('daily_cap', DEFAULT_DAILY_CAP),
