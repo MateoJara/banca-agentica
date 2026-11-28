@@ -8,7 +8,7 @@ junto con `CONTRIBUTING.md` y `docs/plan.md` del repo, que mandan si algo choca.
 ## 0. Contexto en tres líneas
 - Equipo de cinco, unas 43 horas, entrega el domingo 29 a las 12:00 p.m. con tres links: repo,
   pitch y demo. Nada de código del producto antes del kick off (viernes 27, 5:00 p.m.).
-- El repo es **público**. `main` está protegida: todo entra por PR, pero sin aprobación obligatoria. Cada quien es dueño de una
+- El repo es **público**. Todos suben directo a `main`, sin ramas ni PR; solo está bloqueado el force push. Cada quien es dueño de una
   carpeta o módulo.
 - Mateo estudia Ciencia de Datos, trabaja en Windows (PowerShell y Git Bash) y quiere respuestas en
   español, cortas: qué cambió, qué falta y qué tiene que decidir él.
@@ -35,7 +35,7 @@ conversaciones largas gastan tokens y se confunden.
 **Un "cerebro" compartido en archivos.** En Tagi cada chat (código, ventas) tiene su memoria
 aparte, así que lo común vive en Markdown que todos leen al empezar. Para el hackathon, con cinco
 personas y varios Claude a la vez:
-- `docs/ESTADO.md`: qué hace hoy la demo, qué falta y qué está roto. Se actualiza al unir cada PR.
+- `docs/ESTADO.md`: qué hace hoy la demo, qué falta y qué está roto. Se actualiza al subir cada cambio importante.
 - `docs/DECISIONES.md`: cada decisión con hora y su porqué (idea elegida, stack, qué se recortó).
   Las decisiones viejas se marcan como reemplazadas, no se borran.
 - `docs/contratos.md`: formato de una regla, una operación, una aprobación y una explicación. Se
@@ -55,8 +55,8 @@ escribir ahorran una hora de rehacer.
 3. Construir en pasos pequeños, con un commit por paso que funcione.
 4. Verificar ejecutando (prueba, build, pantalla). Resumen de una línea: pasó o falló y por qué.
 
-**Varias sesiones en paralelo, sin pisarse.** Cada sesión de Claude en su propia rama (y en su
-propio worktree si corren en el mismo computador). Dos sesiones nunca tocan los mismos archivos.
+**Varias sesiones en paralelo, sin pisarse.** Dos sesiones de Claude nunca tocan los mismos
+archivos. Cada una hace `git pull` antes de subir.
 
 **Ahorro de tokens (aprendido a la mala).**
 - Mostrar solo el resumen de las pruebas, nunca el log completo.
@@ -68,13 +68,13 @@ propio worktree si corren en el mismo computador). Dos sesiones nunca tocan los 
   volver a correr solo la fallida.
 
 ## 3. Git y equipo
-- Nada directo a `main`. Rama por tarea (`feat/`, `fix/`, `docs/`), commits pequeños con mensajes
-  claros en español, PR con la plantilla y squash. Quien abre el PR lo une si funciona. Revisión
-  de otra persona solo si toca dinero, la conexión con Belo o los contratos de `docs/`; para lo
-  demás basta `code-review` en nivel low.
-- Antes de abrir el PR: `git pull origin main` y resolver conflictos en la rama propia.
-- Claude no hace push ni abre PR sin que Mateo lo pida en ese momento. Tampoco reescribe historial
-  ni borra ramas sin preguntar.
+- Todo se sube directo a `main`, sin ramas ni PR. Commits pequeños con mensajes claros en
+  español. Antes de subir: probar que corre, `git pull` y luego `git push`.
+- Si algo se daña, se deshace con `git revert <commit>`. Nunca `push --force` ni `reset --hard`
+  sobre algo ya subido.
+- Antes de subir algo que toca dinero o Belo, correr `code-review` en nivel low sobre los cambios.
+- Claude no hace push sin que Mateo lo pida en ese momento. Tampoco reescribe historial sin
+  preguntar.
 - La carpeta `C:\Users\Mateo` es un repo git accidental: no tocarla ni hacer git desde ahí.
 - Los `CLAUDE.md` están en el `.gitignore` global de Mateo. Si el equipo quiere reglas comunes
   para su IA, van en `CONTRIBUTING.md` o en `docs/`, que sí se suben.
@@ -117,7 +117,7 @@ integrante Claude le pide instalarlos al abrir el proyecto. El stack decidido es
   puerto) Claude abre la vista previa en el panel del navegador.
 - `dataviz`: antes de cualquier gráfica (por ejemplo, gastos del usuario o reglas activadas).
 
-**Para revisar antes de unir un PR**
+**Para revisar antes de subir**
 - `code-review` (nivel `low` o `medium` para no gastar de más): busca errores en el diff.
 - `security-review`: obligatorio antes de la entrega, porque el repo es público y maneja dinero.
 - `simplify`: limpia código repetido cuando sobre tiempo.
