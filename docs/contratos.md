@@ -8,7 +8,9 @@ export type Currency = 'COLt' | 'USDT';
 export type Money = { amount: string; currency: Currency };        // string decimal, nunca number
 
 // Regla que define Laura
-export type RuleType = 'idle_balance' | 'round_up' | 'payday' | 'daily_cap' | 'monthly_cap';
+export type RuleType = 'idle_balance' | 'round_up' | 'payday' | 'daily_cap' | 'monthly_cap' | 'manual_transfer';
+// manual_transfer: pedido directo de Laura por el chat ("mándale…", "divide…", H-36). No es una regla
+// configurable: nunca va en la tabla rules, solo en proposals.rule_type (issue #14).
 export type Rule = { id: string; userId: string; type: RuleType; params: Record<string, string>; active: boolean };
 // idle_balance: { cushion: "300000", idleHours: "4", percent: "50" }
 // round_up:     { multiple: "10000", batchAt: "20:00" }
