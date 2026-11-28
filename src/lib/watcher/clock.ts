@@ -1,5 +1,6 @@
 // H-03 Reloj simulado de la demo. Todo el servidor (mock de Belo, vigía, orquestador) lee la hora de aquí,
-// así el panel puede adelantar 4 h en un segundo. No importa nada de otros módulos para evitar ciclos.
+// así el panel puede adelantar 4 h en un segundo. Solo importa lib/db/demo-state, para evitar ciclos.
+import { registerDemoPart } from '@/lib/db/demo-state';
 
 // Mañana del sábado de Laura, después del pago del arriendo (mismo valor que usa el panel)
 export const DEMO_START = '2026-11-28T09:00:00-05:00';
@@ -35,3 +36,11 @@ export function advance(hours: number): string {
 export function resetClock(): void {
   globalForClock.demoClockMs = Date.parse(DEMO_START);
 }
+
+// Estado compartido entre instancias (lib/db/demo-state)
+registerDemoPart('clock', {
+  dump: () => ms(),
+  load: (data) => {
+    globalForClock.demoClockMs = typeof data === 'number' ? data : Date.parse(DEMO_START);
+  },
+});
