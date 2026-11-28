@@ -2,7 +2,7 @@
 
 Léelo al empezar cada sesión, junto con la historia que vas a hacer en `docs/BACKLOG.md`.
 Fuente de verdad del producto: el documento maestro (https://claude.ai/artifact/EyoQYU9KMAS8Hv4xJ89gi4).
-Si algo choca, mandan `CONTRIBUTING.md` y `docs/plan.md`; marca `[por confirmar]` y pregunta.
+Si algo choca, mandan `CONTRIBUTING.md` y `docs/DOCUMENTO-MAESTRO.md`; marca `[por confirmar]` y pregunta.
 
 ## Qué construimos
 Agente que ahorra y paga por Laura (usuaria ficticia) desde WhatsApp: propone con reglas, ella

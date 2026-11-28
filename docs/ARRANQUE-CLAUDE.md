@@ -17,18 +17,18 @@ Haz esto en orden y avísame cuando termines cada paso. No escribas código del 
    - docs/GUIA-CLAUDE.md (cómo trabajar contigo: plan antes de programar, verificar antes de
      afirmar, Belo detrás de una interfaz simulada, lecciones de pagos, skills útiles)
    - CONTRIBUTING.md (flujo directo a main, cómo deshacer errores, quién es dueño de qué)
-   - docs/plan.md (tiempos del fin de semana)
+   - docs/DOCUMENTO-MAESTRO.md (qué construimos, alcance y tiempos)
    - Si existen: docs/ESTADO.md, docs/DECISIONES.md y docs/contratos.md
-   Si algo choca entre ellos, CONTRIBUTING.md y docs/plan.md mandan. Resúmeme en 5 líneas lo
+   Si algo choca entre ellos, CONTRIBUTING.md y docs/DOCUMENTO-MAESTRO.md mandan. Resúmeme en 5 líneas lo
    importante.
 
 3. Crea mi configuración local (estos archivos están en el .gitignore; no los subas):
    - CLAUDE.md en la raíz del repo con este contenido:
      ---
      # Banca agéntica (hackathon 30X)
-     Al empezar cualquier tarea, lee docs/GUIA-CLAUDE.md, CONTRIBUTING.md y docs/plan.md, y si
+     Al empezar cualquier tarea, lee docs/GUIA-CLAUDE.md, CONTRIBUTING.md y docs/DOCUMENTO-MAESTRO.md, y si
      existen docs/ESTADO.md, docs/DECISIONES.md y docs/contratos.md. Si algo choca, CONTRIBUTING.md
-     y docs/plan.md mandan; marca [por confirmar] y pregúntame.
+     y docs/DOCUMENTO-MAESTRO.md mandan; marca [por confirmar] y pregúntame.
      Reglas que nunca se rompen: todo va directo a main, sin ramas ni PR, y antes de subir se prueba
      que corre y se hace git pull; nunca push --force ni reset --hard, los errores se deshacen con
      git revert; plan corto y mi OK antes de tocar más de un archivo; nunca digas que algo funciona

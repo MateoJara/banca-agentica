@@ -3,7 +3,7 @@
 Esta guía resume lo que funcionó construyendo Tagi Cards con Claude Code entre octubre y noviembre
 de 2026 (162 commits, 43 cambios de OpenSpec, 560 pruebas y una auditoría completa). Está escrita
 para el Claude que va a programar con Mateo en `Banca-Agentica`. Úsala como reglas de trabajo,
-junto con `CONTRIBUTING.md` y `docs/plan.md` del repo, que mandan si algo choca.
+junto con `CONTRIBUTING.md` y `docs/DOCUMENTO-MAESTRO.md` del repo, que mandan si algo choca.
 
 ## 0. Contexto en tres líneas
 - Equipo de cinco, unas 43 horas, entrega el domingo 29 a las 12:00 p.m. con tres links: repo,
@@ -145,7 +145,7 @@ integrante Claude le pide instalarlos al abrir el proyecto. El stack decidido es
   listas numeradas en el discurso, sin "no es X sino Y" y sin frases-eslogan de remate.
 - Hablar en lenguaje de negocio: qué notaría la persona usuaria, no qué tabla cambió.
 
-## 7. Plan de tiempos con Claude (sobre `docs/plan.md`)
+## 7. Plan de tiempos con Claude (los horarios reales están en `docs/DOCUMENTO-MAESTRO.md`)
 - **Viernes noche:** idea, una persona usuaria y un flujo. Escribir `docs/contratos.md` y el
   esqueleto. Crear `docs/ESTADO.md` y `docs/DECISIONES.md`. Interfaz de Belo con versión
   simulada desde el primer commit.

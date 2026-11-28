@@ -42,4 +42,4 @@ Se envía en HackRadar, en Mi proyecto, con tres enlaces obligatorios: este repo
 | Mateo | por definir | Presencial |
 | Wilson | por definir | Virtual |
 
-La forma de trabajar está en [CONTRIBUTING.md](CONTRIBUTING.md) y el cronograma en [docs/plan.md](docs/plan.md).
+La forma de trabajar está en [CONTRIBUTING.md](CONTRIBUTING.md) y lo que construimos, el alcance y el cronograma en [docs/DOCUMENTO-MAESTRO.md](docs/DOCUMENTO-MAESTRO.md).
