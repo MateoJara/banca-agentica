@@ -88,6 +88,13 @@ describe('explainAnswer (respuesta a 1/2/3)', () => {
     expect(explainAnswer(kind === 'no_pending' ? { kind } : { kind, proposal })).toContain(text);
   });
 
+  it('bloqueada por tope (H-23, P2) dice cuánto queda y que no se movió nada', () => {
+    const r = explainAnswer({ kind: 'blocked', proposal, room: '200000.00' });
+    expect(r).toContain('topes');
+    expect(r).toContain('$200.000');
+    expect(r).toContain('No se movió nada');
+  });
+
   it('error de Belo dice que no se movió nada', () => {
     expect(explainAnswer({ kind: 'belo_error', proposal, message: 'timeout' })).toContain('no se movió nada');
   });
