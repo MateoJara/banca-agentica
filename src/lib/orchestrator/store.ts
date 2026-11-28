@@ -1,0 +1,84 @@
+// Almacén de propuestas y operaciones. Por ahora en memoria del servidor, igual que el BeloMock
+// y el panel; la interfaz permite pasarlo a Supabase sin tocar el orquestador.
+import type { Operation, Proposal } from '@/contratos';
+
+export interface OrchestratorStore {
+  // Devuelve false si ya existe una propuesta con la misma idemKey (no la guarda)
+  insertProposal(p: Proposal): boolean;
+  updateProposal(p: Proposal): void;
+  getProposal(id: string): Proposal | undefined;
+  listProposals(userId: string): Proposal[]; // más reciente primero
+  hasIdemKey(idemKey: string): boolean;
+  insertOperation(op: Operation): void;
+  updateOperation(op: Operation): void;
+  getOperationByRef(beloRef: string): Operation | undefined;
+  getOperationByProposal(proposalId: string): Operation | undefined;
+  nextId(prefix: string): string;
+  reset(): void;
+}
+
+export class MemoryStore implements OrchestratorStore {
+  private proposals = new Map<string, Proposal>();
+  private idemKeys = new Set<string>();
+  private operations = new Map<string, Operation>(); // por beloRef
+  private seq = 0;
+
+  insertProposal(p: Proposal): boolean {
+    if (this.idemKeys.has(p.idemKey)) return false;
+    this.idemKeys.add(p.idemKey);
+    this.proposals.set(p.id, structuredClone(p));
+    return true;
+  }
+
+  updateProposal(p: Proposal): void {
+    this.proposals.set(p.id, structuredClone(p));
+  }
+
+  getProposal(id: string): Proposal | undefined {
+    const p = this.proposals.get(id);
+    return p && structuredClone(p);
+  }
+
+  listProposals(userId: string): Proposal[] {
+    return [...this.proposals.values()]
+      .filter((p) => p.userId === userId)
+      .reverse()
+      .map((p) => structuredClone(p));
+  }
+
+  hasIdemKey(idemKey: string): boolean {
+    return this.idemKeys.has(idemKey);
+  }
+
+  insertOperation(op: Operation): void {
+    this.operations.set(op.beloRef, structuredClone(op));
+  }
+
+  updateOperation(op: Operation): void {
+    this.operations.set(op.beloRef, structuredClone(op));
+  }
+
+  getOperationByRef(beloRef: string): Operation | undefined {
+    const op = this.operations.get(beloRef);
+    return op && structuredClone(op);
+  }
+
+  getOperationByProposal(proposalId: string): Operation | undefined {
+    for (const op of this.operations.values()) {
+      if (op.proposalId === proposalId) return structuredClone(op);
+    }
+    return undefined;
+  }
+
+  nextId(prefix: string): string {
+    this.seq += 1;
+    return `${prefix}-${String(this.seq).padStart(3, '0')}`;
+  }
+
+  reset(): void {
+    this.proposals.clear();
+    this.idemKeys.clear();
+    this.operations.clear();
+    this.seq = 0;
+  }
+}

@@ -1,0 +1,201 @@
+// Casos de H-20 (docs/DOCUMENTO-MAESTRO.md, sección 5) con un Belo falso con las firmas pedidas a P1.
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Balance, BeloClient, Contact, Preview, TransferInput, Tx } from '@/lib/belo';
+import type { ProposalDraft } from '@/lib/engine/idle-balance';
+import { Orchestrator, type ApproveResult, type MockApprover } from './orchestrator';
+import { MemoryStore } from './store';
+import { transition } from './state-machine';
+
+const CODE = '123456';
+
+class FakeBelo implements BeloClient, MockApprover {
+  previews: TransferInput[] = [];
+  txs = new Map<string, Tx>();
+  failPreview = false;
+  balances: Balance[] = [
+    { currency: 'COLt', available: '1200000.00', yield: { rate: '0.14' }, earned: '0' },
+    { currency: 'USDT', available: '0.00', yield: { rate: '0.10' }, earned: '0' },
+  ];
+
+  async getBalances(): Promise<Balance[]> {
+    return structuredClone(this.balances);
+  }
+  async listTransactions(): Promise<Tx[]> {
+    return [...this.txs.values()];
+  }
+  async listContacts(): Promise<Contact[]> {
+    return [];
+  }
+  async previewTransfer(input: TransferInput): Promise<Preview> {
+    if (this.failPreview) throw new Error('Belo no responde');
+    this.previews.push(input);
+    const beloRef = `ref-${this.previews.length}`;
+    this.txs.set(beloRef, {
+      id: beloRef,
+      type: 'swap',
+      direction: 'out',
+      amount: input.amount,
+      status: 'awaiting_approval',
+      at: '2026-11-28T16:00:00-05:00',
+    });
+    return {
+      beloRef,
+      approvalUrl: `/aprobar/${beloRef}`,
+      expiresAt: '2026-11-28T16:15:00-05:00',
+      fee: { amount: '0.00', currency: 'COLt' },
+      rate: '4000',
+      debits: [input.amount],
+    };
+  }
+  async getTransaction(ref: string): Promise<Tx> {
+    return structuredClone(this.txs.get(ref)!);
+  }
+  async approve(ref: string, code: string): Promise<ApproveResult> {
+    const tx = this.txs.get(ref);
+    if (!tx) return { ok: false, reason: 'not_found' };
+    if (code !== CODE) return { ok: false, reason: 'bad_code' };
+    tx.status = 'success';
+    this.balances[0].available = '750000.00';
+    this.balances[1].available = '112.50';
+    return { ok: true, tx: structuredClone(tx) };
+  }
+}
+
+const draft: ProposalDraft = {
+  userId: 'laura',
+  ruleType: 'idle_balance',
+  action: 'convert',
+  amount: { amount: '450000.00', currency: 'COLt' },
+  to: { currency: 'USDT' },
+  inputs: { balance: '1200000.00', cushion: '300000.00' },
+  calculation: '1.200.000 - 300.000 = 900.000 × 50% = 450.000',
+  balanceAfter: { amount: '750000.00', currency: 'COLt' },
+  idemKey: 'laura:idle_balance:2026-11-28',
+};
+
+let clock: string;
+let belo: FakeBelo;
+let store: MemoryStore;
+let orch: Orchestrator;
+
+beforeEach(() => {
+  clock = '2026-11-28T16:00:00-05:00';
+  belo = new FakeBelo();
+  store = new MemoryStore();
+  orch = new Orchestrator({ belo, approver: belo, store, now: () => clock });
+});
+
+describe('H-20 propuesta y aprobación', () => {
+  it('aprobación feliz: "1" crea el preview y el código correcto la lleva a success', async () => {
+    const p = orch.createProposal(draft)!;
+    expect(p.status).toBe('proposed');
+
+    const answer = await orch.answerProposal('laura', 1);
+    expect(answer.kind).toBe('awaiting_approval');
+    if (answer.kind !== 'awaiting_approval') return;
+    expect(answer.operation.status).toBe('awaiting_approval');
+    expect(answer.operation.approvalUrl).toBe('/aprobar/ref-1');
+    expect(belo.previews[0]).toMatchObject({ kind: 'convert', amount: draft.amount, idemKey: draft.idemKey });
+
+    const res = await orch.approveOperation('ref-1', CODE);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.operation.status).toBe('success');
+    expect(res.proposal.status).toBe('success');
+    expect(res.balances[0].available).toBe('750000.00');
+  });
+
+  it('rechazo: "3" marca rejected y no llama a Belo', async () => {
+    orch.createProposal(draft);
+    const answer = await orch.answerProposal('laura', 3);
+    expect(answer.kind).toBe('rejected');
+    expect(store.listProposals('laura')[0].status).toBe('rejected');
+    expect(belo.previews).toHaveLength(0);
+  });
+
+  it('código incorrecto: sigue en awaiting_approval', async () => {
+    orch.createProposal(draft);
+    await orch.answerProposal('laura', 1);
+    const res = await orch.approveOperation('ref-1', '000000');
+    expect(res).toEqual({ ok: false, reason: 'bad_code' });
+    expect(store.getOperationByRef('ref-1')!.status).toBe('awaiting_approval');
+    expect(store.listProposals('laura')[0].status).toBe('awaiting_approval');
+  });
+
+  it('transición inválida: un pending tardío no cambia un success', async () => {
+    orch.createProposal(draft);
+    await orch.answerProposal('laura', 1);
+    await orch.approveOperation('ref-1', CODE);
+    const op = orch.applyStatus(store.getOperationByRef('ref-1')!, 'pending');
+    expect(op.status).toBe('success');
+    expect(store.listProposals('laura')[0].status).toBe('success');
+  });
+});
+
+describe('H-20 bordes', () => {
+  it('no duplica propuestas con la misma idemKey', () => {
+    expect(orch.createProposal(draft)).not.toBeNull();
+    expect(orch.createProposal(draft)).toBeNull();
+    expect(store.listProposals('laura')).toHaveLength(1);
+  });
+
+  it('sin propuesta pendiente responde no_pending', async () => {
+    expect((await orch.answerProposal('laura', 1)).kind).toBe('no_pending');
+  });
+
+  it('"2" deja la propuesta pendiente', async () => {
+    orch.createProposal(draft);
+    expect((await orch.answerProposal('laura', 2)).kind).toBe('postponed');
+    expect(store.listProposals('laura')[0].status).toBe('proposed');
+  });
+
+  it('una propuesta vencida no se puede aceptar', async () => {
+    orch.createProposal(draft);
+    clock = '2026-11-28T16:15:00-05:00';
+    expect((await orch.answerProposal('laura', 1)).kind).toBe('expired');
+    expect(store.listProposals('laura')[0].status).toBe('expired');
+    expect(belo.previews).toHaveLength(0);
+  });
+
+  it('si Belo falla al crear el preview, la propuesta sigue en proposed', async () => {
+    orch.createProposal(draft);
+    belo.failPreview = true;
+    expect((await orch.answerProposal('laura', 1)).kind).toBe('belo_error');
+    expect(store.listProposals('laura')[0].status).toBe('proposed');
+  });
+
+  it('no se aprueba dos veces ni después de vencer', async () => {
+    orch.createProposal(draft);
+    await orch.answerProposal('laura', 1);
+    clock = '2026-11-28T16:20:00-05:00';
+    expect(await orch.approveOperation('ref-1', CODE)).toEqual({ ok: false, reason: 'expired' });
+    expect(store.getOperationByRef('ref-1')!.status).toBe('expired');
+    expect(await orch.approveOperation('ref-1', CODE)).toEqual({ ok: false, reason: 'already_done' });
+  });
+
+  it('tras el "1" el plazo para aprobar es el del preview de Belo', async () => {
+    orch.createProposal(draft); // vence 16:15
+    clock = '2026-11-28T16:14:00-05:00';
+    const answer = await orch.answerProposal('laura', 1);
+    expect(answer.kind).toBe('awaiting_approval');
+    // El preview falso vence 16:15; con el reloj en 16:14:30 todavía se puede aprobar
+    clock = '2026-11-28T16:14:30-05:00';
+    expect((await orch.approveOperation('ref-1', CODE)).ok).toBe(true);
+    expect(store.listProposals('laura')[0].expiresAt).toBe('2026-11-28T16:15:00-05:00');
+  });
+
+  it('referencia desconocida', async () => {
+    expect(await orch.approveOperation('nope', CODE)).toEqual({ ok: false, reason: 'not_found' });
+  });
+});
+
+describe('máquina de estados', () => {
+  it('solo avanza', () => {
+    expect(transition('proposed', 'awaiting_approval')).toBe('awaiting_approval');
+    expect(transition('awaiting_approval', 'pending')).toBe('pending');
+    expect(transition('pending', 'success')).toBe('success');
+    expect(transition('success', 'pending')).toBe('success');
+    expect(transition('rejected', 'awaiting_approval')).toBe('rejected');
+    expect(transition('proposed', 'success')).toBe('proposed');
+  });
+});

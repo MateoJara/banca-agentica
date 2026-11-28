@@ -1,0 +1,187 @@
+// H-20 Orquestador: propuesta → "1" → preview en Belo → aprobación con código → resultado.
+// Es el único módulo que mueve plata, y solo a través de BeloClient. La IA nunca llega aquí.
+import type { Operation, OpStatus, Proposal } from '@/contratos';
+import type { Balance, BeloClient, Tx } from '@/lib/belo';
+import type { ProposalDraft } from '@/lib/engine/idle-balance';
+import { canTransition, transition } from './state-machine';
+import type { OrchestratorStore } from './store';
+
+export const PROPOSAL_TTL_MS = 15 * 60_000;
+
+// Lo que en Belo real pasa dentro de Belo (link + código por correo). En la demo lo hace el
+// BeloMock; firmas pedidas a P1 en el issue para:belo de H-20.
+export type ApproveResult =
+  | { ok: true; tx: Tx }
+  | { ok: false; reason: 'bad_code' | 'expired' | 'not_found' | 'already_done' };
+export interface MockApprover {
+  approve(ref: string, code: string): Promise<ApproveResult>;
+}
+
+export type OrchestratorDeps = {
+  belo: BeloClient;
+  approver: MockApprover;
+  store: OrchestratorStore;
+  now: () => string; // reloj simulado, ISO 8601
+};
+
+export type AnswerResult =
+  | { kind: 'no_pending' }
+  | { kind: 'awaiting_approval'; proposal: Proposal; operation: Operation }
+  | { kind: 'rejected'; proposal: Proposal }
+  | { kind: 'postponed'; proposal: Proposal }
+  | { kind: 'expired'; proposal: Proposal }
+  | { kind: 'belo_error'; proposal: Proposal; message: string };
+
+export type ApprovalResult =
+  | { ok: true; operation: Operation; proposal: Proposal; balances: Balance[] }
+  | { ok: false; reason: 'bad_code' | 'expired' | 'not_found' | 'already_done' | 'failed' };
+
+// Mismo estado en la operación y en su propuesta, siempre por la máquina de estados
+function advance<T extends { status: OpStatus }>(item: T, to: OpStatus): T {
+  return { ...item, status: transition(item.status, to) };
+}
+
+export class Orchestrator {
+  constructor(private deps: OrchestratorDeps) {}
+
+  private nowMs(): number {
+    return Date.parse(this.deps.now());
+  }
+
+  private isExpired(p: Proposal): boolean {
+    return this.nowMs() >= Date.parse(p.expiresAt);
+  }
+
+  // Guarda el borrador del motor. Devuelve null si ya hay una propuesta con la misma idemKey.
+  createProposal(draft: ProposalDraft): Proposal | null {
+    const { store } = this.deps;
+    if (store.hasIdemKey(draft.idemKey)) return null;
+    const proposal: Proposal = {
+      ...draft,
+      id: store.nextId('prop'),
+      status: 'proposed',
+      expiresAt: new Date(this.nowMs() + PROPOSAL_TTL_MS).toISOString(),
+    };
+    return store.insertProposal(proposal) ? proposal : null;
+  }
+
+  existingIdemKeys(userId: string): Set<string> {
+    return new Set(this.deps.store.listProposals(userId).map((p) => p.idemKey));
+  }
+
+  // La propuesta más reciente que espera respuesta. Si ya venció, la marca `expired`.
+  pendingProposal(userId: string): Proposal | undefined {
+    const { store } = this.deps;
+    const p = store.listProposals(userId).find((x) => x.status === 'proposed');
+    if (!p) return undefined;
+    if (this.isExpired(p)) {
+      store.updateProposal(advance(p, 'expired'));
+      return undefined;
+    }
+    return p;
+  }
+
+  // Respuesta de Laura a la propuesta pendiente: 1 = sí, 2 = ahora no, 3 = no
+  async answerProposal(userId: string, option: 1 | 2 | 3): Promise<AnswerResult> {
+    const { store, belo } = this.deps;
+    const latest = store.listProposals(userId).find((x) => x.status === 'proposed');
+    if (!latest) return { kind: 'no_pending' };
+    if (this.isExpired(latest)) {
+      const expired = advance(latest, 'expired');
+      store.updateProposal(expired);
+      return { kind: 'expired', proposal: expired };
+    }
+
+    if (option === 3) {
+      const rejected = advance(latest, 'rejected');
+      store.updateProposal(rejected);
+      return { kind: 'rejected', proposal: rejected };
+    }
+    // [por confirmar] "2" = ahora no: sigue pendiente hasta que venza
+    if (option === 2) return { kind: 'postponed', proposal: latest };
+
+    if (latest.action === 'envelope_only') {
+      return { kind: 'belo_error', proposal: latest, message: 'Esta propuesta no pasa por Belo' };
+    }
+
+    let preview;
+    try {
+      preview = await belo.previewTransfer({
+        userId,
+        kind: latest.action,
+        amount: latest.amount,
+        to: { belotag: latest.to?.belotag, currency: latest.to?.currency },
+        idemKey: latest.idemKey,
+      });
+    } catch (e) {
+      // Sin preview no hay operación: la propuesta sigue en `proposed` para reintentar
+      return { kind: 'belo_error', proposal: latest, message: e instanceof Error ? e.message : String(e) };
+    }
+
+    const operation: Operation = {
+      id: store.nextId('op'),
+      proposalId: latest.id,
+      beloRef: preview.beloRef,
+      approvalUrl: preview.approvalUrl,
+      status: 'awaiting_approval',
+      updatedAt: this.deps.now(),
+    };
+    // Desde aquí manda el vencimiento de Belo (15 min desde el preview), no el de la propuesta
+    const proposal = { ...advance(latest, 'awaiting_approval'), expiresAt: preview.expiresAt };
+    store.insertOperation(operation);
+    store.updateProposal(proposal);
+    return { kind: 'awaiting_approval', proposal, operation };
+  }
+
+  // Lo llama la pantalla /aprobar del mock con el código que Laura recibió
+  async approveOperation(beloRef: string, code: string): Promise<ApprovalResult> {
+    const { store, approver, belo } = this.deps;
+    const op = store.getOperationByRef(beloRef);
+    if (!op) return { ok: false, reason: 'not_found' };
+    if (op.status !== 'awaiting_approval') return { ok: false, reason: 'already_done' };
+
+    const proposal = store.getProposal(op.proposalId);
+    if (!proposal) return { ok: false, reason: 'not_found' };
+    if (this.isExpired(proposal)) {
+      this.applyStatus(op, 'expired');
+      return { ok: false, reason: 'expired' };
+    }
+
+    const res = await approver.approve(beloRef, code);
+    // Código malo u otro rechazo de Belo: no cambia nada, la pantalla muestra el error
+    if (!res.ok) return { ok: false, reason: res.reason };
+
+    let updated = this.applyStatus(op, 'pending');
+    if (res.tx.status === 'success' || res.tx.status === 'failed') {
+      updated = this.applyStatus(updated, res.tx.status);
+    }
+    if (updated.status === 'failed') return { ok: false, reason: 'failed' };
+
+    return {
+      ok: true,
+      operation: updated,
+      proposal: store.getProposal(op.proposalId)!,
+      balances: await belo.getBalances(proposal.userId),
+    };
+  }
+
+  // Actualización de estado que llega de Belo (también tardías o repetidas). Solo avanza.
+  applyStatus(op: Operation, to: OpStatus): Operation {
+    const { store } = this.deps;
+    const current = store.getOperationByRef(op.beloRef) ?? op;
+    if (!canTransition(current.status, to)) return current;
+    const next: Operation = { ...current, status: to, updatedAt: this.deps.now() };
+    store.updateOperation(next);
+    const proposal = store.getProposal(current.proposalId);
+    if (proposal) store.updateProposal(advance(proposal, to));
+    return next;
+  }
+
+  // Consulta a Belo el estado real de la operación (después de aprobar en Belo real)
+  async syncOperation(beloRef: string): Promise<Operation | undefined> {
+    const op = this.deps.store.getOperationByRef(beloRef);
+    if (!op) return undefined;
+    const tx = await this.deps.belo.getTransaction(beloRef);
+    return this.applyStatus(op, tx.status);
+  }
+}
