@@ -17,12 +17,11 @@ por segundo).
 |---|---|---|
 | P4 Panel y pitch | Juan Felipe | 0:00-0:40 (problema y Laura) |
 | P3 Conversación | Wilson | 0:40-1:10 (WhatsApp y saldo ocioso) |
-| P2 Motor y orquestador | [por confirmar] | 1:10-1:55 (aprobación, "¿me alcanza?" y "por qué") |
+| P2 Motor y orquestador | Jose | 1:10-1:55 (aprobación, "¿me alcanza?" y "por qué") |
 | P1 Plataforma y Belo | Mateo | 1:55-2:40 (Belo real y arquitectura) |
 | Todos | Equipo | 2:40-3:00 (cierre) |
 
-Daniel y Jose: [por confirmar] cuál de los dos es P2 y qué hace el otro en cámara (puede ir en el
-cierre o grabar la pantalla).
+Daniel: [por confirmar] qué hace en cámara (puede ir en el cierre o grabar la pantalla).
 
 ## Guion
 

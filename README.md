@@ -140,9 +140,9 @@ pitch y la demo.
 |---|---|
 | Mateo | P1 Plataforma y Belo · Product Owner |
 | Wilson | P3 Conversación (WhatsApp, chat y agente) |
+| Jose | P2 Motor y orquestador (reglas, montos y aprobación) |
 | Juan Felipe | P4 Panel y pitch · Scrum Master |
 | Daniel | [por confirmar] |
-| Jose | [por confirmar] |
 
 Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md). Alcance y cronograma:
 [docs/DOCUMENTO-MAESTRO.md](docs/DOCUMENTO-MAESTRO.md). Backlog: [docs/BACKLOG.md](docs/BACKLOG.md).
