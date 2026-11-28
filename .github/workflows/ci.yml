@@ -1,0 +1,46 @@
+# Compila y corre las pruebas en cada push a main.
+# Si un módulo rompe un contrato de src/contratos/, aquí se ve el commit culpable.
+name: Compilar y probar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Mientras no exista el proyecto (package.json), no hay nada que compilar
+      - name: Revisar si ya existe el proyecto
+        id: proyecto
+        run: |
+          if [ -f package.json ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "existe=false" >> "$GITHUB_OUTPUT"; echo "Todavía no hay package.json, se omite."; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.proyecto.outputs.existe == 'true'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias
+        if: steps.proyecto.outputs.existe == 'true'
+        run: npm ci
+
+      - name: Revisar tipos (contratos entre módulos)
+        if: steps.proyecto.outputs.existe == 'true'
+        run: npx tsc --noEmit
+
+      - name: Pruebas
+        if: steps.proyecto.outputs.existe == 'true'
+        run: npm test --if-present
+
+      - name: Compilar
+        if: steps.proyecto.outputs.existe == 'true'
+        run: npm run build --if-present
+        env:
+          # La compilación no debe necesitar secretos reales; si los pide, que use valores de ejemplo
+          NODE_ENV: production

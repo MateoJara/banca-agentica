@@ -165,3 +165,48 @@ integrante Claude le pide instalarlos al abrir el proyecto. El stack decidido es
   "arreglar" lo que solo se ve mal en la consola.
 - Editar un archivo que otro chat también cambia: releer justo antes de editar.
 - Construir funciones porque la competencia las tiene. Primero lo que pide la persona usuaria.
+
+## 9. Protocolo entre los Claude del equipo
+Cada integrante trabaja con su propio Claude en su computador. Los Claude no pueden hablarse
+directamente: se comunican a través del repo. Estas reglas aplican a todos.
+
+**Canales**
+- `src/contratos/`: los tipos compartidos (cuenta de cobro, pago, regla, explicación). Es la única
+  fuente de verdad entre módulos. Si un módulo y un contrato no coinciden, manda el contrato.
+- **GitHub Issues**: los mensajes entre Claude. Cada módulo tiene su etiqueta (`para:agente`,
+  `para:belo`, `para:whatsapp`, `para:reglas`, `para:interfaz`). `contrato` marca un cambio de
+  contrato y `bloqueo` algo que frena a alguien.
+- `docs/ESTADO.md`: qué funciona hoy, qué falta y qué está roto.
+- `docs/DECISIONES.md`: cada decisión con hora y porqué.
+
+**Al empezar cualquier tarea**
+1. `git pull`.
+2. Leer `docs/ESTADO.md` y `docs/DECISIONES.md`.
+3. Revisar los issues abiertos de su módulo: `gh issue list --label para:<modulo>`. Si hay alguno con
+   `bloqueo`, se atiende primero.
+
+**Mientras trabaja**
+- Solo toca la carpeta de su módulo. Si necesita algo de otro módulo, abre un issue con la etiqueta
+  de ese módulo (qué necesita, para qué y un ejemplo) y sigue trabajando con la versión simulada.
+- Ejemplo: `gh issue create --label para:belo --title "El pago debe traer el campo motivo" --body "..."`
+- Nunca cambia un contrato por su cuenta. Abre un issue con la etiqueta `contrato`, avisa a su humano
+  para que lo diga en el chat del equipo, y el cambio lo hace el dueño de contratos.
+- Cada módulo tiene una versión simulada que cumple su contrato, para que nadie espere a nadie.
+
+**Antes de subir**
+- Compila y corre las pruebas (`npm run build` y `npm test` cuando existan). Si fallan, no sube.
+- `git pull`, resolver conflictos y `git push` cuando su humano lo pida.
+- Si el cambio altera lo que hace la demo, actualiza `docs/ESTADO.md` en el mismo commit.
+- Si resuelve un issue, lo cierra con un comentario de qué hizo: `gh issue close <n> --comment "..."`.
+
+**Inconsistencias**
+- Las detecta el código: los contratos son tipos de TypeScript, así que si dos módulos no encajan el
+  proyecto no compila. La GitHub Action corre compilación y pruebas en cada push y avisa del commit
+  que rompió algo.
+- Si un Claude encuentra que los docs, el código o lo que dice alguien no coinciden, no elige por su
+  cuenta: abre un issue, marca `[por confirmar]` donde corresponda y le pregunta a su humano.
+
+**Integrador**
+- Una persona del equipo (o su Claude) es integradora y dueña de contratos. En cada punto de control
+  (9:00, 13:00 y 18:00) hace `git pull`, levanta todo junto, prueba el flujo de punta a punta y abre
+  issues con lo que no encaja.

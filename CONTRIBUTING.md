@@ -24,6 +24,15 @@ Somos cinco y tenemos unas 43 horas. El flujo es lo más simple posible: todos t
 - Las llamadas a Belo van detrás de una sola interfaz con una versión simulada. Así nadie se queda bloqueado si el acceso al MCP se demora.
 - Nunca se suben llaves ni tokens. Van en `.env`, que está en el `.gitignore`. El repositorio es público.
 
+## Cómo se coordinan los Claude
+
+Cada uno trabaja con su Claude y se comunican por el repo. El detalle está en `docs/GUIA-CLAUDE.md`, sección 9.
+
+- Los tipos compartidos viven en `src/contratos/` y mandan sobre todo lo demás. Solo los cambia el dueño de contratos, después de un issue con la etiqueta `contrato`.
+- Para pedirle algo a otro módulo se abre un issue con su etiqueta (`para:agente`, `para:belo`, `para:whatsapp`, `para:reglas`, `para:interfaz`). Mientras tanto se trabaja con la versión simulada.
+- Una GitHub Action compila y corre las pruebas en cada push. Si se pone en rojo, quien la rompió la arregla antes de seguir con otra cosa.
+- El integrador prueba todo junto en cada punto de control y abre issues con lo que no encaja.
+
 ## Sincronización
 
 - Puntos de control cortos (10 minutos, de pie): viernes al cierre del kick off, sábado 9:00 a.m., 1:00 p.m. y 6:00 p.m., domingo 8:00 a.m.
