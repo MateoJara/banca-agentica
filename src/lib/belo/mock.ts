@@ -1,11 +1,41 @@
 // BeloMock: imita a Belo con estado en memoria del servidor.
-// Por ahora implementa las lecturas; preview y estado de operación llegan en el resto de H-02.
+// Flujo igual al MCP: preview (no mueve plata) → aprobación con código del "correo" → pending → success.
 // Más adelante el estado pasa a Supabase (en Vercel la memoria no persiste entre invocaciones).
+import { randomInt, randomUUID } from 'node:crypto';
+import Decimal from 'decimal.js';
+import type { Currency, Money } from '@/contratos';
 import { LAURA_ID, lauraInitialState, type MockBeloState } from './laura';
 import type { Balance, BeloClient, Contact, Preview, TransferInput, Tx } from './types';
 
+// Tasa fija del mock: 1 USDT = 4.000 COLt. Sin comisiones (belotag no cobra en Belo real).
+export const MOCK_COLT_PER_USDT = '4000';
+export const PREVIEW_TTL_MS = 15 * 60_000;
+
+export type ApproveResult =
+  | { ok: true; tx: Tx }
+  | { ok: false; reason: 'bad_code' | 'expired' | 'not_found' | 'already_done' };
+
+// Operación creada por un preview, con su código de aprobación
+type MockOperation = {
+  userId: string;
+  idemKey: string;
+  input: TransferInput;
+  preview: Preview;
+  code: string;
+  credit?: Money; // lo que entra en la otra moneda si es conversión
+  tx: Tx;
+};
+
+const DECIMALS = 2;
+const fmt = (d: Decimal) => d.toFixed(DECIMALS, Decimal.ROUND_DOWN);
+
 export class BeloMock implements BeloClient {
   private states = new Map<string, MockBeloState>();
+  private ops = new Map<string, MockOperation>(); // por beloRef
+  private byIdemKey = new Map<string, string>(); // idemKey → beloRef
+
+  // `now` permite usar el reloj simulado de la demo; por defecto, la hora real
+  constructor(private now: () => string = () => new Date().toISOString()) {}
 
   private state(userId: string): MockBeloState {
     let s = this.states.get(userId);
@@ -17,9 +47,20 @@ export class BeloMock implements BeloClient {
     return s;
   }
 
-  // Vuelve a los datos iniciales de Laura (lo usa el panel de demo)
+  private balance(userId: string, currency: Currency): Balance {
+    const b = this.state(userId).balances.find((x) => x.currency === currency);
+    if (!b) throw new Error(`Laura no tiene saldo en ${currency}`);
+    return b;
+  }
+
+  // Vuelve a los datos iniciales de Laura y borra previews y operaciones (lo usa el panel de demo)
   reset(userId: string = LAURA_ID): void {
     this.states.delete(userId);
+    for (const [ref, op] of this.ops) {
+      if (op.userId !== userId) continue;
+      this.ops.delete(ref);
+      this.byIdemKey.delete(op.idemKey);
+    }
   }
 
   async getBalances(userId: string): Promise<Balance[]> {
@@ -36,11 +77,122 @@ export class BeloMock implements BeloClient {
     return structuredClone(this.state(userId).contacts);
   }
 
-  async previewTransfer(_input: TransferInput): Promise<Preview> {
-    throw new Error('BeloMock.previewTransfer todavía no está implementado (H-02)');
+  // Cotiza y deja la operación esperando aprobación. No mueve saldo.
+  async previewTransfer(input: TransferInput): Promise<Preview> {
+    // Idempotencia: la misma llave devuelve el mismo preview
+    const existingRef = this.byIdemKey.get(input.idemKey);
+    if (existingRef) return structuredClone(this.ops.get(existingRef)!.preview);
+
+    const amount = new Decimal(input.amount.amount);
+    if (!amount.isFinite() || amount.lte(0)) throw new Error('El monto debe ser mayor que cero');
+    // Lo que se cotiza es exactamente lo que se debita: nada de decimales de más
+    if (amount.decimalPlaces() > DECIMALS) throw new Error(`El monto admite máximo ${DECIMALS} decimales`);
+
+    const from = this.balance(input.userId, input.amount.currency);
+    if (amount.gt(from.available)) throw new Error(`Saldo insuficiente en ${input.amount.currency}`);
+
+    let credit: Money | undefined;
+    let rate: string | undefined;
+    let counterparty: string | undefined;
+    if (input.kind === 'convert') {
+      const target = input.to.currency;
+      if (!target || target === input.amount.currency) throw new Error('La conversión necesita otra moneda de destino');
+      this.balance(input.userId, target); // valida que exista
+      rate = target === 'USDT' ? MOCK_COLT_PER_USDT : new Decimal(1).div(MOCK_COLT_PER_USDT).toString();
+      const converted = target === 'USDT' ? amount.div(MOCK_COLT_PER_USDT) : amount.mul(MOCK_COLT_PER_USDT);
+      credit = { amount: fmt(converted), currency: target };
+      counterparty = target;
+    } else {
+      const tag = input.to.belotag;
+      if (!tag || !tag.startsWith('@')) throw new Error('El belotag de destino debe empezar con @');
+      counterparty = tag;
+    }
+
+    const at = this.now();
+    const beloRef = `op-${randomUUID().slice(0, 8)}`;
+    const preview: Preview = {
+      beloRef,
+      approvalUrl: `/aprobar/${beloRef}`,
+      expiresAt: new Date(Date.parse(at) + PREVIEW_TTL_MS).toISOString(),
+      fee: { amount: '0.00', currency: input.amount.currency },
+      rate,
+      debits: [{ amount: fmt(amount), currency: input.amount.currency }],
+    };
+    const tx: Tx = {
+      id: beloRef,
+      type: input.kind === 'convert' ? 'swap' : 'transfer',
+      direction: 'out',
+      amount: { amount: fmt(amount), currency: input.amount.currency },
+      counterparty,
+      description: input.kind === 'convert' ? `Conversión a ${input.to.currency}` : `Envío a ${counterparty}`,
+      status: 'awaiting_approval',
+      at,
+    };
+
+    this.ops.set(beloRef, {
+      userId: input.userId,
+      idemKey: input.idemKey,
+      input: structuredClone(input),
+      preview,
+      code: String(randomInt(0, 1_000_000)).padStart(6, '0'),
+      credit,
+      tx,
+    });
+    this.byIdemKey.set(input.idemKey, beloRef);
+    return structuredClone(preview);
   }
 
-  async getTransaction(_ref: string): Promise<Tx> {
-    throw new Error('BeloMock.getTransaction todavía no está implementado (H-02)');
+  async getTransaction(ref: string): Promise<Tx> {
+    const op = this.ops.get(ref);
+    if (op) return structuredClone(op.tx);
+    for (const s of this.states.values()) {
+      const tx = s.transactions.find((t) => t.id === ref);
+      if (tx) return structuredClone(tx);
+    }
+    throw new Error(`No existe la operación ${ref}`);
+  }
+
+  // --- Solo del mock: en Belo real esto pasa dentro de Belo (link + código por correo) ---
+
+  // El código que Belo mandaría al correo; el panel lo muestra como "correo simulado"
+  getApprovalCode(ref: string): string | undefined {
+    return this.ops.get(ref)?.code;
+  }
+
+  async approve(ref: string, code: string): Promise<ApproveResult> {
+    const op = this.ops.get(ref);
+    if (!op) return { ok: false, reason: 'not_found' };
+    if (op.tx.status !== 'awaiting_approval') return { ok: false, reason: 'already_done' };
+    if (Date.parse(this.now()) > Date.parse(op.preview.expiresAt)) {
+      // Vencida: queda en estado final para que getTransaction no la reporte como aprobable
+      op.tx.status = 'failed';
+      op.tx.description = `${op.tx.description} (venció sin aprobar)`;
+      this.state(op.userId).transactions.push(structuredClone(op.tx));
+      return { ok: false, reason: 'expired' };
+    }
+    if (code.trim() !== op.code) return { ok: false, reason: 'bad_code' };
+
+    op.tx.status = 'pending';
+    this.settle(op);
+    return { ok: true, tx: structuredClone(op.tx) };
+  }
+
+  // Ejecuta la operación aprobada. Vuelve a revisar el saldo, porque pudo cambiar desde el preview.
+  private settle(op: MockOperation): void {
+    const from = this.balance(op.userId, op.input.amount.currency);
+    const amount = new Decimal(op.input.amount.amount);
+    if (amount.gt(from.available)) {
+      op.tx.status = 'failed';
+      op.tx.description = `${op.tx.description} (saldo insuficiente al aprobar)`;
+    } else {
+      from.available = fmt(new Decimal(from.available).minus(amount));
+      if (op.credit) {
+        const to = this.balance(op.userId, op.credit.currency);
+        to.available = fmt(new Decimal(to.available).plus(op.credit.amount));
+      }
+      op.tx.status = 'success';
+    }
+    op.tx.at = this.now();
+    this.state(op.userId).transactions.push(structuredClone(op.tx));
   }
 }
