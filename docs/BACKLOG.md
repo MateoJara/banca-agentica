@@ -32,7 +32,7 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 |---|---|---|---|---|---|---|
 | 18 | H-04 | Clip real: belotag aprobado en Belo (prueba de OAuth del servidor: 45 min máx.) | 1,5 h | P1 | S1-S2 | pendiente |
 | 19 | H-22 | Vencimiento de 15 min con aviso a los 10 | 0,5 h | P2 | S2 | pendiente |
-| 20 | H-24 | Bitácora de propuestas y operaciones en el panel | 1 h | P4 | S2 | pendiente |
+| 20 | H-24 | Bitácora de propuestas y operaciones en el panel | 1 h | P4 | S2 | en curso |
 | 21 | H-12 | Regla de quincena: al llegar un ingreso, proponer apartar % | 1 h | P2 | S2 | pendiente |
 | 22 | H-34 | Intérprete IA: frases libres y reglas ("deja siempre 300 mil") | 1,5 h | P3 | S3 | en curso |
 | 23 | H-14 | Comparador COLt vs USDT en cada propuesta | 0,5 h | P2 | S3 | pendiente |
