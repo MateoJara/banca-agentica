@@ -3,6 +3,7 @@
 import Decimal from 'decimal.js';
 import { z } from 'zod';
 import type { Proposal, Rule, WatchEvent } from '@/contratos';
+import { bogotaDay } from './bogota';
 import {
   floorToPesos,
   formatCop,
@@ -36,16 +37,6 @@ const IdleBalanceParams = z.object({
     return d.gt(0) && d.lte(100);
   }, 'el porcentaje va entre 0 y 100'),
 });
-
-// Día calendario en Bogotá (UTC-5, sin horario de verano): "2026-11-28"
-function bogotaDay(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Bogota',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(iso));
-}
 
 // Una propuesta de saldo ocioso por usuario y por día
 export function idleBalanceIdemKey(userId: string, now: string): string {
