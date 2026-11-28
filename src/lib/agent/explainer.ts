@@ -24,6 +24,11 @@ export const RULE_NAMES: Record<RuleType, string> = {
   manual_transfer: 'pedido tuyo', // H-36, contrato #14 (P1)
 };
 
+/** Nombre de la regla para el texto. Si llega un tipo que aún no tiene nombre, no se rompe el mensaje. */
+export function ruleName(type: RuleType | string): string {
+  return (RULE_NAMES as Record<string, string>)[type] ?? 'pedido tuyo';
+}
+
 export const OPCIONES = 'Responde *1* para aprobar, *2* para más tarde o *3* para no hacerlo.';
 
 const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
@@ -50,9 +55,17 @@ function actionText(p: ExplainableProposal): string {
   }
 }
 
-function ratesLine(rates?: YieldRates): string | null {
-  if (!rates?.COLt || !rates?.USDT) return null;
-  return `Hoy tus pesos rinden ${pct(rates.COLt)} al año y USDT ${pct(rates.USDT)}.`;
+// D12: pasar a USDT se presenta como ahorro en dólares (protege de la devaluación del peso)
+export const AHORRO_EN_DOLARES = 'Así una parte de tu ahorro queda en dólares y no pierde valor si el peso baja.';
+
+const toDollars = (p: ExplainableProposal) => p.action === 'convert' && p.to?.currency === 'USDT';
+
+function ratesLine(p: ExplainableProposal, rates?: YieldRates): string | null {
+  const tasas =
+    rates?.COLt && rates?.USDT ? `rinden ${pct(rates.COLt)} al año y USDT ${pct(rates.USDT)}.` : null;
+  // Las dos tasas siempre se muestran (transparencia); en USDT se agrega el porqué
+  if (toDollars(p)) return tasas ? `${AHORRO_EN_DOLARES} Tus pesos ${tasas}` : AHORRO_EN_DOLARES;
+  return tasas ? `Hoy tus pesos ${tasas}` : null;
 }
 
 function balanceAfterText(m: Money): string {
@@ -61,7 +74,7 @@ function balanceAfterText(m: Money): string {
 
 /** Mensaje corto de la propuesta (≤ 6 líneas para WhatsApp) y su porqué. */
 export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Explanation {
-  const regla = RULE_NAMES[p.ruleType];
+  const regla = ruleName(p.ruleType);
   const lines: string[] = [];
 
   if (p.ruleType === 'idle_balance' && p.inputs.balance && p.inputs.cushion) {
@@ -74,7 +87,7 @@ export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Exp
   }
   lines.push(`Te propongo ${actionText(p)} (regla: ${regla}).`);
   lines.push(balanceAfterText(p.balanceAfter));
-  const tasas = ratesLine(rates);
+  const tasas = ratesLine(p, rates);
   if (tasas) lines.push(tasas);
   lines.push(OPCIONES + ' Escribe *por qué* para ver la cuenta.');
 
@@ -92,9 +105,12 @@ const INPUT_LABELS: Record<string, (v: string) => string> = {
 /** El "por qué": regla, datos usados y la cuenta paso a paso. */
 export function explainWhy(p: ExplainableProposal): string {
   const datos = Object.entries(p.inputs).map(([k, v]) => (INPUT_LABELS[k] ? INPUT_LABELS[k](v) : `${k}: ${v}`));
-  const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${RULE_NAMES[p.ruleType]}.`];
+  const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${ruleName(p.ruleType)}.`];
   if (datos.length) lines.push(`• Datos: ${datos.join(' · ')}.`);
   if (p.calculation) lines.push(`• Cuenta: ${p.calculation}.`);
+  if (toDollars(p)) {
+    lines.push('• Para qué: la regla lo pasa a USDT para que ese ahorro quede en dólares y no pierda valor si el peso baja.');
+  }
   lines.push(`• ${balanceAfterText(p.balanceAfter)}`);
   lines.push('Nada se mueve sin tu aprobación en Belo.');
   return lines.join('\n');
@@ -144,7 +160,7 @@ export function explainResult(op: Pick<Operation, 'status'>, p: ExplainablePropo
     case 'pending':
       return `Aprobado. Belo está procesando: ${actionText(p)}.`;
     case 'success':
-      return `Hecho: se completó ${actionText(p)} (regla: ${RULE_NAMES[p.ruleType]}). ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
+      return `Hecho: se completó ${actionText(p)} (regla: ${ruleName(p.ruleType)}). ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
     case 'failed':
       return `No se pudo ${actionText(p)}. Tu plata sigue igual.`;
     case 'expired':

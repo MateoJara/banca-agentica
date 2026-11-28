@@ -9,14 +9,19 @@ import { withDemoState } from '@/lib/db/demo-state';
 
 const Body = z.object({ text: z.string().trim().min(1).max(500) });
 
-// Avisos proactivos del agente (propuestas, resultados) que el chat consulta cada pocos segundos
+// Conversación guardada (mensajes, respuestas y avisos del agente) que el chat consulta cada pocos
+// segundos. `latest` es el último id del servidor: si es menor que el del chat, hubo un Reiniciar.
 export async function GET(req: Request) {
   const after = Number(new URL(req.url).searchParams.get('after') ?? '0');
   try {
-    const messages = await withDemoState(async () =>
-      getNotifier().list(LAURA_ID, Number.isFinite(after) ? after : 0),
-    );
-    return NextResponse.json({ messages }, { headers: { 'Cache-Control': 'no-store' } });
+    const { messages, latest } = await withDemoState(async () => {
+      const all = getNotifier().list(LAURA_ID);
+      return {
+        messages: all.filter((m) => m.id > (Number.isFinite(after) ? after : 0)),
+        latest: all.at(-1)?.id ?? 0,
+      };
+    });
+    return NextResponse.json({ messages, latest }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[api/chat GET]', err);
     return NextResponse.json({ messages: [] }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
@@ -29,10 +34,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Falta el texto del mensaje.' }, { status: 400 });
   }
   try {
-    const reply = await withDemoState(() =>
+    const { reply, ids } = await withDemoState(() =>
       processInbound({ channel: 'web', from: LAURA_ID, text: parsed.data.text, at: new Date().toISOString() }),
     );
-    return NextResponse.json({ reply });
+    return NextResponse.json({ reply, ids });
   } catch (err) {
     console.error('[api/chat]', err);
     return NextResponse.json({ error: 'No pude responder ahora. Intenta de nuevo.' }, { status: 500 });

@@ -1,12 +1,18 @@
-// Notificador: lo que el agente dice por iniciativa propia (una propuesta nueva, el resultado de una
-// operación). Cada aviso queda en una bandeja que lee el chat web y, si hay Twilio configurado,
-// también sale por WhatsApp. Un fallo de WhatsApp no tumba el aviso: queda en la web y se registra.
+// Notificador y conversación. Dos cosas:
+// - notify(): lo que el agente dice por iniciativa propia (propuesta nueva, resultado). Queda en la
+//   conversación y, si hay Twilio, también sale por WhatsApp. Un fallo de WhatsApp no tumba el aviso.
+// - record(): guarda un mensaje de Laura o una respuesta del agente (web o WhatsApp) sin enviar nada,
+//   para que el chat web muestre la conversación completa aunque se recargue (issue #16).
 import { LAURA_ID } from '@/lib/belo';
 import type { Channel } from '@/contratos';
 import { twilioConfigFromEnv, WhatsAppSender } from '@/lib/channels/whatsapp-sender';
 import { registerDemoPart } from '@/lib/db/demo-state';
 
-export type OutboxMessage = { id: number; text: string; at: string };
+export type OutboxMessage = { id: number; text: string; at: string; from: 'laura' | 'agente' };
+
+// Se guardan los últimos mensajes por persona (el estado de la demo viaja a Supabase en cada petición)
+export const MAX_MESSAGES = 100;
+
 export type NotifyResult = { id: number; whatsapp: 'sent' | 'skipped' | 'failed' };
 
 export class Notifier {
@@ -21,9 +27,15 @@ export class Notifier {
     },
   ) {}
 
+  /** Guarda un mensaje en la conversación sin enviarlo. Devuelve su id. */
+  record(userId: string, from: OutboxMessage['from'], text: string): number {
+    const msg: OutboxMessage = { id: ++this.lastId, text, at: this.deps.now?.() ?? new Date().toISOString(), from };
+    this.outbox.set(userId, [...(this.outbox.get(userId) ?? []), msg].slice(-MAX_MESSAGES));
+    return msg.id;
+  }
+
   async notify(userId: string, text: string): Promise<NotifyResult> {
-    const msg: OutboxMessage = { id: ++this.lastId, text, at: this.deps.now?.() ?? new Date().toISOString() };
-    this.outbox.set(userId, [...(this.outbox.get(userId) ?? []), msg]);
+    const msg = { id: this.record(userId, 'agente', text) };
 
     const phone = this.deps.phoneFor(userId);
     if (!this.deps.whatsapp || !phone) return { id: msg.id, whatsapp: 'skipped' };
@@ -55,7 +67,10 @@ export class Notifier {
   /** Carga lo guardado; undefined = arranque en frío (bandeja vacía). */
   load(data: unknown): void {
     const d = data as NotifierDump | undefined;
-    this.outbox = new Map(Object.entries(structuredClone(d?.outbox ?? {})));
+    // Estados guardados antes del #16 no traen `from`: eran todos avisos del agente
+    const outbox = structuredClone(d?.outbox ?? {});
+    for (const list of Object.values(outbox)) for (const m of list) m.from ??= 'agente';
+    this.outbox = new Map(Object.entries(outbox));
     this.lastId = d?.lastId ?? 0;
   }
 }
@@ -66,6 +81,13 @@ export type NotifierDump = { lastId: number; outbox: Record<string, OutboxMessag
 const globalForNotifier = globalThis as unknown as { notifier?: Notifier };
 
 export function getNotifier(): Notifier {
+  // Con recarga en caliente (npm run dev) puede quedar en memoria una instancia de una versión vieja
+  // de la clase: se recrea conservando su contenido.
+  const old = globalForNotifier.notifier;
+  if (old && !(old instanceof Notifier)) {
+    globalForNotifier.notifier = undefined;
+    getNotifier().load((old as Partial<Notifier>).dump?.());
+  }
   globalForNotifier.notifier ??= (() => {
     const config = twilioConfigFromEnv();
     return new Notifier({
@@ -75,6 +97,11 @@ export function getNotifier(): Notifier {
     });
   })();
   return globalForNotifier.notifier;
+}
+
+/** Vacía la conversación y los avisos. Lo llama el botón Reiniciar del panel (issue #16, P4). */
+export function resetNotifier(): void {
+  getNotifier().reset();
 }
 
 // En Vercel cada petición puede caer en otra instancia: la bandeja se guarda con el resto de la demo

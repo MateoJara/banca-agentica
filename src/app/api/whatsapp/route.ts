@@ -42,7 +42,8 @@ export async function POST(req: Request) {
   if (!parsed.linked) return xml(twiml(NO_VINCULADO));
 
   try {
-    return xml(twiml(await withDemoState(() => processInbound(parsed.msg))));
+    const { reply } = await withDemoState(() => processInbound(parsed.msg));
+    return xml(twiml(reply));
   } catch (err) {
     console.error('[api/whatsapp]', err);
     return xml(twiml('No pude responder ahora. Intenta de nuevo en un momento.'));

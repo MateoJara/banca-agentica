@@ -6,6 +6,14 @@ import type { Command, InboundMessage, Money } from '@/contratos';
 import { parseAmountCop } from './amount';
 import type { GoalProgress } from '@/lib/engine/goals';
 import type { Interpreted } from './interpreter';
+import {
+  DIVIDIR_SIN_PAGADOR,
+  parseTransfer,
+  transfersNotReady,
+  transferText,
+  type TransferCommand,
+  type TransferResult,
+} from './transfers';
 
 /** Lo que el router necesita de otros módulos. Se inyecta para poder simularlo. */
 export type RouterDeps = {
@@ -21,6 +29,8 @@ export type RouterDeps = {
   interpret?(text: string): Promise<Interpreted | null>;
   /** Metas con su avance (H-13, orquestador de P2). */
   getGoals?(userId: string): Promise<GoalProgress[]>;
+  /** Envíos y dividir la cuenta (H-36, orquestador de P2). Opcional mientras no exista. */
+  proposeTransfer?(userId: string, cmd: TransferCommand): Promise<TransferResult>;
 };
 
 export const SIN_METAS = 'Todavía no tienes metas. Puedes crearlas desde el panel.';
@@ -84,6 +94,8 @@ export function parseCommand(text: string | undefined): Command {
     const amount = parseAmountCop(text ?? '');
     if (amount) return { type: 'can_afford', amount: { amount, currency: 'COLt' } };
   }
+  const transfer = parseTransfer(text ?? '');
+  if (transfer && transfer !== 'split_no_payer') return transfer;
   return { type: 'unknown' };
 }
 
@@ -169,7 +181,11 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
       const [balances, cushion] = await Promise.all([deps.getBalances(msg.from), deps.getCushion(msg.from)]);
       return canAffordText(balances, cmd.amount, cushion);
     }
+    case 'send':
+    case 'split':
+      return deps.proposeTransfer ? transferText(await deps.proposeTransfer(msg.from, cmd)) : transfersNotReady(cmd);
     default:
+      if (parseTransfer(msg.text ?? '') === 'split_no_payer') return DIVIDIR_SIN_PAGADOR;
       return isCanAffordQuestion(normalize(msg.text ?? '')) ? ALCANZA_SIN_MONTO : NO_ENTENDI;
   }
 }

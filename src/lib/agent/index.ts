@@ -13,7 +13,7 @@ import { handleMessage, type RouterDeps } from './router';
 
 export { formatMoney } from './router';
 // Avisos proactivos: otros módulos llaman getNotifier().notify(userId, texto)
-export { getNotifier } from './notifier';
+export { getNotifier, resetNotifier } from './notifier';
 export { explainProposal, explainResult, explainAnswer } from './explainer';
 
 function realDeps(): RouterDeps {
