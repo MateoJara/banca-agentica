@@ -1,0 +1,47 @@
+// Datos ficticios de Laura para el mock. Nada aquí es real (el repo es público).
+import type { Balance, Contact, Tx } from './types';
+
+export const LAURA_ID = 'laura';
+
+export type MockBeloState = {
+  balances: Balance[];
+  transactions: Tx[];
+  contacts: Contact[];
+};
+
+// Devuelve una copia nueva cada vez, para que reiniciar la demo deje siempre el mismo estado
+export function lauraInitialState(): MockBeloState {
+  return {
+    balances: [
+      { currency: 'COLt', available: '1450000.00', yield: { rate: '0.14' }, earned: '3120.55' },
+      { currency: 'USDT', available: '120.50', yield: { rate: '0.10' }, earned: '0.85' },
+    ],
+    transactions: [
+      {
+        id: 'tx-001',
+        type: 'transfer',
+        direction: 'in',
+        amount: { amount: '1800000.00', currency: 'COLt' },
+        counterparty: '@estudio-norte',
+        description: 'Pago proyecto de marca',
+        status: 'success',
+        at: '2026-11-27T15:00:00-05:00',
+      },
+      {
+        id: 'tx-002',
+        type: 'transfer',
+        direction: 'out',
+        amount: { amount: '350000.00', currency: 'COLt' },
+        counterparty: '@arriendo-chapinero',
+        description: 'Arriendo habitación',
+        status: 'success',
+        at: '2026-11-28T08:30:00-05:00',
+      },
+    ],
+    contacts: [
+      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-laura' },
+      { id: 'ct-sofi', name: 'Sofi', belotag: '@sofi' },
+      { id: 'ct-estudio', name: 'Estudio Norte', belotag: '@estudio-norte' },
+    ],
+  };
+}

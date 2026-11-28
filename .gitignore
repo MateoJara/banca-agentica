@@ -29,3 +29,11 @@ CLAUDE.md
 .claude/*
 !.claude/settings.json
 !.claude/launch.json
+
+# Next.js y Vercel
+/coverage
+/out/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*

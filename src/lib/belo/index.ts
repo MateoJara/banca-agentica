@@ -1,0 +1,21 @@
+// Punto de entrada: los demás módulos importan `getBelo()` y nunca el mock directamente.
+// BELO_MODE=mock (por defecto) o mcp (pendiente). No lanza nada al importar, así `npm run dev` corre sin llaves.
+import { BeloMock } from './mock';
+import type { BeloClient } from './types';
+
+export type { Balance, BeloClient, Contact, Preview, TransferInput, Tx } from './types';
+export { LAURA_ID } from './laura';
+
+// Una sola instancia por proceso, para que el estado del mock se comparta entre peticiones
+const globalForBelo = globalThis as unknown as { beloMock?: BeloMock };
+
+export function getBeloMock(): BeloMock {
+  globalForBelo.beloMock ??= new BeloMock();
+  return globalForBelo.beloMock;
+}
+
+export function getBelo(): BeloClient {
+  const mode = process.env.BELO_MODE ?? 'mock';
+  if (mode === 'mock') return getBeloMock();
+  throw new Error(`BELO_MODE=${mode} todavía no está disponible; usa BELO_MODE=mock`);
+}
