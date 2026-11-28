@@ -172,6 +172,15 @@ export class Orchestrator {
     return result;
   }
 
+  // Issue #13 (H-24): bitácora del panel, más reciente primero. Solo lectura.
+  listLog(userId: string): { proposal: Proposal; operation?: Operation }[] {
+    const { store } = this.deps;
+    return store.listProposals(userId).map((proposal) => {
+      const operation = store.getOperationByProposal(proposal.id);
+      return operation ? { proposal, operation } : { proposal };
+    });
+  }
+
   // La propuesta más reciente, en cualquier estado (para "por qué")
   latestProposal(userId: string): Proposal | undefined {
     return this.deps.store.listProposals(userId)[0];

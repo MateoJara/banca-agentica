@@ -23,6 +23,17 @@ export interface OrchestratorStore {
   reset(): void;
 }
 
+// Forma JSON del store para el estado compartido de la demo (issue #10, lib/db/demo-state).
+// Map y Set no sobreviven a JSON: van como arreglos, en el mismo orden de inserción.
+export type StoreDump = {
+  proposals: Proposal[];
+  idemKeys: string[];
+  operations: Operation[];
+  envelopes: [string, Envelope[]][];
+  reminded: string[];
+  seq: number;
+};
+
 export class MemoryStore implements OrchestratorStore {
   private proposals = new Map<string, Proposal>();
   private idemKeys = new Set<string>();
@@ -100,6 +111,29 @@ export class MemoryStore implements OrchestratorStore {
   nextId(prefix: string): string {
     this.seq += 1;
     return `${prefix}-${String(this.seq).padStart(3, '0')}`;
+  }
+
+  dump(): StoreDump {
+    return structuredClone({
+      proposals: [...this.proposals.values()],
+      idemKeys: [...this.idemKeys],
+      operations: [...this.operations.values()],
+      envelopes: [...this.envelopes.entries()],
+      reminded: [...this.reminded],
+      seq: this.seq,
+    });
+  }
+
+  // undefined = arranque en frío o reinicio: queda vacío y los sobres se recargan del seed
+  load(data: StoreDump | undefined): void {
+    this.reset();
+    if (!data) return;
+    for (const p of data.proposals) this.proposals.set(p.id, structuredClone(p));
+    for (const k of data.idemKeys) this.idemKeys.add(k);
+    for (const op of data.operations) this.operations.set(op.beloRef, structuredClone(op));
+    for (const [userId, list] of data.envelopes) this.envelopes.set(userId, structuredClone(list));
+    for (const id of data.reminded) this.reminded.add(id);
+    this.seq = data.seq;
   }
 
   reset(): void {
