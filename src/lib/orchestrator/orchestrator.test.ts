@@ -285,6 +285,58 @@ describe('H-13 sobres en el orquestador', () => {
   });
 });
 
+describe('H-22 vencimiento y aviso', () => {
+  it('antes de los 10 min no avisa nada', () => {
+    orch.createProposal(draft); // 16:00, vence 16:15
+    clock = '2026-11-28T16:09:00-05:00';
+    expect(orch.tick('laura')).toEqual({ reminders: [], expired: [] });
+  });
+
+  it('a los 10 min avisa una sola vez cuántos minutos quedan', () => {
+    const p = orch.createProposal(draft)!;
+    clock = '2026-11-28T16:10:00-05:00';
+    expect(orch.tick('laura').reminders).toEqual([{ proposal: p, minutesLeft: 5 }]);
+    clock = '2026-11-28T16:12:00-05:00';
+    expect(orch.tick('laura').reminders).toEqual([]);
+  });
+
+  it('a los 15 min vence, avisa una sola vez y ya no se puede aceptar', async () => {
+    orch.createProposal(draft);
+    clock = '2026-11-28T16:15:00-05:00';
+    const first = orch.tick('laura');
+    expect(first.expired.map((p) => p.status)).toEqual(['expired']);
+    expect(orch.tick('laura').expired).toEqual([]);
+    expect((await orch.answerProposal('laura', 1)).kind).toBe('no_pending');
+  });
+
+  it('una operación esperando aprobación también vence', async () => {
+    orch.createProposal(draft);
+    await orch.answerProposal('laura', 1); // el preview falso vence 16:15
+    clock = '2026-11-28T16:16:00-05:00';
+    expect(orch.tick('laura').expired).toHaveLength(1);
+    expect(store.getOperationByRef('ref-1')!.status).toBe('expired');
+    expect(await orch.approveOperation('ref-1', CODE)).toEqual({ ok: false, reason: 'already_done' });
+  });
+
+  it('las propuestas ya respondidas no generan avisos', async () => {
+    orch.createProposal(draft);
+    await orch.answerProposal('laura', 3);
+    clock = '2026-11-28T16:20:00-05:00';
+    expect(orch.tick('laura')).toEqual({ reminders: [], expired: [] });
+  });
+
+  it('después del reinicio se puede volver a avisar', () => {
+    orch.createProposal(draft);
+    clock = '2026-11-28T16:10:00-05:00';
+    orch.tick('laura');
+    store.reset();
+    clock = '2026-11-28T16:00:00-05:00';
+    orch.createProposal(draft);
+    clock = '2026-11-28T16:10:00-05:00';
+    expect(orch.tick('laura').reminders).toHaveLength(1);
+  });
+});
+
 describe('máquina de estados', () => {
   it('solo avanza', () => {
     expect(transition('proposed', 'awaiting_approval')).toBe('awaiting_approval');
