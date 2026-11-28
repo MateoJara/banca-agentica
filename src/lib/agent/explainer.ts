@@ -117,6 +117,8 @@ export function explainAnswer(r: AnswerResult): string {
       return 'Esa propuesta ya venció, así que no se movió nada. Te aviso cuando haya otra.';
     case 'belo_error':
       return 'Belo no respondió ahora y no se movió nada. Intenta de nuevo con *1* en un momento.';
+    case 'blocked': // H-23 (P2): otra operación ya ocupó el tope
+      return `No lo hice porque pasaría tus topes. Por ahora te quedan ${formatMoney({ amount: r.room, currency: 'COLt' })} disponibles. No se movió nada.`;
   }
 }
 
