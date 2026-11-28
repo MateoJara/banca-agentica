@@ -31,6 +31,20 @@ describe('lectura de cuentas de cobro (H-40)', () => {
     });
   });
 
+  it('toma el total y no el subtotal', () => {
+    const r = extractWithRules('Taller Sur\nSubtotal: $80.000\nIVA: $15.200\nTotal a pagar: $95.200\nPagar a @taller-sur');
+    expect(r.ok && r.fields.amount.amount).toBe('95200.00');
+  });
+
+  it('no confunde un año o un número de cuenta con el monto', () => {
+    const r = extractWithRules(
+      'Administración Edificio Los Cerezos\nValor cuota diciembre 2026: $210.000\nPagar a @admin-cerezos',
+    );
+    expect(r.ok && r.fields.amount.amount).toBe('210000.00');
+    const sinSigno = extractWithRules('Taller Sur\nTotal a pagar 95.200\nPagar a @taller-sur');
+    expect(sinSigno.ok && sinSigno.fields.amount.amount).toBe('95200.00');
+  });
+
   it('no confunde un correo con un belotag', () => {
     const r = extractWithRules('Taller Sur\nContacto: pagos@tallersur.co\nTotal: $50.000\nPagar a @taller-sur');
     expect(r.ok && r.fields.belotag).toBe('@taller-sur');

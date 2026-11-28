@@ -16,6 +16,7 @@ const HAS_BELOTAG = /(?<![\w.])@[a-z0-9]/i; // sin bandera g: .test() no guarda 
 // Monto en formato colombiano: $121.400 · 121.400 · 1.200.000,50 · $89900
 const MONEY = /\$?\s?(\d{1,3}(?:\.\d{3})+|\d{4,})(?:,(\d{1,2}))?(?![\d/])/g;
 const AMOUNT_LINE = /(total|valor|monto|a pagar|saldo a pagar)/i;
+const TOTAL_WORD = /(?<!sub)total/i;
 const DUE_LINE = /(fecha l[ií]mite|vence|vencimiento|pagar antes)/i;
 const ISSUER_LINE = /^\s*(emisor|de|empresa|raz[oó]n social)\s*:\s*(.+)$/i;
 const CONCEPT_LINE = /^\s*concepto\s*:\s*(.+)$/i;
@@ -27,8 +28,14 @@ export function parseCop(intPart: string, decPart?: string): string | null {
   return value.gt(0) ? value.toFixed(2) : null;
 }
 
+// Montos de una línea. Si alguno trae $, solo cuentan esos: así un año ("diciembre 2026") o un número
+// de cuenta en la misma línea no se confunden con el valor.
 function moneyIn(line: string): string[] {
-  return [...line.matchAll(MONEY)].map((m) => parseCop(m[1], m[2])).filter((v): v is string => v !== null);
+  const matches = [...line.matchAll(MONEY)];
+  const withSign = matches.filter((m) => m[0].trimStart().startsWith('$'));
+  return (withSign.length > 0 ? withSign : matches)
+    .map((m) => parseCop(m[1], m[2]))
+    .filter((v): v is string => v !== null);
 }
 
 export function belotagsIn(text: string): string[] {
@@ -49,7 +56,8 @@ export function extractWithRules(text: string): ExtractResult {
 
   // Monto: la línea de "total" manda; si no hay, cualquier línea con valor, monto o "a pagar"
   const amountLines = lines.filter((l) => AMOUNT_LINE.test(l));
-  const totalLine = amountLines.find((l) => /total/i.test(l)) ?? amountLines[0];
+  // "Subtotal" no es el total
+  const totalLine = amountLines.find((l) => TOTAL_WORD.test(l)) ?? amountLines[0];
   const amount = totalLine ? moneyIn(totalLine)[0] : undefined;
   if (!amount) return { ok: false, reason: 'No encontré el total a pagar.' };
 
