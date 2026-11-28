@@ -1,0 +1,141 @@
+// H-21 Explicador: redacta en lenguaje simple cada propuesta, su porqué y su resultado.
+// Plantillas fijas: es el respaldo cuando la IA no responde (y por ahora la única versión).
+// No calcula montos: solo lee lo que ya calculó el motor (inputs, calculation, balanceAfter).
+import Decimal from 'decimal.js';
+import type { Currency, Explanation, Money, Operation, Proposal, RuleType } from '@/contratos';
+import type { AnswerResult } from '@/lib/orchestrator/orchestrator';
+import { formatMoney } from './router';
+
+/** Lo que el explicador necesita de una propuesta (sirve también para el borrador del motor). */
+export type ExplainableProposal = Pick<
+  Proposal,
+  'ruleType' | 'action' | 'amount' | 'to' | 'inputs' | 'calculation' | 'balanceAfter'
+>;
+
+/** Tasas de rendimiento anual tal como las da Belo ("0.14" = 14%). */
+export type YieldRates = Partial<Record<Currency, string>>;
+
+export const RULE_NAMES: Record<RuleType, string> = {
+  idle_balance: 'saldo ocioso',
+  round_up: 'redondeo',
+  payday: 'quincena',
+  daily_cap: 'tope diario',
+  monthly_cap: 'tope mensual',
+};
+
+export const OPCIONES = 'Responde *1* para aprobar, *2* para más tarde o *3* para no hacerlo.';
+
+const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
+
+/** "4" → "4 h", "4.5" → "4,5 h" */
+const hours = (h: string) => `${h.replace('.', ',')} h`;
+
+/** "0.14" → "14%" */
+function pct(rate: string): string {
+  return `${new Decimal(rate).times(100).toDecimalPlaces(1).toFixed().replace('.', ',')}%`;
+}
+
+function actionText(p: ExplainableProposal): string {
+  const monto = formatMoney(p.amount);
+  switch (p.action) {
+    case 'convert':
+      return p.to?.currency === 'USDT'
+        ? `pasar ${monto} a dólares digitales (USDT)`
+        : `pasar ${monto} a pesos digitales (COLt)`;
+    case 'transfer_belotag':
+      return `enviar ${monto} a ${p.to?.belotag ?? 'tu contacto'}`;
+    case 'envelope_only':
+      return `apartar ${monto} en tu sobre`;
+  }
+}
+
+function ratesLine(rates?: YieldRates): string | null {
+  if (!rates?.COLt || !rates?.USDT) return null;
+  return `Hoy tus pesos rinden ${pct(rates.COLt)} al año y USDT ${pct(rates.USDT)}.`;
+}
+
+function balanceAfterText(m: Money): string {
+  return m.currency === 'COLt' ? `Te quedarían ${formatMoney(m)} en pesos.` : `Te quedarían ${formatMoney(m)}.`;
+}
+
+/** Mensaje corto de la propuesta (≤ 6 líneas para WhatsApp) y su porqué. */
+export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Explanation {
+  const regla = RULE_NAMES[p.ruleType];
+  const lines: string[] = [];
+
+  if (p.ruleType === 'idle_balance' && p.inputs.balance && p.inputs.cushion) {
+    const excess = new Decimal(p.inputs.balance).minus(p.inputs.cushion).toFixed(2);
+    const quieto = p.inputs.elapsedHours ?? p.inputs.idleHours;
+    lines.push(
+      (quieto ? `Tu saldo lleva ${hours(quieto)} quieto y tienes ` : 'Tienes ') +
+        `${cop(excess)} sobre tu colchón de ${cop(p.inputs.cushion)}.`,
+    );
+  }
+  lines.push(`Te propongo ${actionText(p)} (regla: ${regla}).`);
+  lines.push(balanceAfterText(p.balanceAfter));
+  const tasas = ratesLine(rates);
+  if (tasas) lines.push(tasas);
+  lines.push(OPCIONES + ' Escribe *por qué* para ver la cuenta.');
+
+  return { short: lines.join('\n'), why: explainWhy(p) };
+}
+
+const INPUT_LABELS: Record<string, (v: string) => string> = {
+  balance: (v) => `saldo ${cop(v)}`,
+  cushion: (v) => `colchón ${cop(v)}`,
+  elapsedHours: (v) => `${hours(v)} sin movimiento`,
+  idleHours: (v) => `la regla pide ${hours(v)}`,
+  percent: (v) => `apartar el ${v.replace('.', ',')}%`,
+};
+
+/** El "por qué": regla, datos usados y la cuenta paso a paso. */
+export function explainWhy(p: ExplainableProposal): string {
+  const datos = Object.entries(p.inputs).map(([k, v]) => (INPUT_LABELS[k] ? INPUT_LABELS[k](v) : `${k}: ${v}`));
+  const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${RULE_NAMES[p.ruleType]}.`];
+  if (datos.length) lines.push(`• Datos: ${datos.join(' · ')}.`);
+  if (p.calculation) lines.push(`• Cuenta: ${p.calculation}.`);
+  lines.push(`• ${balanceAfterText(p.balanceAfter)}`);
+  lines.push('Nada se mueve sin tu aprobación en Belo.');
+  return lines.join('\n');
+}
+
+/** Respuesta a "1", "2" o "3" según lo que hizo el orquestador. */
+export function explainAnswer(r: AnswerResult): string {
+  switch (r.kind) {
+    case 'no_pending':
+      return 'No tienes ninguna propuesta pendiente en este momento.';
+    case 'awaiting_approval':
+      return (
+        `Perfecto. Para ${actionText(r.proposal)}, apruébalo en Belo en este link:\n${r.operation.approvalUrl}\n` +
+        'El código te llega al correo. Escríbelo solo en Belo, nunca aquí. El link vence en 15 minutos.'
+      );
+    case 'postponed':
+      return 'Listo, te lo dejo pendiente. Si cambias de opinión responde *1* antes de que venza.';
+    case 'rejected':
+      return 'Listo, no muevo nada. Tu saldo sigue igual.';
+    case 'expired':
+      return 'Esa propuesta ya venció, así que no se movió nada. Te aviso cuando haya otra.';
+    case 'belo_error':
+      return 'Belo no respondió ahora y no se movió nada. Intenta de nuevo con *1* en un momento.';
+  }
+}
+
+/** Aviso de cómo terminó una operación (para el notificador). */
+export function explainResult(op: Pick<Operation, 'status'>, p: ExplainableProposal): string {
+  switch (op.status) {
+    case 'pending':
+      return `Aprobado. Belo está procesando: ${actionText(p)}.`;
+    case 'success':
+      return `Hecho: se completó ${actionText(p)} (regla: ${RULE_NAMES[p.ruleType]}). ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
+    case 'failed':
+      return `No se pudo ${actionText(p)}. Tu plata sigue igual.`;
+    case 'expired':
+      return `La propuesta de ${formatMoney(p.amount)} venció sin aprobarse. No se movió nada.`;
+    case 'rejected':
+      return 'Listo, no muevo nada. Tu saldo sigue igual.';
+    case 'blocked':
+      return `No hice la propuesta de ${formatMoney(p.amount)} porque pasaría tus topes.`;
+    default:
+      return explainProposal(p).short;
+  }
+}
