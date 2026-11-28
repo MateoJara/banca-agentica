@@ -3,6 +3,8 @@
 Agente de ahorro cotidiano por WhatsApp sobre Belo. Proyecto del equipo Piedra-hito para el
 Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** de Belo.
 
+**Demo:** https://banca-agentica-sandy.vercel.app (chat en `/chat`, panel de demo en `/panel`)
+
 > Estado: en construcción durante el hackathon. Lo que corre hoy está en
 > [docs/ESTADO.md](docs/ESTADO.md).
 

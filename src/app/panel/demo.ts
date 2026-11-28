@@ -6,6 +6,7 @@ import Decimal from 'decimal.js';
 import { z } from 'zod';
 import type { Currency, Money, WatchEvent } from '@/contratos';
 import { getBeloMock, LAURA_ID, type Balance, type Tx } from '@/lib/belo';
+import { resetOrchestrator } from '@/lib/orchestrator';
 
 // Hora de inicio de la demo: la mañana del sábado de Laura, después del pago del arriendo
 export const DEMO_START = '2026-11-28T09:00:00-05:00';
@@ -45,6 +46,7 @@ export type SimulateInput = z.input<typeof simulateInputSchema>;
 
 export async function resetDemo(): Promise<void> {
   getBeloMock().reset(LAURA_ID);
+  resetOrchestrator(); // propuestas y operaciones (criterio de H-50)
   globalForPanel.panelDemo = initialState();
 }
 
