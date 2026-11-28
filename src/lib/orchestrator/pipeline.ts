@@ -1,0 +1,122 @@
+// Issue #9: del vigía a Laura. Recibe los eventos del vigía, evalúa las reglas activas con el motor,
+// crea las propuestas en el orquestador (sin duplicar) y las anuncia por el agente (P3).
+// También corre tick() (H-22) y avisa lo que está por vencer o venció.
+// No va en index.ts para no crear un ciclo: agent → orchestrator/index, y pipeline → agent.
+import type { Proposal, Rule, WatchEvent } from '@/contratos';
+import { getBelo, type BeloClient, type Tx } from '@/lib/belo';
+import { announceProposal, explainResult, formatMoney, getNotifier } from '@/lib/agent';
+import { evaluateIdleBalance, type ProposalDraft } from '@/lib/engine/idle-balance';
+import { evaluatePayday } from '@/lib/engine/payday';
+import { evaluateRoundUpBatch, type Expense } from '@/lib/engine/round-up';
+import { nowIso } from '@/lib/watcher/clock';
+import { getOrchestrator, lauraRules } from './index';
+import type { Orchestrator } from './orchestrator';
+
+export type PipelineDeps = {
+  orchestrator: Orchestrator;
+  belo: BeloClient;
+  rules: (userId: string) => Rule[];
+  now: () => string;
+  announce: (p: Proposal) => Promise<unknown>;
+  notify: (userId: string, text: string) => Promise<unknown>;
+};
+
+export type PipelineResult = {
+  created: Proposal[];
+  reminded: Proposal[];
+  expired: Proposal[];
+  errors: string[]; // un evento o aviso que falló no detiene a los demás
+};
+
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+// Gastos del día para el redondeo: salidas ya hechas. Las conversiones del propio agente (swap)
+// no cuentan, para no redondear lo que ya se apartó.
+function expensesFrom(txs: readonly Tx[]): Expense[] {
+  return txs
+    .filter((t) => t.direction === 'out' && t.status === 'success' && t.type !== 'swap')
+    .map((t) => ({ id: t.id, amount: t.amount, at: t.at }));
+}
+
+function reminderText(p: Proposal, minutesLeft: number): string {
+  return (
+    `Te quedan ${minutesLeft} min para responder la propuesta de ${formatMoney(p.amount)}. ` +
+    'Responde *1* para aprobar o *3* para no hacerlo.'
+  );
+}
+
+export async function processWatchEvents(
+  userId: string,
+  events: readonly WatchEvent[],
+  deps: PipelineDeps,
+): Promise<PipelineResult> {
+  const { orchestrator, belo } = deps;
+  const result: PipelineResult = { created: [], reminded: [], expired: [], errors: [] };
+  const now = deps.now();
+  const rules = deps.rules(userId).filter((r) => r.active);
+  const ruleOf = (type: Rule['type']) => rules.find((r) => r.type === type);
+
+  if (events.length > 0) {
+    const [balances, txs] = await Promise.all([belo.getBalances(userId), belo.listTransactions(userId)]);
+    const colt = balances.find((b) => b.currency === 'COLt');
+    const balance = { amount: colt?.available ?? '0.00', currency: 'COLt' as const };
+
+    for (const event of events) {
+      let proposal: Proposal | null = null;
+      try {
+        // Se recalcula en cada vuelta: una propuesta creada en esta misma pasada también cuenta
+        const existingIdemKeys = orchestrator.existingIdemKeys(userId);
+        let draft: ProposalDraft | null = null;
+        const idle = ruleOf('idle_balance');
+        const roundUp = ruleOf('round_up');
+        const payday = ruleOf('payday');
+
+        if (event.kind === 'idle_balance' && idle) {
+          draft = evaluateIdleBalance({ userId, event, rule: idle, now, existingIdemKeys });
+        } else if (event.kind === 'round_up_batch' && roundUp) {
+          draft = evaluateRoundUpBatch({ userId, rule: roundUp, expenses: expensesFrom(txs), balance, now, existingIdemKeys });
+        } else if (event.kind === 'income_detected' && payday) {
+          draft = evaluatePayday({ userId, rule: payday, event, balance, existingIdemKeys });
+        }
+        // expense_detected no crea propuesta: el gasto se junta en el lote diario (H-11)
+
+        proposal = draft && orchestrator.createProposal(draft);
+      } catch (e) {
+        // Una regla mal escrita no debe frenar las demás ni los vencimientos
+        result.errors.push(`${event.kind}: ${messageOf(e)}`);
+        continue;
+      }
+      if (proposal) {
+        result.created.push(proposal);
+        await deps.announce(proposal).catch((e) => result.errors.push(`anuncio ${proposal!.id}: ${messageOf(e)}`));
+      }
+    }
+  }
+
+  // H-22: avisos y vencimientos, cada vez que corre el vigía
+  const due = orchestrator.tick(userId);
+  for (const { proposal, minutesLeft } of due.reminders) {
+    result.reminded.push(proposal);
+    await deps.notify(userId, reminderText(proposal, minutesLeft)).catch((e) => result.errors.push(`aviso: ${messageOf(e)}`));
+  }
+  for (const proposal of due.expired) {
+    result.expired.push(proposal);
+    await deps
+      .notify(userId, explainResult({ status: 'expired' }, proposal))
+      .catch((e) => result.errors.push(`vencida: ${messageOf(e)}`));
+  }
+  return result;
+}
+
+// Versión con todo lo real (orquestador compartido, Belo, seed de Laura, agente de P3).
+// La llaman el panel después de adelantar el reloj o simular un movimiento, y el canal al entrar un mensaje.
+export function runPipeline(userId: string, events: readonly WatchEvent[]): Promise<PipelineResult> {
+  return processWatchEvents(userId, events, {
+    orchestrator: getOrchestrator(),
+    belo: getBelo(),
+    rules: lauraRules,
+    now: nowIso,
+    announce: announceProposal,
+    notify: (uid, text) => getNotifier().notify(uid, text),
+  });
+}

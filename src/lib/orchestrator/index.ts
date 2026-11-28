@@ -30,7 +30,7 @@ function shared(): Shared {
 
 
 // Reglas y sobres del seed de Laura (lib/db, P1). Cuando el estado viva en Supabase se leen de ahí.
-function lauraRules(userId: string) {
+export function lauraRules(userId: string) {
   const seed = lauraSeed();
   return seed.user.id === userId ? seed.rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` })) : [];
 }
