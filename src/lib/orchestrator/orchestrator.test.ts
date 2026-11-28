@@ -189,6 +189,60 @@ describe('H-20 bordes', () => {
   });
 });
 
+describe('H-23 topes en el orquestador', () => {
+  const other = (amount: string, idemKey: string): ProposalDraft => ({
+    ...draft,
+    amount: { amount, currency: 'COLt' },
+    idemKey,
+  });
+
+  it('recorta al crear según lo que ya se movió hoy', async () => {
+    orch.createProposal(other('800000.00', 'k1'));
+    await orch.answerProposal('laura', 1);
+    await orch.approveOperation('ref-1', CODE);
+
+    const p = orch.createProposal(draft)!; // 450.000 con 800.000 movidos y tope de 1.000.000
+    expect(p.amount.amount).toBe('200000.00');
+    expect(p.calculation).toContain('por el tope diario');
+  });
+
+  it('no crea propuesta si el tope ya está lleno', async () => {
+    orch.createProposal(other('1000000.00', 'k1'));
+    await orch.answerProposal('laura', 1);
+    expect(orch.createProposal(draft)).toBeNull();
+    // La llave no se gasta: si mañana hay espacio se puede volver a proponer
+    expect(store.hasIdemKey(draft.idemKey)).toBe(false);
+  });
+
+  it('usa los topes de las reglas de Laura', () => {
+    orch = new Orchestrator({
+      belo,
+      approver: belo,
+      store,
+      now: () => clock,
+      getCapRules: () => [{ id: 'c', userId: 'laura', type: 'daily_cap', params: { limit: '100000' }, active: true }],
+    });
+    expect(orch.createProposal(draft)!.amount.amount).toBe('100000.00');
+  });
+
+  it('al responder "1" bloquea si otra operación ya ocupó el tope', async () => {
+    orch.createProposal(draft); // 450.000, cabe
+    orch.createProposal(other('700000.00', 'k2')); // cabe sola
+    expect((await orch.answerProposal('laura', 1)).kind).toBe('awaiting_approval'); // la de 700.000
+
+    const answer = await orch.answerProposal('laura', 1); // la de 450.000: quedan 300.000
+    expect(answer).toMatchObject({ kind: 'blocked', room: '300000.00' });
+    expect(store.getProposal(answer.kind === 'blocked' ? answer.proposal.id : '')!.status).toBe('blocked');
+    expect(belo.previews).toHaveLength(1);
+  });
+
+  it('las propuestas rechazadas no cuentan contra el tope', async () => {
+    orch.createProposal(other('900000.00', 'k1'));
+    await orch.answerProposal('laura', 3);
+    expect(orch.createProposal(draft)!.amount.amount).toBe('450000.00');
+  });
+});
+
 describe('máquina de estados', () => {
   it('solo avanza', () => {
     expect(transition('proposed', 'awaiting_approval')).toBe('awaiting_approval');

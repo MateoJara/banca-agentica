@@ -1,8 +1,10 @@
 // H-20 Orquestador: propuesta → "1" → preview en Belo → aprobación con código → resultado.
 // Es el único módulo que mueve plata, y solo a través de BeloClient. La IA nunca llega aquí.
-import type { Operation, OpStatus, Proposal } from '@/contratos';
+import type { Operation, OpStatus, Proposal, Rule } from '@/contratos';
 import type { Balance, BeloClient, Tx } from '@/lib/belo';
+import { applyCaps, capLimitsFromRules, capRoom, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
+import { toDecimal } from '@/lib/engine/money';
 import { canTransition, transition } from './state-machine';
 import type { OrchestratorStore } from './store';
 
@@ -22,7 +24,11 @@ export type OrchestratorDeps = {
   approver: MockApprover;
   store: OrchestratorStore;
   now: () => string; // reloj simulado, ISO 8601
+  getCapRules?: (userId: string) => Rule[]; // reglas daily_cap / monthly_cap; sin ellas, topes por defecto
 };
+
+// Lo que ya cuenta contra los topes: lo aprobado y lo que está en camino de aprobarse
+const COUNTS_AGAINST_CAPS: readonly OpStatus[] = ['awaiting_approval', 'pending', 'success'];
 
 export type AnswerResult =
   | { kind: 'no_pending' }
@@ -30,6 +36,7 @@ export type AnswerResult =
   | { kind: 'rejected'; proposal: Proposal }
   | { kind: 'postponed'; proposal: Proposal }
   | { kind: 'expired'; proposal: Proposal }
+  | { kind: 'blocked'; proposal: Proposal; room: string } // ya no cabe en los topes
   | { kind: 'belo_error'; proposal: Proposal; message: string };
 
 export type ApprovalResult =
@@ -52,10 +59,43 @@ export class Orchestrator {
     return this.nowMs() >= Date.parse(p.expiresAt);
   }
 
-  // Guarda el borrador del motor. Devuelve null si ya hay una propuesta con la misma idemKey.
-  createProposal(draft: ProposalDraft): Proposal | null {
+  private capLimits(userId: string) {
+    return capLimitsFromRules(this.deps.getCapRules?.(userId) ?? []);
+  }
+
+  // Lo movido hoy y en el mes: operaciones que cuentan, con el monto de su propuesta
+  private moved(userId: string) {
     const { store } = this.deps;
-    if (store.hasIdemKey(draft.idemKey)) return null;
+    const items: MovedItem[] = [];
+    for (const op of store.listOperations()) {
+      if (!COUNTS_AGAINST_CAPS.includes(op.status)) continue;
+      const p = store.getProposal(op.proposalId);
+      if (p && p.userId === userId) items.push({ amount: p.amount, at: op.updatedAt });
+    }
+    return sumMoved(items, this.deps.now());
+  }
+
+  // ¿Esta propuesta todavía cabe en los topes? Devuelve el espacio que queda si no cabe.
+  private exceedsCaps(p: Proposal): string | null {
+    // Sin conversión a pesos no se puede validar el tope: se bloquea (ver applyCaps)
+    if (p.amount.currency !== 'COLt') return '0.00';
+    const room = capRoom(this.capLimits(p.userId), this.moved(p.userId));
+    return toDecimal(p.amount.amount).gt(room.amount) ? room.amount.toFixed(2) : null;
+  }
+
+  private block(p: Proposal, room: string): AnswerResult {
+    const blocked = advance(p, 'blocked');
+    this.deps.store.updateProposal(blocked);
+    return { kind: 'blocked', proposal: blocked, room };
+  }
+
+  // Guarda el borrador del motor, recortado a los topes (H-23). Devuelve null si ya hay una
+  // propuesta con la misma idemKey o si los topes no dejan espacio.
+  createProposal(input: ProposalDraft): Proposal | null {
+    const { store } = this.deps;
+    if (store.hasIdemKey(input.idemKey)) return null;
+    const draft = applyCaps(input, this.capLimits(input.userId), this.moved(input.userId));
+    if (!draft) return null;
     const proposal: Proposal = {
       ...draft,
       id: store.nextId('prop'),
@@ -104,6 +144,10 @@ export class Orchestrator {
       return { kind: 'belo_error', proposal: latest, message: 'Esta propuesta no pasa por Belo' };
     }
 
+    // H-23: otra operación pudo ocupar el tope desde que se creó la propuesta
+    const roomBefore = this.exceedsCaps(latest);
+    if (roomBefore !== null) return this.block(latest, roomBefore);
+
     let preview;
     try {
       preview = await belo.previewTransfer({
@@ -117,6 +161,15 @@ export class Orchestrator {
       // Sin preview no hay operación: la propuesta sigue en `proposed` para reintentar
       return { kind: 'belo_error', proposal: latest, message: e instanceof Error ? e.message : String(e) };
     }
+
+    // Se vuelve a revisar después del await: dos "1" al tiempo no pueden pasar juntos el tope.
+    // De aquí a insertOperation no hay await, así que nadie se cuela en medio.
+    const current = store.getProposal(latest.id);
+    if (!current || current.status !== 'proposed') {
+      return { kind: 'belo_error', proposal: current ?? latest, message: 'La propuesta ya fue respondida' };
+    }
+    const roomAfter = this.exceedsCaps(current);
+    if (roomAfter !== null) return this.block(current, roomAfter);
 
     const operation: Operation = {
       id: store.nextId('op'),

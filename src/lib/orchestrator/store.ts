@@ -13,6 +13,7 @@ export interface OrchestratorStore {
   updateOperation(op: Operation): void;
   getOperationByRef(beloRef: string): Operation | undefined;
   getOperationByProposal(proposalId: string): Operation | undefined;
+  listOperations(): Operation[];
   nextId(prefix: string): string;
   reset(): void;
 }
@@ -68,6 +69,10 @@ export class MemoryStore implements OrchestratorStore {
       if (op.proposalId === proposalId) return structuredClone(op);
     }
     return undefined;
+  }
+
+  listOperations(): Operation[] {
+    return [...this.operations.values()].map((op) => structuredClone(op));
   }
 
   nextId(prefix: string): string {
