@@ -1,6 +1,8 @@
 // Punto de entrada: chat, WhatsApp, panel y /aprobar usan la misma instancia (issue #7).
 // Una sola por proceso, igual que getBeloMock(), para que todos vean las mismas propuestas.
 import { getBelo, getBeloMock } from '@/lib/belo';
+import { lauraSeed } from '@/lib/db/seed-data';
+import type { Envelope } from '@/lib/engine/goals';
 import { Orchestrator, type ApproveResult, type MockApprover } from './orchestrator';
 import { MemoryStore } from './store';
 
@@ -29,10 +31,29 @@ function shared(): Shared {
 // P1) se pasa aquí para que los vencimientos sigan el reloj de la demo.
 const realClock = (): string => new Date().toISOString();
 
+// Reglas y sobres del seed de Laura (lib/db, P1). Cuando el estado viva en Supabase se leen de ahí.
+function lauraRules(userId: string) {
+  const seed = lauraSeed();
+  return seed.user.id === userId ? seed.rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` })) : [];
+}
+
+function lauraEnvelopes(userId: string): Envelope[] {
+  const seed = lauraSeed();
+  if (seed.user.id !== userId) return [];
+  return seed.envelopes.map((e) => ({ ...e, id: `env-${e.name.toLowerCase()}` }));
+}
+
 export function getOrchestrator(): Orchestrator {
   const s = shared();
   s.store ??= new MemoryStore();
-  s.orchestrator ??= new Orchestrator({ belo: getBelo(), approver: mockApprover, store: s.store, now: realClock });
+  s.orchestrator ??= new Orchestrator({
+    belo: getBelo(),
+    approver: mockApprover,
+    store: s.store,
+    now: realClock,
+    getCapRules: lauraRules,
+    initialEnvelopes: lauraEnvelopes,
+  });
   return s.orchestrator;
 }
 
