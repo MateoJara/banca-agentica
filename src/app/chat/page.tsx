@@ -34,6 +34,30 @@ export default function ChatPage() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [msgs]);
 
+  // Avisos que el agente manda por su cuenta (propuestas, resultados): se consultan cada 3 s.
+  // Al abrir el chat también aparecen los avisos que llegaron antes (desde el último Reiniciar).
+  useEffect(() => {
+    let lastId = 0;
+    let stopped = false;
+    async function poll() {
+      try {
+        const res = await fetch(`/api/chat?after=${lastId}`, { cache: 'no-store' });
+        const data = (await res.json()) as { messages: { id: number; text: string }[] };
+        if (stopped || data.messages.length === 0) return;
+        lastId = data.messages[data.messages.length - 1].id;
+        setMsgs((m) => [...m, ...data.messages.map((x) => ({ from: 'agente' as const, text: x.text }))]);
+      } catch {
+        // Sin conexión: se intenta en la siguiente vuelta
+      }
+    }
+    void poll();
+    const timer = setInterval(poll, 3000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, []);
+
   async function send(e: FormEvent) {
     e.preventDefault();
     const t = text.trim();
