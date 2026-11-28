@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { LAURA_ID } from '@/lib/belo';
+import { getOrchestrator } from '@/lib/orchestrator';
 import {
   advanceClock,
   DEMO_START,
@@ -8,7 +10,10 @@ import {
   simulateTransaction,
 } from './demo';
 
-describe('panel de demo (H-50)', () => {
+const colt = async () =>
+  (await getDemoSnapshot()).balances.find((b) => b.currency === 'COLt')!.available;
+
+describe('panel de demo (H-50) sobre el vigía real', () => {
   beforeEach(async () => {
     await resetDemo();
   });
@@ -28,15 +33,14 @@ describe('panel de demo (H-50)', () => {
     await expect(advanceClock(100)).rejects.toThrow();
   });
 
-  it('simula un gasto como movimiento de salida con monto decimal', async () => {
-    const [ev] = await simulateTransaction({ kind: 'expense', amount: '45000', description: 'Almuerzo' });
-    expect(ev.kind).toBe('expense_detected');
+  it('un gasto simulado baja el saldo y el vigía lo detecta', async () => {
+    const antes = await colt();
+    const events = await simulateTransaction({ kind: 'expense', amount: '45000', description: 'Almuerzo' });
+    expect(events.map((e) => e.kind)).toContain('expense_detected');
+    expect(await colt()).toBe('1405000.00');
+    expect(antes).toBe('1450000.00');
     const snap = await getDemoSnapshot();
-    expect(snap.transactions[0]).toMatchObject({
-      direction: 'out',
-      description: 'Almuerzo',
-      amount: { amount: '45000.00', currency: 'COLt' },
-    });
+    expect(snap.transactions[0]).toMatchObject({ direction: 'out', description: 'Almuerzo' });
   });
 
   it('rechaza montos inválidos', async () => {
@@ -45,7 +49,16 @@ describe('panel de demo (H-50)', () => {
     }
   });
 
-  it('Reiniciar vuelve a los datos de Laura en menos de 3 s', async () => {
+  it('guion del video: tres gastos y 4 h disparan el saldo ocioso', async () => {
+    for (const amount of ['23400', '8200', '47000']) {
+      await simulateTransaction({ kind: 'expense', amount });
+    }
+    const events = await advanceClock(4);
+    const idle = events.find((e) => e.kind === 'idle_balance');
+    expect(idle).toMatchObject({ available: { amount: '1371400.00', currency: 'COLt' } });
+  });
+
+  it('Reiniciar vuelve a los datos de Laura en menos de 3 s, sin propuestas', async () => {
     const inicial = await getDemoSnapshot();
     await simulateTransaction({ kind: 'income', amount: '200000' });
     await advanceClock(6);
@@ -57,5 +70,6 @@ describe('panel de demo (H-50)', () => {
 
     expect(despues).toEqual(inicial);
     expect(despues.events).toHaveLength(0);
+    expect(getOrchestrator().latestProposal(LAURA_ID)).toBeUndefined();
   });
 });

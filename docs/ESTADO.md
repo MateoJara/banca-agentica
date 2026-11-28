@@ -4,48 +4,57 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 2:55 p.m. · Sprint actual: **S0 Arranque** (cierra 3:00 p.m.); sigue **S1 Flujo central** (3:00 a 7:00 p.m.)
+**Última actualización:** sáb 28 nov, 3:20 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
+
+**Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
 
 ## Sprint Goal actual
-S0: en la URL de Vercel, "saldo" en el chat web responde con el saldo del mock.
 S1: saldo ocioso de punta a punta en la web (propuesta, "1", aprobación tipo Belo, explicación).
 WhatsApp responde "saldo".
 
-## Qué funciona hoy (en `main`, 99 pruebas en verde)
-- Esqueleto Next.js con `BeloMock` y los saldos de Laura en `/` (H-01, P1).
+**S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
+y `/panel` cargan (probado sáb 3:00 p.m.).
+
+## Qué funciona hoy (en `main`, 227 pruebas en verde)
+- Esqueleto Next.js desplegado en Vercel (H-01, P1).
+- `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
+  fija 1 USDT = 4.000 COLt, sin comisión (H-02, P1; issue #6 cerrado).
+- Tablas en Supabase y `npm run seed` con los datos de Laura (H-51, P1). Supabase devuelve los
+  `numeric` como número: hay que leerlos con `::text`.
 - Router de comandos "saldo", "menú", "ayuda" y "1/2/3" (H-32, P3).
 - Chat web en `/chat` con el mismo router que WhatsApp (H-30, P3).
 - Webhook de WhatsApp en `/api/whatsapp` con la firma de Twilio validada (H-31, P3). Falta probarlo
   desde el teléfono contra Vercel.
-- Regla de saldo ocioso en el motor, como función pura con pruebas (H-10, P2).
-- Orquestador: propuesta, preview, aprobación con código y estados, contra un Belo falso (H-20, P2).
-  Falta conectarlo al `BeloMock` (issue #6) y al chat.
-- Panel de demo en `/panel` (H-50, P4): simular gasto o ingreso, adelantar el reloj 1 h o 4 h y
-  Reiniciar. Hasta que P1 cierre el issue #4, los movimientos simulados no cambian el saldo del mock
-  y adelantar el reloj no dispara el vigía.
-- Explicación de propuestas, respuestas 1/2/3 y comando "por qué" (H-21, P3).
-- README v1 con qué hace, cómo correrlo y la arquitectura (H-52, P4).
-- Todo el estado (mock, orquestador, panel) vive en memoria del servidor: en Vercel puede perderse
-  entre invocaciones hasta que pase a Supabase.
+- Explicación de propuestas, respuestas 1/2/3 y "por qué" (H-21, P3).
+- "¿Me alcanza para X?" con colchón (H-33, P3). Probado en Vercel.
+- Motor: saldo ocioso (H-10), topes diario y mensual (H-23), redondeo en lote (H-11) y metas con
+  sobres (H-13) (P2).
+- Orquestador con una instancia compartida (`getOrchestrator()`): propuesta, preview, aprobación con
+  código y estados (H-20, P2).
+- Vigía con reloj simulado: detecta gasto, ingreso, saldo quieto y lote de redondeo (H-03, P1).
+- Panel de demo en `/panel` (H-50, P4) conectado al vigía real: un gasto o ingreso simulado mueve el
+  saldo del mock, adelantar el reloj corre el vigía y el panel muestra lo que detectó. Probado en
+  local con el guion del video: tres gastos (23.400, 8.200 y 47.000) y +4 h dan "saldo quieto" con
+  $1.371.400. Reiniciar vuelve saldos, movimientos, reloj, vigía y propuestas al inicio.
+- README v1 con qué hace, cómo correrlo, la arquitectura y el link de la demo (H-52, P4).
 
 ## En curso
 | Quién | Qué |
 |---|---|
-| P1 Mateo | H-02 `BeloMock` con preview y aprobación (issue #6), H-03 vigía y reloj (issue #4), H-51 seed |
-| P2 Motor | Conectar el orquestador al mock; H-23 topes diario y mensual |
+| P1 Mateo | Estado de la demo en Supabase (riesgo de memoria en Vercel); H-04 clip real en Belo |
+| P2 Motor | Conectar las reglas al flujo del chat para el Sprint Goal de S1 |
 | P3 Conversación | Probar WhatsApp en el teléfono; issue #5 (tipos desde `src/contratos`) |
-| P4 Panel y pitch | Conectar el panel al vigía cuando llegue; borrador en HackRadar; guion para las 9:00 p.m. |
-
-## Qué falta para el Sprint Goal de S0
-- [ ] Confirmar que `main` está desplegado en Vercel y que "saldo" responde en `/chat` [por confirmar con Mateo].
-- [x] `BeloMock` responde el saldo de Laura.
-- [x] Chat web con el comando "saldo".
-- [x] Contratos en `src/contratos/`.
+| P4 Panel y pitch | H-24 bitácora en el panel; borrador en HackRadar; guion para las 9:00 p.m. |
 
 ## Roto o bloqueado
-- **Issue #6 (bloqueo):** `BeloMock` todavía no tiene preview ni aprobación con código. Frena el
-  flujo central del S1 (P2 espera a P1).
-- Issue #4: el panel espera las funciones del vigía y del reloj.
+- **Riesgo para la grabación: el estado vive en memoria del servidor.** En Vercel, el reloj del panel
+  se perdió una vez entre recargas (volvió a 9:00 a.m.) y otra vez se mantuvo en 6 recargas seguidas.
+  Al mock, al orquestador y al panel les puede pasar lo mismo a mitad de una demo. Pedido a P1 en el
+  issue #4: que el reloj y el estado de la demo queden en Supabase.
+
+## Por confirmar
+- "Apartar" en saldo ocioso = convertir a USDT [por confirmar, decide Mateo]. Cuando se confirme va a
+  `docs/DECISIONES.md`.
 
 ## Próximos hitos
 | Hora | Hito |
