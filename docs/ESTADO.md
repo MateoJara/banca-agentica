@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 3:40 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
+**Última actualización:** sáb 28 nov, 4:00 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
 
@@ -15,7 +15,7 @@ WhatsApp responde "saldo".
 **S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
 y `/panel` cargan (probado sáb 3:00 p.m.).
 
-## Qué funciona hoy (en `main`, 246 pruebas en verde)
+## Qué funciona hoy (en `main`, 270 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
   fija 1 USDT = 4.000 COLt, sin comisión (H-02, P1; issue #6 cerrado).
@@ -38,31 +38,37 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   $1.371.400. Reiniciar vuelve saldos, movimientos, reloj, vigía y propuestas al inicio.
 - Del vigía a Laura (issue #9, P2): al simular o adelantar el reloj desde el panel, el pipeline crea
   la propuesta y la anuncia. Probado en local: +4 h → propuesta de saldo ocioso de $575.000 a USDT;
-  "1" en el chat responde con el link de `/aprobar`.
+  "1" en el chat responde con el link de `/aprobar` (pantalla tipo Belo con código, P2).
 - Bitácora en el panel (H-24, P4): cada propuesta con su regla, monto, cuenta, saldo final, vencimiento
-  y estado. Probado en local: pasa de "Propuesta" a "Esperando aprobación" tras el "1". Hasta que P2
-  agregue `listLog` (issue #13) muestra solo la última propuesta y sin la referencia de Belo.
+  y estado. Probado en local: pasa de "Propuesta" a "Esperando aprobación" tras el "1". Usa `listLog` del orquestador
+  (issue #13, P2): todas las propuestas con su operación en Belo.
+- Reiniciar del panel también borra los avisos del chat (P4).
 - Panel con estado compartido en Supabase (`withDemoState`, D11, issue #12). En local sin llaves
-  sigue en memoria; falta comprobarlo en Vercel.
+  sigue en memoria. Probado en Vercel: la propuesta se mantiene en 8 recargas seguidas.
 - README v1 con qué hace, cómo correrlo, la arquitectura y el link de la demo (H-52, P4).
 
 ## En curso
 | Quién | Qué |
 |---|---|
-| P1 Mateo | Estado compartido en Supabase (D11) en todas las rutas; H-04 clip real en Belo |
-| P2 Motor | Issue #10 (orquestador en el estado compartido) e issue #13 (`listLog`) |
-| P3 Conversación | Probar WhatsApp en el teléfono; issue #5 (tipos desde `src/contratos`) |
-| P4 Panel y pitch | Probar el panel en Vercel con Supabase; borrador en HackRadar; guion para las 9:00 p.m. |
+| P1 Mateo | H-04 clip real en Belo; issue #14 (contrato `manual_transfer`) |
+| P2 Motor | H-36 dividir la cuenta y "mándale" (motor listo, espera #14); H-14 comparador COLt vs USDT |
+| P3 Conversación | Probar WhatsApp en el teléfono; issues #15, #16, #17 y #5; H-34 intérprete IA |
+| P4 Panel y pitch | Guion final para las 9:00 p.m. y reparto de speeches; borrador en HackRadar; README |
 
 ## Roto o bloqueado
-- **Riesgo para la grabación (en camino de resolverse):** en Vercel el estado en memoria se perdió una
-  vez entre recargas. P1 lo pasó a Supabase (D11): ya están el mock, el reloj, el vigía y el panel;
-  falta el orquestador (issue #10, P2, bloqueo). Hasta entonces una propuesta creada en una instancia
-  puede no aparecer en otra.
+- **Una sola Laura para todo el equipo en Vercel.** El estado de la demo ya vive en Supabase (D11) y se
+  comparte entre el panel, el chat y `/aprobar`. Por eso, si dos personas prueban a la vez, se pisan:
+  a las 3:30 p.m. un "1" de P4 no encontró propuesta porque otra persona ya había respondido. Para el
+  ensayo y la grabación, una sola persona usa la demo y empieza con Reiniciar.
+- Después de Reiniciar hay que recargar `/chat`: la página recuerda el último aviso que vio y no
+  muestra los nuevos (issue #16, P3).
+- Issues abiertos: #14 contrato `manual_transfer` (Mateo) y #15 chat "divide…" y "mándale…" (P3),
+  ambos para H-36; #17 texto de la propuesta como ahorro en dólares (D12); #5 tipos desde
+  `src/contratos` (P3).
 
-## Por confirmar
-- "Apartar" en saldo ocioso = convertir a USDT [por confirmar, decide Mateo]. Cuando se confirme va a
-  `docs/DECISIONES.md`.
+## Decidido
+- "Apartar" en saldo ocioso = convertir a USDT, presentado como **ahorro en dólares** (D12, Mateo).
+  Falta que el texto de la propuesta lo diga (issue #17).
 
 ## Próximos hitos
 | Hora | Hito |
