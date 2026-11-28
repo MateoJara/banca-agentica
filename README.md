@@ -1,20 +1,125 @@
 # Banca Agéntica · Equipo Piedra-hito
 
-Proyecto del equipo Piedra-hito para el Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** de Belo.
+Agente de ahorro cotidiano por WhatsApp sobre Belo. Proyecto del equipo Piedra-hito para el
+Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** de Belo.
 
-> El desarrollo empieza en el kick off, el viernes 27 de noviembre a las 5:00 p.m. (hora Colombia). Antes de esa hora este repositorio solo tiene la organización del equipo, sin código del producto.
+> Estado: en construcción durante el hackathon. Lo que corre hoy está en
+> [docs/ESTADO.md](docs/ESTADO.md).
+
+## Qué hace
+
+Laura es diseñadora freelance en Bogotá. Le pagan por belotag, vive en WhatsApp y deja plata quieta
+en su cuenta porque ahorrar le exige acordarse, decidir y abrir otra app.
+
+El agente hace esas tareas pequeñas por ella, desde el chat que ya usa:
+
+1. Laura fija sus reglas, por ejemplo: "si llevo 4 horas sin movimiento, aparta la mitad de lo que
+   pase de 300 mil".
+2. El agente vigila sus movimientos. Cuando una regla se cumple, le escribe una propuesta con el
+   monto, la regla que la activó, la cuenta que se hizo y cuánto le queda.
+3. Laura responde **1** para aceptar. La operación se aprueba en Belo con link y código, como
+   cualquier operación de Belo.
+4. Al terminar, recibe en una línea qué se hizo, por qué y con cuánta plata. Con **por qué** puede
+   pedir el detalle de cualquier propuesta.
+
+Hoy responde "saldo", "menú" y "ayuda"; "metas" y "¿me alcanza para X?" vienen en camino. Nada se
+mueve sin su aprobación y nada pasa de los topes diario y mensual que ella define.
+
+## Cómo cumple el reto
+
+| Requisito | Cómo lo cumplimos |
+|---|---|
+| Reglas claras | Cada propuesta sale de una regla de Laura (saldo ocioso, redondeo, quincena) con topes diario y mensual. Los montos los calcula un motor determinista con `decimal.js`, nunca la IA |
+| Control humano | Ninguna operación se ejecuta sin "1" y la aprobación con código. Las propuestas vencen a los 15 min y cada operación pasa por una máquina de estados con idempotencia |
+| Transparencia | Cada propuesta trae la regla, los datos usados, la cuenta (`1.200.000 - 300.000 = 900.000 × 50% = 450.000`) y el saldo final |
+
+## Cómo correrlo
+
+Necesitas Node.js 22.12 o superior.
+
+```bash
+npm ci
+cp .env.example .env.local   # sin llaves corre con Belo simulado y sin IA
+npm run dev
+```
+
+Abre http://localhost:3000.
+
+| Ruta | Qué es |
+|---|---|
+| `/` | Saldos de Laura (comprobación rápida de que la app lee el Belo simulado) |
+| `/chat` | Chat web, el respaldo de WhatsApp. Usa el mismo router de comandos |
+| `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj y reiniciar |
+| `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp), con la firma validada |
+| `/api/chat` | API del chat web |
+
+Comandos para revisar el código:
+
+```bash
+npm run check   # lint + tipos + pruebas (Vitest)
+npm run build
+```
+
+Una GitHub Action corre la compilación y las pruebas en cada push a `main`.
+
+### Variables de entorno
+
+Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr en local.
+
+| Variable | Para qué |
+|---|---|
+| `BELO_MODE` | `mock` (por defecto) o `mcp` |
+| `LLM_PROVIDER`, `GEMINI_API_KEY`, `GROQ_API_KEY` | IA para interpretar y redactar. `none` usa plantillas fijas |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor) |
+| `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp y el número vinculado de Laura |
+
+## Arquitectura
+
+Es una sola app Next.js 15 (App Router y TypeScript), desplegada en Vercel, con Postgres de Supabase.
+Cada servicio es una carpeta de `src/lib/` con un dueño. Los tipos compartidos viven en
+`src/contratos/` y mandan sobre todo lo demás.
+
+```mermaid
+flowchart LR
+  WA[WhatsApp - Twilio] --> Canales
+  Web[Chat web] --> Canales
+  Canales[channels] --> Agente[agent: router, intérprete, explicador]
+  Agente --> Motor[engine: reglas y montos]
+  Vigia[watcher: reloj simulado] --> Motor
+  Motor --> Orq[orchestrator: propuesta, aprobación, estados]
+  Orq --> Belo[BeloClient: mock o MCP]
+  Panel[panel de demo] --> Vigia
+  Panel --> Belo
+```
+
+| Carpeta | Responsabilidad |
+|---|---|
+| `src/contratos/` | Tipos compartidos: regla, propuesta, operación, explicación, mensaje |
+| `src/lib/belo/` | Interfaz `BeloClient` y `BeloMock`, con las formas de respuesta del MCP de Belo |
+| `src/lib/watcher/` | Vigía: detecta gasto, ingreso e inactividad con un reloj simulado |
+| `src/lib/engine/` | Reglas y cálculo de montos. Funciones puras con `decimal.js` |
+| `src/lib/orchestrator/` | Propuesta, preview, aprobación con código y estados. El único módulo que mueve plata |
+| `src/lib/channels/` | WhatsApp (Twilio) y chat web, con validación de firma |
+| `src/lib/agent/` | Router de comandos, intérprete con IA y redacción de respuestas |
+| `src/app/panel/` | Panel de demo |
+| `src/lib/invoices/` | Lectura de facturas y alertas (si da el tiempo) |
+
+Decisiones de diseño que importan:
+
+- **La IA nunca toca la plata.** Solo interpreta lo que escribe Laura y redacta las respuestas. Todo
+  lo que devuelve se valida con Zod y, si no cumple el esquema, se descarta.
+- **Belo está detrás de una sola interfaz.** La demo usa `BeloMock`. Pasar al MCP de Belo es cambiar
+  `BELO_MODE`. Lo que sabemos del MCP está en [docs/belo-mcp.md](docs/belo-mcp.md).
+- **Montos como texto decimal** (`"450000.00"`), nunca como número de punto flotante.
+
+El porqué de cada decisión está en [docs/DECISIONES.md](docs/DECISIONES.md).
 
 ## El reto
 
-Construir un agente de IA que paga, ahorra o invierte por la persona, con reglas claras, aprobación humana y una explicación simple de cada movimiento. Puede usar el MCP o la API de Belo, o datos simulados que imiten sus productos. No se permiten agentes sin límites ni aprobación, ni datos reales de usuarios.
-
-Todo proyecto tiene que cumplir tres cosas:
-
-- **Reglas claras:** la persona define qué puede hacer el agente, con qué límites y con qué presupuesto.
-- **Control humano:** las operaciones importantes las aprueba la persona antes de ejecutarse.
-- **Transparencia:** el agente explica en lenguaje simple qué hizo, por qué y con cuánta plata.
-
-## Cómo nos califican
+Construir un agente de IA que paga, ahorra o invierte por la persona, con reglas claras, aprobación
+humana y una explicación simple de cada movimiento. Puede usar el MCP o la API de Belo, o datos
+simulados que imiten sus productos. No se permiten agentes sin límites ni aprobación, ni datos
+reales de usuarios. Todos los datos de este repositorio son ficticios.
 
 | Criterio | Peso | Pregunta del jurado |
 |---|---|---|
@@ -24,22 +129,18 @@ Todo proyecto tiene que cumplir tres cosas:
 | Viabilidad de implementación | 20% | ¿Belo podría llevarlo a producto o probarlo pronto? |
 | Presentación | 10% | ¿Se entiende el problema, la solución y para quién es? |
 
-El top 10 del reto pasa a la final (Demo Day, 30 de noviembre y 1 de diciembre).
-
-## Entrega
-
-Se envía en HackRadar, en Mi proyecto, con tres enlaces obligatorios: este repositorio (público), el pitch y la demo. La demo tiene que mostrar al agente haciendo al menos una operación de punta a punta, con sus reglas, la aprobación y la explicación.
-
-**Cierre: domingo 29 de noviembre a las 12:00 p.m.** Se puede reenviar hasta esa hora y cada envío reemplaza al anterior.
+Entrega en HackRadar el domingo 29 de noviembre antes de las 12:00 p.m., con el repositorio, el
+pitch y la demo.
 
 ## Equipo
 
-| Persona | Rol | Modalidad |
-|---|---|---|
-| Daniel | por definir | Presencial |
-| Jose | por definir | Presencial |
-| Juan Felipe | por definir | Presencial |
-| Mateo | por definir | Presencial |
-| Wilson | por definir | Virtual |
+| Persona | Rol |
+|---|---|
+| Mateo | P1 Plataforma y Belo · Product Owner |
+| Wilson | P3 Conversación (WhatsApp, chat y agente) |
+| Juan Felipe | P4 Panel y pitch · Scrum Master |
+| Daniel | [por confirmar] |
+| Jose | [por confirmar] |
 
-La forma de trabajar está en [CONTRIBUTING.md](CONTRIBUTING.md) y lo que construimos, el alcance y el cronograma en [docs/DOCUMENTO-MAESTRO.md](docs/DOCUMENTO-MAESTRO.md).
+Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md). Alcance y cronograma:
+[docs/DOCUMENTO-MAESTRO.md](docs/DOCUMENTO-MAESTRO.md). Backlog: [docs/BACKLOG.md](docs/BACKLOG.md).

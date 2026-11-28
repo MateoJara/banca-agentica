@@ -23,7 +23,7 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | 13 | H-11 | Redondeo a sobre y propuesta en lote diario | 1 h | P2 | S2 | pendiente |
 | 14 | H-13 | Metas con sobres virtuales y comando "metas" | 1 h | P2 | S2 | pendiente |
 | 15 | H-33 | "¿me alcanza para X?" con colchón | 1 h | P3 | S2 | pendiente |
-| 16 | H-52 | README: qué hace, cómo correrlo, arquitectura | 0,5 h | P4 | S2 y S4 | pendiente |
+| 16 | H-52 | README: qué hace, cómo correrlo, arquitectura | 0,5 h | P4 | S2 y S4 | en curso |
 | 17 | H-53 | Video de 3 min o menos (ver `docs/GUION.md`) | 3 h | P4 + todos | S2 y S4 | pendiente |
 
 ## Should (en este orden; se cortan de abajo hacia arriba)
