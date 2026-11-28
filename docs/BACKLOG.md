@@ -11,18 +11,18 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | 1 | H-01 | Esqueleto Next.js desplegado en Vercel con Supabase y `.env.example` | 1 h | P1 | S0 | hecha |
 | 2 | H-51 | `npm run seed` con los datos de Laura (saldos, movimientos, contactos, metas) | 0,5 h | P1 | S0 | hecha |
 | 3 | H-02 | `BeloClient` + `BeloMock` con las formas de respuesta de `docs/belo-mcp.md` | 1,5 h | P1 | S0-S1 | hecha |
-| 4 | H-30 | Chat web con el mismo router que WhatsApp | 1,5 h | P3 | S0-S1 | pendiente |
-| 5 | H-32 | Comandos "saldo", "menú", "ayuda", "1/2/3" y mensaje no entendido | 1 h | P3 | S0-S2 | pendiente |
+| 4 | H-30 | Chat web con el mismo router que WhatsApp | 1,5 h | P3 | S0-S1 | en curso |
+| 5 | H-32 | Comandos "saldo", "menú", "ayuda", "1/2/3" y mensaje no entendido | 1 h | P3 | S0-S2 | en curso |
 | 6 | H-10 | Saldo ocioso sobre el colchón (50% del excedente tras 4 h) | 1,5 h | P2 | S0-S1 | pendiente |
 | 7 | H-23 | Topes diario y mensual validados en el orquestador | 0,5 h | P2 | S1 | pendiente |
 | 8 | H-20 | Propuesta → "1" → preview → aprobación tipo Belo → estados | 2 h | P2 | S1 | pendiente |
-| 9 | H-21 | Explicación (plantillas + IA opcional) y comando "por qué" | 1 h | P3 | S1 | pendiente |
+| 9 | H-21 | Explicación (plantillas + IA opcional) y comando "por qué" | 1 h | P3 | S1 | en curso |
 | 10 | H-03 | Vigía con reloj simulado (gasto, ingreso, inactividad) | 1 h | P1 | S1 | hecha |
 | 11 | H-50 | Panel de demo: simular gasto o ingreso, adelantar reloj, reiniciar | 1 h | P4 | S1 | en curso |
-| 12 | H-31 | WhatsApp por Twilio sandbox: webhook firmado, respuestas y aprobación | 2 h | P3 | S1-S2 | pendiente |
+| 12 | H-31 | WhatsApp por Twilio sandbox: webhook firmado, respuestas y aprobación | 2 h | P3 | S1-S2 | en curso |
 | 13 | H-11 | Redondeo a sobre y propuesta en lote diario | 1 h | P2 | S2 | pendiente |
 | 14 | H-13 | Metas con sobres virtuales y comando "metas" | 1 h | P2 | S2 | pendiente |
-| 15 | H-33 | "¿me alcanza para X?" con colchón | 1 h | P3 | S2 | pendiente |
+| 15 | H-33 | "¿me alcanza para X?" con colchón | 1 h | P3 | S2 | en curso |
 | 16 | H-52 | README: qué hace, cómo correrlo, arquitectura | 0,5 h | P4 | S2 y S4 | en curso |
 | 17 | H-53 | Video de 3 min o menos (ver `docs/GUION.md`) | 3 h | P4 + todos | S2 y S4 | pendiente |
 
@@ -34,7 +34,7 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | 19 | H-22 | Vencimiento de 15 min con aviso a los 10 | 0,5 h | P2 | S2 | pendiente |
 | 20 | H-24 | Bitácora de propuestas y operaciones en el panel | 1 h | P4 | S2 | pendiente |
 | 21 | H-12 | Regla de quincena: al llegar un ingreso, proponer apartar % | 1 h | P2 | S2 | pendiente |
-| 22 | H-34 | Intérprete IA: frases libres y reglas ("deja siempre 300 mil") | 1,5 h | P3 | S3 | pendiente |
+| 22 | H-34 | Intérprete IA: frases libres y reglas ("deja siempre 300 mil") | 1,5 h | P3 | S3 | en curso |
 | 23 | H-14 | Comparador COLt vs USDT en cada propuesta | 0,5 h | P2 | S3 | pendiente |
 | 24 | H-36 | "divide 180 mil entre 4, pagó @sofi" y "mándale 50 mil a mamá" | 1 h | P2 | S3 | pendiente |
 | 25 | H-40 | Facturas: extracción de campos con la IA (PDF, imagen o texto) | 2 h | P4 | S3 | pendiente |
