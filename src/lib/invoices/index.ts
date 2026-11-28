@@ -1,0 +1,49 @@
+// Punto de entrada de facturas (H-40, H-41). El chat (P3) y el panel llaman a analyzeInvoice: lee la
+// cuenta de cobro, la compara con el historial de Laura y devuelve los campos, las alertas y un texto
+// corto para Laura. No mueve plata: el pago, si Laura lo pide, va por el orquestador con su aprobación.
+import type { LlmClient } from '@/lib/agent/llm';
+import { LAURA_ID } from '@/lib/belo';
+import { describeAlert, isWarning, money } from './alerts';
+import { extractInvoice } from './extract';
+import { checkInvoice } from './guards';
+import { invoiceHistory } from './history';
+import type { InvoiceAlert, InvoiceFields } from './types';
+
+export type { InvoiceAlert, InvoiceFields, PastInvoice } from './types';
+export { SAMPLE_INVOICES } from './history';
+export { describeAlert, isWarning } from './alerts';
+
+export type InvoiceAnalysis =
+  | { ok: true; fields: InvoiceFields; alerts: InvoiceAlert[]; source: 'rules' | 'ai'; message: string }
+  | { ok: false; reason: string };
+
+function messageFor(f: InvoiceFields, alerts: InvoiceAlert[]): string {
+  const lines = [
+    `Leí la cuenta de cobro de ${f.issuer}: ${money(f.amount)}${f.belotag ? ` a ${f.belotag}` : ''}${f.dueDate ? `, vence ${f.dueDate}` : ''}.`,
+  ];
+  const warnings = alerts.filter(isWarning);
+  if (warnings.length > 0) {
+    lines.push(...warnings.map((a) => `⚠️ ${describeAlert(a)}`));
+    lines.push('No la pago sin que la revises.');
+  } else {
+    lines.push(...alerts.map(describeAlert));
+    lines.push('El monto y el belotag coinciden con lo que ya pagaste.');
+  }
+  return lines.join('\n');
+}
+
+export async function analyzeInvoice(
+  text: string,
+  opts: { userId?: string; llm?: LlmClient | null } = {},
+): Promise<InvoiceAnalysis> {
+  const extracted = await extractInvoice(text, opts.llm ?? null);
+  if (!extracted.ok) return extracted;
+  const alerts = checkInvoice(extracted.fields, invoiceHistory(opts.userId ?? LAURA_ID), extracted.belotagsFound);
+  return {
+    ok: true,
+    fields: extracted.fields,
+    alerts,
+    source: extracted.source,
+    message: messageFor(extracted.fields, alerts),
+  };
+}

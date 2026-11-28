@@ -7,7 +7,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { LAURA_ID } from '@/lib/belo';
+import { llmFromEnv } from '@/lib/agent/llm';
 import { withDemoState } from '@/lib/db/demo-state';
+import { analyzeInvoice, type InvoiceAnalysis } from '@/lib/invoices';
+import { MAX_INVOICE_CHARS } from '@/lib/invoices/extract';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
 import { advanceClock, MAX_ADVANCE_HOURS, resetDemo, simulateInputSchema, simulateTransaction } from './demo';
 
@@ -60,4 +63,13 @@ export async function advanceAction(formData: FormData): Promise<void> {
 
 export async function resetAction(): Promise<void> {
   back(await run(resetDemo, 'No se pudo reiniciar'));
+}
+
+// H-40 y H-41: lee una cuenta de cobro pegada y la compara con el historial de Laura. No guarda nada
+// ni mueve plata, así que no necesita withDemoState.
+export type InvoiceFormState = { text: string; result?: InvoiceAnalysis };
+
+export async function analyzeInvoiceAction(_prev: InvoiceFormState, formData: FormData): Promise<InvoiceFormState> {
+  const text = String(formData.get('invoice') ?? '').slice(0, MAX_INVOICE_CHARS);
+  return { text, result: await analyzeInvoice(text, { llm: llmFromEnv() }) };
 }

@@ -1,10 +1,13 @@
-// Panel de demo (H-50): simular gasto o ingreso, adelantar el reloj y reiniciar.
+// Panel de demo (H-50): simular gasto o ingreso, adelantar el reloj y reiniciar. Más abajo, la
+// bitácora (H-24) y la prueba de facturas (H-40, H-41).
 import type { WatchEvent } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';
 import { withDemoState } from '@/lib/db/demo-state';
 import { advanceAction, resetAction, simulateAction } from './actions';
 import { getBitacora, RULE_LABEL, STATUS_LABEL } from './bitacora';
 import { getDemoSnapshot } from './demo';
+import { InvoiceForm } from './InvoiceForm';
+import { SAMPLE_INVOICES } from '@/lib/invoices/history';
 
 // El estado cambia con cada botón
 export const dynamic = 'force-dynamic';
@@ -193,6 +196,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
           ))}
         </ul>
       </section>
+      <InvoiceForm samples={SAMPLE_INVOICES} />
     </main>
   );
 }

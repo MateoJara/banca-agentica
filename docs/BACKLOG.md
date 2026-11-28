@@ -37,8 +37,8 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | 22 | H-34 | Intérprete IA: frases libres y reglas ("deja siempre 300 mil") | 1,5 h | P3 | S3 | en curso |
 | 23 | H-14 | Comparador COLt vs USDT en cada propuesta | 0,5 h | P2 | S3 | hecha |
 | 24 | H-36 | "divide 180 mil entre 4, pagó @sofi" y "mándale 50 mil a mamá" | 1 h | P2 | S3 | hecha |
-| 25 | H-40 | Facturas: extracción de campos con la IA (PDF, imagen o texto) | 2 h | P4 | S3 | pendiente |
-| 26 | H-41 | Guardianes de factura: variación > 20% y belotag distinto | 1 h | P4 | S3 | pendiente |
+| 25 | H-40 | Facturas: extracción de campos con la IA (PDF, imagen o texto) | 2 h | P4 | S3 | en curso |
+| 26 | H-41 | Guardianes de factura: variación > 20% y belotag distinto | 1 h | P4 | S3 | en curso |
 
 ## Could
 

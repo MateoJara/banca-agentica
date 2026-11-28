@@ -66,6 +66,7 @@ Si alguien dice una cifra en voz, que sea una de esta tabla.
 - [ ] C5 Arquitectura (diagrama del README o del documento maestro) y URL https://banca-agentica-sandy.vercel.app.
 - [ ] Respaldo: los mismos clips C1 a C3 grabados en el chat web.
 - [ ] Extra si hubo tiempo: C6 "mándale 50 mil a mamá".
+- [ ] Extra si hubo tiempo: C7 factura con alerta. En `/panel` → "Probar una factura" → ejemplo "Sube 35%" → Leer factura: sale "Subió 35,03%: la vez pasada pagaste $89.900 y ahora piden $121.400". Puede reemplazar 1:35-1:55 si queda mejor.
 
 ## Ensayo
 Dos pasadas cronometradas antes de editar. Si el corte pasa de 3:00, se recorta primero 2:20-2:40 y

@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 4:20 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
+**Última actualización:** sáb 28 nov, 5:30 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
 
@@ -15,7 +15,7 @@ WhatsApp responde "saldo".
 **S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
 y `/panel` cargan (probado sáb 3:00 p.m.).
 
-## Qué funciona hoy (en `main`, 297 pruebas en verde)
+## Qué funciona hoy (en `main`, 338 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
   fija 1 USDT = 4.000 COLt, sin comisión (H-02, P1; issue #6 cerrado).
@@ -47,6 +47,10 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 - Panel con estado compartido en Supabase (`withDemoState`, D11, issue #12). En local sin llaves
   sigue en memoria. Probado en Vercel: la propuesta se mantiene en 8 recargas seguidas.
 - Dividir la cuenta y "mándale X a mamá" por belotag, en el motor y en el chat (H-36, P2 y P3).
+- Facturas (H-40 y H-41, P4): en `/panel` → "Probar una factura" se pega una cuenta de cobro y el
+  agente lee emisor, total, belotag y fecha (reglas fijas; IA validada si hace falta) y avisa si sube
+  más de 20% o pide otro belotag. Probado en local con los tres ejemplos y con una instrucción
+  escondida (no la obedece). Falta que el chat la reconozca (issue #20, P3).
 - README v1 con qué hace, cómo correrlo, la arquitectura y el link de la demo (H-52, P4).
 
 ## En curso
@@ -55,7 +59,7 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 | P1 Mateo | H-04 clip real en Belo |
 | P2 Motor | H-14 comparador COLt vs USDT |
 | P3 Conversación | Variables de Twilio y Gemini en Vercel, probar WhatsApp en el teléfono; H-34 intérprete IA; #5 |
-| P4 Panel y pitch | Guion final para las 9:00 p.m. y reparto de speeches; borrador en HackRadar; README |
+| P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
 ## Roto o bloqueado
 - **Regla para probar (Mateo): en producción solo maneja la demo quien va a grabar; el
@@ -65,7 +69,7 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 - **Twilio y Gemini no están en Vercel** (P3): faltan `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
   `TWILIO_WHATSAPP_FROM`, `LAURA_PHONE`, `LLM_PROVIDER` y `GEMINI_API_KEY`, y luego Redeploy. Hasta
   entonces WhatsApp y la IA no corren en producción; el chat web sí (con plantillas).
-- Issue abierto: #5 tipos desde `src/contratos` (P3).
+- Issues abiertos: #20 facturas en el chat (P3) y #5 tipos desde `src/contratos` (P3).
 
 ## Decidido
 - "Apartar" en saldo ocioso = convertir a USDT, presentado como **ahorro en dólares** (D12, Mateo).
