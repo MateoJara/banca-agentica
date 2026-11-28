@@ -21,6 +21,7 @@ export const RULE_NAMES: Record<RuleType, string> = {
   payday: 'quincena',
   daily_cap: 'tope diario',
   monthly_cap: 'tope mensual',
+  manual_transfer: 'pedido tuyo', // H-36, contrato #14 (P1)
 };
 
 /**
