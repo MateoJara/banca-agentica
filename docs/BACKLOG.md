@@ -8,8 +8,8 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 
 | Orden | ID | Historia | Est. | Dueño | Sprint | Estado |
 |---|---|---|---|---|---|---|
-| 1 | H-01 | Esqueleto Next.js desplegado en Vercel con Supabase y `.env.example` | 1 h | P1 | S0 | pendiente |
-| 2 | H-51 | `npm run seed` con los datos de Laura (saldos, movimientos, contactos, metas) | 0,5 h | P1 | S0 | pendiente |
+| 1 | H-01 | Esqueleto Next.js desplegado en Vercel con Supabase y `.env.example` | 1 h | P1 | S0 | hecha |
+| 2 | H-51 | `npm run seed` con los datos de Laura (saldos, movimientos, contactos, metas) | 0,5 h | P1 | S0 | hecha |
 | 3 | H-02 | `BeloClient` + `BeloMock` con las formas de respuesta de `docs/belo-mcp.md` | 1,5 h | P1 | S0-S1 | pendiente |
 | 4 | H-30 | Chat web con el mismo router que WhatsApp | 1,5 h | P3 | S0-S1 | pendiente |
 | 5 | H-32 | Comandos "saldo", "menú", "ayuda", "1/2/3" y mensaje no entendido | 1 h | P3 | S0-S2 | pendiente |
