@@ -1,6 +1,7 @@
 // Casos de H-23 (docs/DOCUMENTO-MAESTRO.md, sección 5) y bordes de los topes.
 import { describe, expect, it } from 'vitest';
 import type { Rule } from '@/contratos';
+import { lauraSeed } from '@/lib/db/seed-data';
 import { applyCaps, capLimitsFromRules, sumMoved } from './caps';
 import type { ProposalDraft } from './idle-balance';
 
@@ -77,12 +78,17 @@ describe('suma de lo movido en hora Bogotá', () => {
 });
 
 describe('topes desde las reglas', () => {
-  const cap = (type: Rule['type'], limit: string, active = true): Rule => ({
+  const cap = (type: Rule['type'], amount: string, active = true): Rule => ({
     id: type,
     userId: 'laura',
     type,
-    params: { limit },
+    params: { amount },
     active,
+  });
+
+  it('lee las reglas de tope del seed de Laura', () => {
+    const rules = lauraSeed().rules.map((r, i) => ({ ...r, id: `r${i}` }));
+    expect(capLimitsFromRules(rules)).toEqual({ daily: '1000000', monthly: '5000000' });
   });
 
   it('usa los valores por defecto sin reglas', () => {

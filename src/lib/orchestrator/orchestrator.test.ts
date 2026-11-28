@@ -220,7 +220,7 @@ describe('H-23 topes en el orquestador', () => {
       approver: belo,
       store,
       now: () => clock,
-      getCapRules: () => [{ id: 'c', userId: 'laura', type: 'daily_cap', params: { limit: '100000' }, active: true }],
+      getCapRules: () => [{ id: 'c', userId: 'laura', type: 'daily_cap', params: { amount: '100000' }, active: true }],
     });
     expect(orch.createProposal(draft)!.amount.amount).toBe('100000.00');
   });
