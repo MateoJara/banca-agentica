@@ -63,6 +63,24 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
     expect(propuestas()).toHaveLength(1);
   });
 
+  it('H-36: "mándale 50 mil a mamá" → propuesta → "1" → aprobación, sin aviso doble', async () => {
+    const r = await say('mándale 50 mil a mamá', 'whatsapp');
+    expect(r).toContain('enviar $50.000 a @mama-laura (regla: pedido tuyo)');
+    expect(r).toContain('*1* para aprobar');
+    // La propuesta va solo en la respuesta: una vez en la conversación, no dos
+    expect(propuestas()).toHaveLength(1);
+
+    const r1 = await say('1', 'whatsapp');
+    const ref = r1.match(/aprobar\/([^\s/?]+)/)?.[1];
+    expect(ref, `no encontré la referencia en: ${r1}`).toBeTruthy();
+    const approved = await getOrchestrator().approveOperation(ref!, getBeloMock().getApprovalCode(ref!)!);
+    expect(approved.ok).toBe(true);
+  });
+
+  it('H-36: dividir la cuenta con alguien que no está en los contactos lo dice', async () => {
+    expect(await say('divide 180 mil entre 4, pagó papá')).toContain('No encontré a «papá»');
+  });
+
   it('la conversación queda guardada en orden para el chat web (#16)', async () => {
     await say('saldo');
     await runPipeline(LAURA_ID, await advanceClock(4));

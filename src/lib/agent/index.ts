@@ -38,6 +38,11 @@ function realDeps(): RouterDeps {
     async getGoals(userId) {
       return getOrchestrator().getGoals(userId);
     },
+    // H-36 (#15): "mándale…" y "divide…". La propuesta va en la respuesta misma del chat, por eso no se
+    // llama a announceProposal: si no, Laura la recibiría dos veces por WhatsApp.
+    async proposeTransfer(userId, cmd) {
+      return getOrchestrator().proposeTransfer(userId, cmd);
+    },
     ...(llm ? { interpret: (text: string) => interpret(text, llm) } : {}),
   };
 }

@@ -96,6 +96,8 @@ describe('respuestas', () => {
       '¿A cuál? Sofi (@sofi) o Sofía (@sofia-r)',
     ],
     [{ kind: 'duplicate' } as const, 'Ya te propuse ese mismo envío'],
+    [{ kind: 'capped', room: '20000.00' } as const, 'pasaría tus topes. Hoy te quedan $20.000 disponibles. No moví nada.'],
+    [{ kind: 'invalid', reason: 'Se divide entre 2 y 20 personas' } as const, 'Se divide entre 2 y 20 personas. No moví nada.'],
   ])('%o tiene su texto', (result, text) => {
     expect(transferText(result as TransferResult)).toContain(text);
   });

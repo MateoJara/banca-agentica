@@ -1,23 +1,13 @@
 // H-36 (issue #15): "divide 180 mil entre 4, pagó @sofi" y "mándale 50 mil a mamá".
 // Aquí solo se entiende la frase y se redacta la respuesta. El contacto lo resuelve el motor de P2
 // y la plata se mueve solo con el flujo de siempre: propuesta → "1" → aprobación en Belo.
-import type { Command, Proposal } from '@/contratos';
-import type { Contact } from '@/lib/belo';
+// Tipos de P2 (orquestador): si cambian, el typecheck avisa aquí
+import type { TransferCommand, TransferResult } from '@/lib/orchestrator';
 import { parseAmountCop } from './amount';
 import { explainProposal } from './explainer';
 import { formatMoney } from './router';
 
-type SendCommand = Extract<Command, { type: 'send' }>;
-type SplitCommand = Extract<Command, { type: 'split' }>;
-export type TransferCommand = SendCommand | SplitCommand;
-
-/** Lo que devuelve getOrchestrator().proposeTransfer (P2, issue #15). */
-export type TransferResult =
-  | { kind: 'proposed'; proposal: Proposal }
-  | { kind: 'contact_none'; query: string }
-  | { kind: 'contact_ambiguous'; options: Pick<Contact, 'name' | 'belotag'>[] }
-  | { kind: 'insufficient' }
-  | { kind: 'duplicate' };
+export type { TransferCommand, TransferResult };
 
 // Verbos con o sin tilde: mándale, envíale, pásale, transfiérele (y sin "le")
 const SEND = /^\s*(?:m[aá]nd(?:a|ale)|env[ií](?:a|ale)|p[aá]s(?:a|ale)|transfi[eé]r(?:e|ele))\s+(.+?)\s+a\s+(.+?)\s*[.!]*\s*$/i;
@@ -69,5 +59,9 @@ export function transferText(r: TransferResult): string {
       return 'No te alcanza el saldo para ese envío, así que no moví nada.';
     case 'duplicate':
       return 'Ya te propuse ese mismo envío hace un momento. Responde *1* para aprobarlo.';
+    case 'capped': // un pedido directo no se recorta en silencio: se avisa
+      return `No lo puedo enviar porque pasaría tus topes. Hoy te quedan ${formatMoney({ amount: r.room, currency: 'COLt' })} disponibles. No moví nada.`;
+    case 'invalid': // el motivo viene en español desde el motor
+      return `${r.reason}. No moví nada.`.replace(/\.\. /, '. ');
   }
 }
