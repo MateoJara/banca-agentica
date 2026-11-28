@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getNotifier } from '@/lib/agent';
 import { LAURA_ID } from '@/lib/belo';
 import { getOrchestrator } from '@/lib/orchestrator';
 import {
@@ -71,5 +72,12 @@ describe('panel de demo (H-50) sobre el vigía real', () => {
     expect(despues).toEqual(inicial);
     expect(despues.events).toHaveLength(0);
     expect(getOrchestrator().latestProposal(LAURA_ID)).toBeUndefined();
+  });
+
+  it('Reiniciar borra los avisos que el agente le mandó a Laura', async () => {
+    await getNotifier().notify(LAURA_ID, 'Aviso de una demo anterior');
+    expect(getNotifier().list(LAURA_ID)).toHaveLength(1);
+    await resetDemo();
+    expect(getNotifier().list(LAURA_ID)).toHaveLength(0);
   });
 });
