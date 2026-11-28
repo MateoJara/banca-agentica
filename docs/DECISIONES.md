@@ -24,3 +24,4 @@ Formato: `| # | Fecha y hora | Quién | Contexto | Decisión | Alternativa desca
 
 | # | Fecha y hora | Quién | Contexto | Decisión | Alternativa descartada |
 |---|---|---|---|---|---|
+| D11 | 28 nov, 3:30 p.m. | Mateo (P1) | En Vercel cada ruta puede correr en una instancia distinta, así que el mock, el reloj, el vigía y las propuestas en memoria no se comparten (una cotización hecha por WhatsApp no aparece en `/aprobar`) | Estado de la demo en una fila de Supabase (`demo_state`). Cada ruta se envuelve en `withDemoState` (`@/lib/db/demo-state`), que carga, corre y guarda con control de versión. Sin llaves sigue en memoria | Reescribir los almacenes como asíncronos sobre tablas (no da el tiempo), o grabar solo en local con túnel (queda como plan B) |
