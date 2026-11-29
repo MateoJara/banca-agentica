@@ -45,8 +45,27 @@ export default function PrivacidadPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>No mueve plata real ni se conecta a cuentas bancarias de nadie.</li>
           <li>No pide contraseñas, códigos de aprobación ni datos bancarios.</li>
-          <li>No vende ni comparte datos con terceros, ni los usa para publicidad.</li>
+          <li>No vende datos ni los usa para publicidad.</li>
         </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Quién procesa los datos</h2>
+        <p>
+          Para funcionar, los mensajes pasan por proveedores que actúan como encargados: Meta (WhatsApp) para enviar y
+          recibir mensajes, Vercel para alojar la app, Supabase para guardar el estado de la demo y, cuando está activa,
+          Google (Gemini) para entender el texto. No se entregan datos a nadie más.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Responsable y tus derechos</h2>
+        <p>
+          Responsable del tratamiento: el equipo del proyecto &ldquo;Banca Agéntica&rdquo; del Hackathon 30X. Al escribirle
+          al número de prueba o al chat aceptas que tus mensajes se usen solo para lo descrito aquí. Como titular de los
+          datos (Ley 1581 de 2012, Colombia) puedes conocer, actualizar, rectificar o pedir que se borren tus datos, y
+          revocar tu autorización en cualquier momento, por el canal de contacto de abajo.
+        </p>
       </section>
 
       <section className="space-y-2">
