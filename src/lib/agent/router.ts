@@ -12,7 +12,7 @@ import { parseTool } from './tool-parse';
 import type { ToolCommand } from './tools';
 import type { Interpreted } from './interpreter';
 import { invoiceReply, invoiceTextFrom, type InvoiceDeps } from './invoice-chat';
-import { parseSaveContact, type ContactOffer, type SaveContactRequest } from './contacts';
+import { parseSaveContact, QUE_BELOTAG, type ContactOffer, type SaveContactRequest } from './contacts';
 import { parseDelete, type DeleteRequest } from './delete-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
@@ -406,6 +406,15 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
       const [balances, cushion] = await Promise.all([deps.getBalances(msg.from), deps.getCushion(msg.from)]);
       const setAside = (await deps.getSetAside?.(msg.from)) ?? [];
       return canAffordText(balances, cmd.amount, cushion, setAside);
+    }
+    case 'save_contact': {
+      // La IA no decide a quién guardar: su belotag solo vale si está escrito en el mensaje o es el de la
+      // factura pendiente. Si no, se usa la oferta de la factura (y sin oferta, saveContact pide el belotag).
+      const offer = deps.contactOffer?.(msg.from);
+      const tag = cmd.belotag?.toLowerCase();
+      const trusted = tag && ((msg.text ?? '').toLowerCase().includes(tag) || offer?.belotag.toLowerCase() === tag);
+      const req: SaveContactRequest = trusted ? { belotag: tag, ...(cmd.name ? { name: cmd.name } : {}) } : {};
+      return deps.saveContact ? deps.saveContact(msg.from, req) : QUE_BELOTAG;
     }
     case 'send':
     case 'split':

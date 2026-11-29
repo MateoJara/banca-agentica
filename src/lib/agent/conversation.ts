@@ -37,6 +37,11 @@ const Action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('send'), amount: MoneyText, contact: Contact }),
   z.object({ type: z.literal('split'), total: MoneyText, people: z.number().int().min(2).max(20), payer: Contact }),
   z.object({ type: z.literal('set_cushion'), amount: MoneyText }),
+  z.object({
+    type: z.literal('save_contact'),
+    belotag: z.string().trim().regex(/^@[a-z0-9][a-z0-9._-]{1,30}$/i).optional(),
+    name: z.string().trim().min(1).max(40).optional(),
+  }),
   // Cerebro v2 (lib/agent/tools.ts)
   z.object({ type: z.literal('fx') }),
   z.object({ type: z.literal('save_more') }),
@@ -79,6 +84,7 @@ Lo que SÍ puedes hacer (nunca digas que no puedes enviar plata, transferir ni p
 - Enviar pesos a un contacto o pagarle a alguien por su belotag (acción send). Tú armas la propuesta y Francisco la aprueba en Belo.
 - Dividir una cuenta que pagó otra persona (split) y proponer el pago de su parte.
 - Recordar pagos fijos (add_reminder): un día antes propones pagarlos.
+- Guardar un belotag en sus contactos de Belo (save_contact), por ejemplo el de una factura que quiere pagar.
 - Cambiar dólares a pesos y al revés (convert), metas, saldo, gastos, reglas y si le alcanza para algo.
 Si pregunta qué puedes hacer o quién eres, usa la acción help.
 
@@ -92,6 +98,9 @@ Respondes SOLO un objeto JSON: {"reply": "texto corto para Francisco", "action":
 {"type":"send","amount":"50000","contact":"mamá"} enviarle plata a un contacto por belotag
 {"type":"split","total":"180000","people":4,"payer":"@sofi"} dividir una cuenta que pagó otra persona
 {"type":"set_cushion","amount":"300000"} dejar siempre un mínimo en la cuenta
+{"type":"save_contact","belotag":"@sofi","name":"Sofi"} guardar un contacto. belotag y name son opcionales: pon el belotag
+  solo si está escrito en el mensaje; si habla de la factura que acaba de mandar ("guárdala", "métela en mi agenda"),
+  manda {"type":"save_contact"} sin campos y el sistema usa el belotag de esa factura.
 {"type":"add_reminder","name":"Netflix","dueDay":4,"amount":"15.49","currency":"USDT"} recordarle un pago cada mes.
   dueDay es el día del mes (usa la fecha de hoy del contexto para entender "el viernes" o "mañana").
   amount y currency son opcionales: solo si los dice (USDT si dice dólares, COLt si dice pesos o mil).
@@ -135,7 +144,7 @@ const HECHO =
   /\b(ya )?(te |lo |le |se |los |las )*(hice|cambi[eé]|envi[eé]|mand[eé]|pagu[eé]|apart[eé]|transfer[ií]|aprob[eé]|mov[ií]|abon[eé]|anot[eé]|guard[eé]|agend[eé]|program[eé])(?![a-záéíóúñ])|\b(ya )?(qued[oó]|est[aá]) (hecho|cambiado|enviado|pagado|aprobado|apartado|transferido)(?![a-záéíóúñ])/i;
 
 // Acciones que el sistema hace de una vez (guardar algo de Francisco). Las demás solo proponen o consultan.
-const INMEDIATAS: ReadonlySet<string> = new Set(['edit_rule', 'create_goal', 'add_reminder', 'set_cushion']);
+const INMEDIATAS: ReadonlySet<string> = new Set(['edit_rule', 'create_goal', 'add_reminder', 'set_cushion', 'save_contact']);
 
 // Lo que Francisco tiene que decir para que una acción que guarda algo se haga. Sin esto la IA podía guardar un
 // recordatorio por su cuenta al ver una cuenta de cobro pegada ("¿Quieres un recordatorio?… Listo, guardé…").
@@ -145,6 +154,8 @@ const INTENCION: Readonly<Record<string, RegExp>> = {
   edit_rule:
     /\b(s[uú]be(le|me)?|subir|baj(a|ale|ar)|b[aá]jale|c[aá]mbia(le|me)?|cambiar|pon(le|me|er)?|ajusta(le)?|aumenta(le)?|reduce|d[eé]ja(le|me)?|dejar|quiero (que|el|la|apartar|ahorrar el))\b/i,
   set_cushion: /colch[oó]n|m[ií]nimo|d[eé]ja(me)? siempre|nunca (baje|bajar|me deje)/i,
+  save_contact:
+    /contactos?|agenda|guard[aá]|agreg[aá]|añad|registr|ap[uú]nt|an[oó]t|m[eé]te(la|lo)|gu[aá]rda(la|lo|me)|pr[oó]xima( vez)?|tenla|tenlo/i,
 };
 // Un "sí" a secas cuenta como intención solo si el agente acababa de preguntar
 const AFIRMACION = /^(s[ií]|sip|dale|de una|ok|okay|claro|h[aá]gale|hazlo|por favor|bueno|va|perfecto|eso)(?![a-záéíóúñ])/i;
@@ -213,6 +224,8 @@ function toCommand(a: z.infer<typeof Action>): Interpreted | null {
       };
     case 'rules':
       return { type: 'rules' };
+    case 'save_contact':
+      return { type: 'save_contact', ...(a.belotag ? { belotag: a.belotag.toLowerCase() } : {}), ...(a.name ? { name: a.name } : {}) };
     default:
       return a;
   }

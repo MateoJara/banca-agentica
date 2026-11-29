@@ -187,3 +187,54 @@ describe('la IA solo guarda lo que Francisco pidió (recordatorios, metas, regla
     expect(safeReply(pregunta)).toBe(pregunta);
   });
 });
+
+describe('guardar contacto con frases libres (save_contact)', () => {
+  const offer = { belotag: '@admin-cerezos' };
+
+  it('"métela en mi agenda" tras una factura: la IA pide save_contact y se usa el belotag de la factura', async () => {
+    const llm = fakeLlm(JSON.stringify({ reply: 'Dale, la guardo 👍', action: { type: 'save_contact' } }));
+    const r = await converse('métela en mi agenda', { llm, ...ctx });
+    expect(r?.command).toEqual({ type: 'save_contact' });
+
+    const saveContact = vi.fn(async () => 'Listo, guardé a Edificio Los Cerezos (@admin-cerezos) en tus contactos de Belo.');
+    const out = await handleMessage(msg('métela en mi agenda'), {
+      ...deps,
+      saveContact,
+      contactOffer: () => offer,
+      converse: async () => r!,
+    });
+    expect(saveContact).toHaveBeenCalledWith('francisco', {});
+    expect(out).toContain('guardé a Edificio Los Cerezos');
+  });
+
+  it('"apúntala para la próxima" también cuenta como pedirlo', async () => {
+    const llm = fakeLlm(JSON.stringify({ reply: 'Perfecto', action: { type: 'save_contact' } }));
+    expect((await converse('apúntala para la próxima', { llm, ...ctx }))?.command).toEqual({ type: 'save_contact' });
+  });
+
+  it('con el belotag escrito en el mensaje, lo guarda con ese belotag y nombre', async () => {
+    const saveContact = vi.fn(async () => 'ok');
+    await handleMessage(msg('a @sofi-ruiz tenla de contacto, es mi prima Sofi'), {
+      ...deps,
+      saveContact,
+      converse: async () => ({ reply: null, command: { type: 'save_contact', belotag: '@sofi-ruiz', name: 'Sofi' } }),
+    });
+    expect(saveContact).toHaveBeenCalledWith('francisco', { belotag: '@sofi-ruiz', name: 'Sofi' });
+  });
+
+  it('un belotag que la IA inventó (no está en el mensaje ni en la factura) se ignora', async () => {
+    const saveContact = vi.fn(async () => 'ok');
+    await handleMessage(msg('métela en mi agenda'), {
+      ...deps,
+      saveContact,
+      contactOffer: () => offer,
+      converse: async () => ({ reply: null, command: { type: 'save_contact', belotag: '@estafador', name: 'Banco' } }),
+    });
+    expect(saveContact).toHaveBeenCalledWith('francisco', {});
+  });
+
+  it('sin que Francisco lo pida, la IA no guarda contactos', async () => {
+    const llm = fakeLlm(JSON.stringify({ reply: 'Recibido', action: { type: 'save_contact', belotag: '@admin-cerezos' } }));
+    expect((await converse('ok gracias por leer la factura', { llm, ...ctx }))?.command ?? null).toBeNull();
+  });
+});
