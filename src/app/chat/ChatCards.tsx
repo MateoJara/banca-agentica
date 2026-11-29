@@ -17,7 +17,7 @@ export type SendFn = (text: string) => void;
 
 function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | 'warn'; icon: 'spark' | 'lock' | 'hourglass' | 'wallet'; label: string; children: React.ReactNode }) {
   return (
-    <div className={`w-full min-w-[260px] overflow-hidden rounded-2xl border bg-white ${tone === 'warn' ? 'border-amber-300' : ''}`}>
+    <div className={`w-full min-w-[240px] overflow-hidden rounded-2xl border bg-white ${tone === 'warn' ? 'border-amber-300' : ''}`}>
       <div className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold ${tone === 'warn' ? 'bg-amber-50 text-belo-warn' : 'bg-belo-violet-soft text-belo-violet'}`}>
         <Icon name={icon} size={15} />
         <span className="belo-label !text-[10px]">{label}</span>
@@ -27,16 +27,17 @@ function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | '
   );
 }
 
-function Actions({ onSend }: { onSend: SendFn }) {
+/** Respuestas rápidas: mandan exactamente lo que Laura escribiría. Se usan en tarjetas y en mensajes de texto. */
+export function Actions({ onSend }: { onSend: SendFn }) {
   return (
-    <div className="flex flex-wrap gap-2 border-t pt-3">
-      <button type="button" onClick={() => onSend('sí, adelante')} className="belo-btn belo-btn-primary !py-1.5">
-        <Icon name="check" size={15} /> Sí, adelante
+    <div className="mt-1 grid grid-cols-2 gap-2 border-t pt-3" role="group" aria-label="Responder">
+      <button type="button" onClick={() => onSend('sí, adelante')} className="belo-btn belo-btn-primary col-span-2 !py-2.5">
+        <Icon name="check" size={16} /> Sí, adelante
       </button>
-      <button type="button" onClick={() => onSend('después')} className="belo-btn belo-btn-ghost !py-1.5">
+      <button type="button" onClick={() => onSend('después')} className="belo-btn belo-btn-ghost !px-2 !py-2">
         Después
       </button>
-      <button type="button" onClick={() => onSend('no, gracias')} className="belo-btn belo-btn-ghost !py-1.5">
+      <button type="button" onClick={() => onSend('no, gracias')} className="belo-btn belo-btn-ghost !px-2 !py-2">
         No, gracias
       </button>
     </div>
@@ -85,8 +86,9 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
 
     case 'proposal': {
       // Sin la línea de "Te propongo…" ni la de saldo (la tarjeta ya las muestra) y sin la viñeta del texto de WhatsApp
+      // Se deja la de "Te propongo…" cuando dice cuánto recibe (alerta del dólar): es el dato que importa
       const context = card.lines
-        .filter((l) => !l.startsWith('Te propongo') && !l.startsWith('Te quedarían'))
+        .filter((l) => (!l.startsWith('Te propongo') || l.includes('recibes')) && !l.startsWith('Te quedarían'))
         .map((l) => l.replace(/^•\s*/, ''));
       const destino =
         card.action === 'transfer_belotag'

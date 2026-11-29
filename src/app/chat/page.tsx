@@ -16,10 +16,10 @@ const NOTAS: { icon: IconName; title: string; text: string }[] = [
 export default function ChatPage() {
   return (
     <div className="belo-sky min-h-dvh font-sans">
-      <div className="px-5 pt-4">
+      <div className="px-3 pt-3 sm:px-5 sm:pt-4">
         <SiteNav active="chat" />
       </div>
-      <main className="mx-auto max-w-3xl space-y-5 px-5 py-8">
+      <main className="mx-auto max-w-3xl space-y-5 px-3 py-3 sm:px-5 sm:py-6">
         <ChatClient />
         <div className="grid gap-3 sm:grid-cols-3">
           {NOTAS.map((n) => (
