@@ -46,6 +46,11 @@ describe('H-71 cambios válidos', () => {
     expect(param('income_split', 'taxPercent')).toBe('15');
   });
 
+  it('el formulario completo con un solo cambio cuenta solo ese cambio', () => {
+    const form = { cushion: '300.000', taxPercent: '15', savePercent: '25', dailyCap: '8.000.000', monthlyCap: '15.000.000' };
+    expect(updateRules(LAURA_ID, form)).toEqual({ ok: true, changed: ['savePercent'] });
+  });
+
   it('los campos vacíos no cambian nada', () => {
     expect(updateRules(LAURA_ID, { cushion: '', taxPercent: '  ' })).toEqual({ ok: true, changed: [] });
     expect(param('idle_balance', 'cushion')).toBe('300000');
@@ -105,5 +110,13 @@ describe('H-71 estado de la demo', () => {
     expect(getRules(LAURA_ID).find((r) => r.type === 'idle_balance')!.active).toBe(false);
     expect(param('idle_balance', 'cushion')).toBe('1');
     expect(getRules(LAURA_ID).some((r) => (r.type as string) === 'nueva')).toBe(false);
+  });
+
+  it('un valor guardado mal formado se descarta y queda el del seed', async () => {
+    const storage = memoryStorage();
+    storage.rows.set(LAURA_ID, { data: { rules: { daily_cap: { amount: '8.000.000' }, fx_alert: { convertPercent: 'abc' } } }, version: 1 });
+    await withDemoState(async () => undefined, storage);
+    expect(param('daily_cap', 'amount')).toBe('8000000');
+    expect(param('fx_alert', 'convertPercent')).toBe('50');
   });
 });

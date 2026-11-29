@@ -48,8 +48,14 @@ export function updateRules(userId: string, input: Record<string, string | undef
   const parsed = RulesEditSchema.safeParse(filled);
   if (!parsed.success) return { ok: false, errors: parsed.error.issues.map((i) => `${labelOf(i.path[0])}: ${i.message}`) };
 
-  const changes = parsed.data as Partial<Record<EditableField, string>>;
-  const merged = { ...currentValues(userId), ...changes };
+  const current = currentValues(userId);
+  // El formulario manda todos los campos llenos: solo cuenta lo que de verdad cambió
+  const changes = Object.fromEntries(
+    Object.entries(parsed.data as Partial<Record<EditableField, string>>).filter(
+      ([f, v]) => v !== undefined && current[f as EditableField] !== v,
+    ),
+  ) as Partial<Record<EditableField, string>>;
+  const merged = { ...current, ...changes };
   const errors = crossCheck(merged);
   if (errors.length > 0) return { ok: false, errors };
 
@@ -78,14 +84,17 @@ function labelOf(key: PropertyKey | undefined): string {
 function sanitize(data: unknown): Overrides {
   const out: Overrides = {};
   if (!data || typeof data !== 'object') return out;
-  const allowed = new Map(EDITABLE_FIELDS.map((f) => [`${EDITABLE[f].rule}.${EDITABLE[f].param}`, EDITABLE[f]]));
+  const fieldOf = new Map(EDITABLE_FIELDS.map((f) => [`${EDITABLE[f].rule}.${EDITABLE[f].param}`, f]));
   for (const [rule, params] of Object.entries(data as Record<string, unknown>)) {
     if (!params || typeof params !== 'object') continue;
     for (const [param, value] of Object.entries(params as Record<string, unknown>)) {
-      if (typeof value === 'string' && allowed.has(`${rule}.${param}`)) {
-        const r = rule as RuleType;
-        out[r] = { ...out[r], [param]: value };
-      }
+      const field = fieldOf.get(`${rule}.${param}`);
+      if (!field || typeof value !== 'string') continue;
+      // Mismo formato que al guardar: un valor mal formado se descarta y queda el del seed
+      const parsed = RulesEditSchema.shape[field].safeParse(value);
+      if (!parsed.success || parsed.data !== value) continue;
+      const r = rule as RuleType;
+      out[r] = { ...out[r], [param]: value };
     }
   }
   return out;
