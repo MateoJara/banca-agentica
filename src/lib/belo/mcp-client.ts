@@ -27,7 +27,11 @@ export class BeloMcpClient implements BeloClient {
   }
 
   private async call<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
-    this.ready ??= this.connect();
+    // Si la conexión falla, se olvida para reintentar en la próxima llamada
+    this.ready ??= this.connect().catch((e) => {
+      this.ready = undefined;
+      throw e;
+    });
     const client = await this.ready;
     const res = (await client.callTool({ name, arguments: args })) as ToolContent;
     const text = res.content?.find((c) => c.type === 'text')?.text ?? '';

@@ -3,6 +3,7 @@
 // pasar a Belo real es cambiar la dirección del MCP y el token. Los datos son los de Laura (ficticios).
 // Como el MCP de Belo, actúa sobre una sola cuenta y no mueve plata sin aprobación: confirmar deja la
 // operación en awaiting_approval hasta que Laura apruebe en la pantalla tipo Belo (/aprobar).
+import { randomUUID } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { LAURA_ID } from './laura';
@@ -100,7 +101,8 @@ export function createBeloMcpServer(mock: () => BeloMock, userId: string = LAURA
           kind: 'transfer_belotag',
           amount: { amount, currency },
           to: { belotag },
-          idemKey: reference ?? `${userId}:${belotag}:${currency}:${amount}`,
+          // Sin reference, cada cotización es nueva (como en Belo, que no recibe llave del cliente)
+          idemKey: reference ?? `${userId}:mcp:${randomUUID()}`,
         }),
       })),
   );
@@ -123,7 +125,7 @@ export function createBeloMcpServer(mock: () => BeloMock, userId: string = LAURA
           kind: 'convert',
           amount: { amount, currency: from },
           to: { currency: to },
-          idemKey: reference ?? `${userId}:swap:${from}:${to}:${amount}`,
+          idemKey: reference ?? `${userId}:mcp:${randomUUID()}`,
         }),
       })),
   );
