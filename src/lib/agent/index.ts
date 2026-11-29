@@ -1,5 +1,6 @@
 // Punto de entrada del agente para los canales (web y WhatsApp).
 // Conecta el router con los módulos reales; el router en sí no conoce a Belo.
+import Decimal from 'decimal.js';
 import type { InboundMessage, Proposal } from '@/contratos';
 import { explainProposal, type YieldRates } from './explainer';
 import { getNotifier, type NotifyResult } from './notifier';
@@ -8,6 +9,7 @@ import { buildSummary } from '@/lib/engine/summary';
 import { nowIso } from '@/lib/watcher/clock';
 import { lauraSeed } from '@/lib/db/seed-data';
 import { getOrchestrator } from '@/lib/orchestrator';
+import { getRules, updateRules } from '@/lib/rules/store';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { converse } from './conversation';
 import { interpret } from './interpreter';
@@ -25,11 +27,27 @@ function realDeps(): RouterDeps {
       const balances = await getBelo().getBalances(userId);
       return balances.map((b) => ({ amount: b.available, currency: b.currency }));
     },
-    // Colchón de Laura (seed, P1). Vive en la regla de saldo ocioso aunque esté apagada (D15): es el
-    // mínimo que no quiere tocar, y "¿me alcanza?" lo respeta. Sin regla, 0.
+    // Colchón de Laura: vive en la regla de saldo ocioso aunque esté apagada (D15) y es el mínimo que no
+    // quiere tocar; "¿me alcanza?" lo respeta. Sale de las reglas editables (H-71, P2): si Laura lo cambió
+    // en /reglas o con "deja siempre…", vale el nuevo. Sin regla, 0.
     async getCushion(userId) {
-      const rule = lauraSeed().rules.find((r) => r.userId === userId && r.type === 'idle_balance');
+      const rule = getRules(userId).find((r) => r.type === 'idle_balance');
       return rule?.params.cushion ?? '0';
+    },
+    // "Deja siempre 300 mil" (H-71): lo guarda con la misma validación que /reglas
+    async setCushion(userId, amount) {
+      // Solo pesos enteros y solo dígitos: updateRules trata los puntos como separador de miles, así que
+      // "300000.50" sin convertir se leería como 30.000.050
+      if (!/^\d{1,12}(\.\d{1,2})?$/.test(amount.amount)) return 'No entendí el monto del colchón. Escríbelo así: deja siempre 300 mil.';
+      const pesos = new Decimal(amount.amount);
+      if (!pesos.isInteger()) return 'El colchón va en pesos enteros, sin centavos. Escríbelo así: deja siempre 300 mil.';
+      const r = updateRules(userId, { cushion: pesos.toFixed(0) });
+      if (!r.ok) return `No pude cambiar tu colchón: ${r.errors.join(' ')}`;
+      if (r.changed.length === 0) return `Tu colchón ya es ${formatMoney(amount)}. No cambié nada.`;
+      return (
+        `Listo: tu colchón ahora es ${formatMoney(amount)}. No te propongo tocar esa plata y "¿me alcanza?" la respeta. ` +
+        'Puedes verlo o cambiarlo en Tus reglas.'
+      );
     },
     // Orquestador compartido (issue #7, P2)
     async answerProposal(userId, option) {

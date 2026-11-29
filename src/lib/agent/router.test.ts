@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { InboundMessage, Money } from '@/contratos';
 import {
   ALCANZA_SIN_MONTO,
@@ -166,6 +166,17 @@ describe('handleMessage', () => {
 
   it('"metas" sin metas lo dice', async () => {
     expect(await handleMessage(msg('metas'), deps)).toBe('Todavía no tienes metas. Puedes crearlas desde el panel.');
+  });
+
+  it('"deja siempre…" guarda el colchón cuando hay setCushion (H-71)', async () => {
+    const setCushion = vi.fn(async () => 'Listo: tu colchón ahora es $500.000.');
+    const r = await handleMessage(msg('deja siempre 500 mil'), {
+      ...deps,
+      setCushion,
+      interpret: async () => ({ type: 'set_cushion', amount: { amount: '500000', currency: 'COLt' } }),
+    });
+    expect(setCushion).toHaveBeenCalledWith('laura', { amount: '500000', currency: 'COLt' });
+    expect(r).toBe('Listo: tu colchón ahora es $500.000.');
   });
 
   it('"por qué" sin propuestas lo dice claro', async () => {

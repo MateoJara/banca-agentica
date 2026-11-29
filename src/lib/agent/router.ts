@@ -26,6 +26,8 @@ export type RouterDeps = {
   explainLatest?(userId: string): Promise<string | undefined>;
   /** Colchón de la persona en pesos, string decimal ("300000"), para "¿me alcanza?" (H-33). */
   getCushion(userId: string): Promise<string>;
+  /** "Deja siempre 300 mil": guarda el colchón en las reglas editables (H-71, P2) y devuelve la confirmación. */
+  setCushion?(userId: string, amount: Money): Promise<string>;
   /** Intérprete IA (H-34) para frases que las regex no entienden. null = no entendió o falló. */
   interpret?(text: string): Promise<Interpreted | null>;
   /** Metas con su avance (H-13, orquestador de P2). */
@@ -211,9 +213,10 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
 async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Promise<string> {
   switch (cmd.type) {
     case 'set_cushion':
+      if (deps.setCushion) return deps.setCushion(msg.from, cmd.amount);
       return (
         `Entendí que quieres dejar siempre ${formatMoney(cmd.amount)} en tu cuenta. ` +
-        'Por ahora ese colchón se cambia desde el panel; desde aquí todavía no lo puedo cambiar.'
+        'Por ahora ese colchón se cambia en Tus reglas; desde aquí todavía no lo puedo cambiar.'
       );
     case 'balance':
       return balanceText(await deps.getBalances(msg.from));

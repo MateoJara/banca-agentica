@@ -73,8 +73,11 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 - Reglas editables en `/reglas` (H-71, P2): colchón, reparto, alerta del dólar y topes, validados y
   guardados por sesión (D16). El orquestador ya los usa (`lauraRules` → `src/lib/rules/store.ts`) y
   Reiniciar los vuelve al seed. Probado en local: un tope diario mayor que el mensual se rechaza; ahorro
-  25% y tope de $2.000.000 se guardan y se ven arriba; Reiniciar vuelve a 20% y $8.000.000. Falta P3: el
-  colchón de "¿me alcanza?" y "deja siempre 300 mil" todavía leen el seed (issue para P3).
+  25% y tope de $2.000.000 se guardan y se ven arriba; Reiniciar vuelve a 20% y $8.000.000. En el chat
+  (P2 tocó `src/lib/agent/index.ts` y `router.ts` de P3, con su aviso): "¿me alcanza?" usa el colchón
+  editado (probado en local: con $500.000 responde "te quedan $670.000 por encima de tu colchón de
+  $500.000") y "deja siempre 300 mil" lo guarda cuando la IA está activa (sin IA esa frase no la
+  reconocen las regex; el colchón se cambia en `/reglas`). `/reglas` también lista los recordatorios creados desde el chat.
 
 ## En curso
 | Quién | Qué |
@@ -109,9 +112,8 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   teléfono. `?modo=propia` lo devuelve a una Laura propia.
 - **Lo que el guion prometía de más (revisión de Mateo, 5:40 p.m.), al día a las 7:50 p.m.:**
   `BeloMcp` ya existe (D14). El guion ya no dice que la IA redacta: dice que solo entiende y que las
-  respuestas salen de plantillas, y el bloque de Mateo habla de MCP. Sigue abierto: "deja siempre 300
-  mil" responde que se cambia desde el panel, pero el panel no tiene cómo cambiar el colchón (P3 o P4,
-  por decidir). Groq no está hecho (no se menciona en el guion).
+  respuestas salen de plantillas, y el bloque de Mateo habla de MCP. "Deja siempre 300 mil" ya
+  cambia el colchón (H-71, P2). Groq no está hecho (no se menciona en el guion).
 - **`/api/belo-mcp` está abierta en Vercel** (probado 7:37 p.m.: responde sin token). Cualquiera puede
   crear y confirmar cotizaciones sobre la Laura compartida, y `/aprobar` muestra el código simulado.
   Antes de grabar, poner `BELO_MCP_TOKEN` en Vercel (P1).
