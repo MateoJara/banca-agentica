@@ -7,6 +7,7 @@ import { RULE_LABEL } from '@/app/panel/bitacora';
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
 import { formatMoney } from '@/lib/agent';
+import { approvalMailConfig, approvalMailStatus, maskEmail } from '@/lib/agent/approval-mail';
 import { getBelo, getBeloMock } from '@/lib/belo';
 import { compareYields } from '@/lib/engine/yield';
 import { withApprovalState } from './state';
@@ -64,6 +65,8 @@ export default async function AprobarPage({
       ...found,
       yields: found.proposal.to?.currency === 'USDT' ? compareYields(found.proposal.amount, rates) : null,
       code: found.operation.status === 'awaiting_approval' ? getBeloMock().getApprovalCode(ref) : undefined,
+      // Francisco de WhatsApp: si el código salió por correo, aquí no se muestra (si falló, sí)
+      mailedTo: approvalMailStatus(ref) === 'sent' ? approvalMailConfig()?.to : undefined,
       secondsLeft: secondsUntil(found.proposal.expiresAt, nowIso()),
       // Sobre o meta al que va lo apartado (D12), si la propuesta lo tiene
       envelope: !showsEnvelope(found.proposal)
@@ -94,7 +97,7 @@ export default async function AprobarPage({
     );
   }
 
-  const { operation, proposal, code, secondsLeft, yields, envelope } = view;
+  const { operation, proposal, code, mailedTo, secondsLeft, yields, envelope } = view;
   const pct = (rate: string) => `${new Decimal(rate).times(100).toFixed().replace('.', ',')}%`;
   const waiting = operation.status === 'awaiting_approval' && secondsLeft > 0;
   const destino = destinationText(proposal);
@@ -247,7 +250,24 @@ export default async function AprobarPage({
         {waiting && (
           <div className="mt-6 space-y-4">
             {/* El correo simulado va antes del código: es lo primero que se busca al aprobar en la demo */}
-            {code && (
+            {mailedTo && (
+              <aside
+                className="flex items-center gap-3 rounded-2xl border border-dashed border-belo-violet/40 bg-belo-canvas p-3 text-sm"
+                aria-label="Código enviado por correo"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-belo-violet-soft text-belo-violet">
+                  <Icon name="lock" size={16} />
+                </span>
+                <span className="min-w-0">
+                  <span className="belo-label block text-belo-muted">Correo de Belo</span>
+                  <span className="block">
+                    Te enviamos el código de aprobación a <span className="font-semibold">{maskEmail(mailedTo)}</span>.
+                    Revisa tu correo.
+                  </span>
+                </span>
+              </aside>
+            )}
+            {code && !mailedTo && (
               <aside
                 className="flex items-center gap-3 rounded-2xl border border-dashed border-belo-violet/40 bg-belo-canvas p-3 text-sm"
                 aria-label="Correo simulado"
