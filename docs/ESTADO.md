@@ -62,12 +62,21 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
   no cambia nada de la demo. Si los organizadores se conectan por MCP, el token se les pasa por el canal
   privado de la entrega, nunca en el repo. Cómo comprobar: un POST sin `Authorization` a `/api/belo-mcp`
   debe responder 401.
-- [ ] **WhatsApp por Meta o por Twilio** (P1 Mateo). `/api/salud` dice `"whatsapp":"twilio"`: los avisos
-  que el agente manda solo (pago, propuestas, recordatorios) salen por Twilio, no por el número de Meta. El
-  webhook de Meta sí contesta lo que se le escribe. Si se quiere Meta: en Vercel `WHATSAPP_PROVIDER=meta` y
-  las cuatro variables `META_WA_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_APP_SECRET` y
-  `META_WEBHOOK_VERIFY_TOKEN`. Cómo comprobar: https://banca-agentica-sandy.vercel.app/api/salud debe decir
-  `"whatsapp":"meta"`. El token temporal de Meta dura unas 24 h (se generó el sáb 28 hacia las 10 p.m.).
+- [x] **WhatsApp por Meta funciona** (resuelto dom 29 ~10:40 a.m., Jose, Mateo y Wilson; Wilson recibió
+  respuesta en el +1 555 146 5989). `/api/salud` dice `"whatsapp":"meta"`. Lo que fallaba, en orden (sirve
+  si vuelve a fallar; los logs de Vercel filtrando `whatsapp-meta` dicen cuál es):
+  1. `WHATSAPP_PROVIDER` no estaba en `meta` (los avisos salían por Twilio).
+  2. La cuenta de WhatsApp de prueba no estaba conectada a la app: Meta le entregaba los mensajes a su app
+     interna. Se arregló con `POST /29239841672293587/subscribed_apps` (Graph API Explorer). Síntoma: ningún
+     POST a `/api/whatsapp-meta` en los logs.
+  3. Token vencido: "Meta respondió 401 (código 190)". Se reemplazó por un token de usuario del sistema
+     (`agente-ahorro-bot`, vence en 60 días, a fines de enero de 2027) en `META_WA_TOKEN`.
+  4. Permisos del usuario del sistema: Meta separa la "Cuenta de WhatsApp" (el número) de la "Cuenta de
+     mensajes" (`29239841672293587`, la que envía). Errores "(#10) Viewer cannot access the provided Paid
+     Message Account" y "(#10) You do not have WhatsApp granular permission for sending messages": se le
+     asignó la cuenta de mensajes con acceso total.
+  Solo responde al número de Wilson (`LAURA_PHONE`) y a los destinatarios registrados en Meta. Para los
+  jurados, el chat web (ver README, "WhatsApp o chat web").
 - [x] **Barra de topes del panel** (resuelto por P2, dom 29 2:45 a.m., con permiso de Jose; avisar al dueño
   de `src/app/panel`). `capsUsage` en `src/app/panel/overview.ts` solo sumaba operaciones en pesos: tras
   aprobar el reparto del pago ($3.000.000) la barra marcaba $0. Ahora cuenta el equivalente en pesos
@@ -86,9 +95,16 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
 - [ ] **Cuenta regresiva de `/aprobar`** (para saberlo, no hay que arreglarlo). El vencimiento lo decide el
   reloj de la demo, que no corre solo; la cuenta corre en tiempo real. Al llegar a "vencido" la operación
   todavía se puede aprobar, salvo que se adelante el reloj desde el panel.
-- [ ] **Limpieza después del evento** (Jose, 1 dic). Despublicar y borrar la app de Meta "Agente de
-  ahorro", quitar WhatsApp del portafolio "Prueba Hackathon Agente Ahorro" y borrarlo, regenerar el App
-  Secret (pasó por un chat) y borrar los datos de la demo en Supabase, como promete `/privacidad`.
+- [ ] **Limpieza después del evento** (Jose, a más tardar el 3 dic, o al final de la fase en que quede el
+  equipo; `/privacidad` lo promete y si se extiende hay que actualizar ahí la fecha antes de que venza):
+  1. En Meta Business Suite → Usuarios del sistema: revocar los tokens de `agente-ahorro-bot` y borrarlo.
+  2. Desconectar la cuenta de WhatsApp de la app (`DELETE /29239841672293587/subscribed_apps`), o dejar que
+     se vaya al borrar la app.
+  3. Despublicar y borrar la app de Meta "Agente de ahorro"; quitar WhatsApp del portafolio "Prueba
+     Hackathon Agente Ahorro" y borrarlo (Meta tarda unas 24 h).
+  4. Regenerar el App Secret si la app sigue viva (pasó por un chat).
+  5. Borrar los datos de la demo en Supabase (`demo_state`) y, si se quiere, las variables `META_*` y
+     `TWILIO_*` de Vercel.
 
 ## Lo que solo puede hacer Mateo (dom 29; entrega aplazada a las 5:00 p.m., enviamos a las 4:00 p.m.)
 
@@ -98,8 +114,8 @@ P2). Falta lo que necesita una persona (la entrega pasó a las 5:00 p.m.):
 
 1. **Clip real de Belo** (`docs/CLIP-BELO.md`): la transferencia de 1.000 COLt con Claude Desktop y el
    código del correo. Es lo único que demuestra Belo real.
-2. **WhatsApp en el teléfono**: volver a unir el teléfono al sandbox de Twilio y escribir "saldo" para
-   confirmar que responde. Si no, se graba en el chat web (misma conversación).
+2. ~~**WhatsApp en el teléfono**~~ Hecho: responde por Meta en el teléfono de Wilson (+1 555 146 5989).
+   Para los avisos del agente en el video: `/panel?modo=grabacion` maneja la misma Laura que ese WhatsApp.
 3. **Grabar y editar el video** con `docs/GUION.md` v2 (las cifras de la tabla son las que da la demo).
    Antes de grabar: `/panel?modo=grabacion` → Reiniciar.
 4. **Decidir qué dice Daniel en cámara** (el guion lo deja `[por confirmar]`).

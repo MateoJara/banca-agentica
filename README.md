@@ -5,6 +5,17 @@ Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** d
 
 **Demo:** https://banca-agentica-sandy.vercel.app (chat en `/chat`, panel de demo en `/panel`)
 
+### WhatsApp o chat web: cómo probarlo
+
+- **WhatsApp funciona** con la API oficial de Meta (WhatsApp Cloud API) y se ve en el video. Por las reglas
+  de Meta, un número de prueba solo le responde a números registrados como destinatarios (máximo 5, cada
+  uno confirmado con un código), y por seguridad el agente solo acepta órdenes del número vinculado a
+  Laura. Por eso no está abierto al público.
+- **Para probarlo ustedes, usen el chat web: https://banca-agentica-sandy.vercel.app/chat.** Es el mismo
+  agente, con las mismas reglas, los mismos topes y la misma aprobación en `/aprobar`. Además cada
+  navegador tiene su propia Laura (D16): varios jurados pueden probar a la vez sin pisarse, cosa que en
+  WhatsApp no pasa (hay una sola Laura).
+
 > Estado: en construcción durante el hackathon. Lo que corre hoy está en
 > [docs/ESTADO.md](docs/ESTADO.md).
 
@@ -71,7 +82,8 @@ Abre http://localhost:3000.
 | `/aprobar/[ref]` | Pantalla que imita la aprobación de Belo: detalle, comparador pesos o dólares y código de 6 dígitos |
 | `/reglas` | Tus reglas: qué revisa el agente, qué propone, qué siempre pregunta y qué nunca hace, con los números de Laura. Laura puede cambiar colchón, reparto, alerta del dólar y topes (se guardan en su demo; Reiniciar los vuelve al inicio). Mientras escribe ve qué le propondría el agente con su próximo pago, si un tope lo frenaría y en cuántos meses llega a su meta. Cada cambio queda en "Tus últimos cambios" y el último se puede deshacer |
 | `/perfiles` | El mismo día de Laura (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real, y cuánto ahorraría cada uno en 3, 6 y 12 meses. Ver no cambia nada; "Usar este perfil" copia sus números a las reglas |
-| `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp), con la firma validada |
+| `/api/whatsapp-meta` | Webhook de la WhatsApp Cloud API de Meta (el que se usa en la demo), con la firma `X-Hub-Signature-256` validada; solo responde al número vinculado de Laura |
+| `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp, respaldo), con la firma validada |
 | `/api/chat` | API del chat web. Máximo 20 mensajes por minuto por navegador, para cuidar la cuota de la IA |
 | `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido (comparado en tiempo constante) |
 | `/privacidad` | Política de privacidad de la prueba (Ley 1581), con "Descargar mis datos" y "Borrar mis datos" para la Laura propia de cada navegador |
@@ -98,7 +110,9 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 | `DEMO_PER_SESSION` | `1`: cada navegador tiene su propia Laura (D16). Necesita la migración `003`. Sin Supabase (local) ya está activo |
 | `LLM_PROVIDER`, `GEMINI_API_KEY` | IA (Gemini) para interpretar frases libres. `none` usa regex y plantillas fijas. Groq queda pendiente |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor) |
-| `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp y el número vinculado de Laura |
+| `WHATSAPP_PROVIDER` | `meta`: los avisos del agente salen por la WhatsApp Cloud API de Meta (lo que usa la demo). Sin valor: Twilio |
+| `META_WA_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` | WhatsApp Cloud API de Meta: token de un usuario del sistema, id del número, secreto de la app (firma del webhook) y token de verificación |
+| `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp de Twilio (respaldo) y el número vinculado de Laura (el único que da órdenes) |
 
 ## Arquitectura
 
