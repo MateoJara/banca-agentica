@@ -68,11 +68,23 @@ Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y 
 | 30 | H-72 | Comparador de perfiles (`/perfiles`): el mismo mes con tres perfiles de reglas, sin guardar nada | 2,5 h | P2 | S3 | hecha |
 | 31 | H-73 | Pruebas de propiedades del dinero (`fast-check`, dependencia aprobada por P1) | 1,5 h | P2 | S3 | hecha |
 
+## Rediseño visual y extras de interfaz (P3, D18 y D19) — en la rama `integracion-diseno`, sin unir a `main`
+
+| ID | Historia | Est. | Dueño | Estado |
+|---|---|---|---|---|
+| H-80 | Estilo de `Mockups estilo/` con la identidad de belo.app en inicio, panel, chat, `/aprobar`, `/reglas` e `/historial` | 4 h | P3 | hecha en la rama |
+| H-81 | Metas nuevas con fecha y aporte semanal sugerido; mover de un sobre a una meta | 1 h | P3 | hecha en la rama |
+| H-82 | `/historial` con filtros y exportar CSV; Rechazar en la bitácora; campana de pendientes | 1 h | P3 | hecha en la rama |
+| H-83 | `/aprobar`: Reenviar código (máximo 3) y Cancelar operación (contrato `awaiting_approval → rejected`) | 1 h | P3 | hecha en la rama; falta el issue `contrato` para P1 |
+| H-84 | Tarjetas del chat web (saldo, propuesta, aprobación, vencimiento) y comando "reglas" | 1,5 h | P3 | hecha en la rama |
+| H-85 | Voz en el chat web: dictar, leer en voz alta con la mejor voz en español | 1 h | P3 | hecha en la rama |
+| H-86 | Facturas pegadas en el chat (issue #20) | 1 h | P3 | hecha en la rama |
+
 ## Could
 
 | Orden | ID | Historia | Est. | Dueño | Estado |
 |---|---|---|---|---|---|
-| 27 | H-35 | Horario permitido y modo pausa | 0,5 h | P3 | en curso: el modo pausa ya existe (regla Activa/Pausada en `/reglas`); falta el horario por franja |
+| 27 | H-35 | Horario permitido y modo pausa | 0,5 h | P3 | pendiente (D17: las reglas no se prenden ni se apagan desde `/reglas`) |
 
 ## Won't (esta vez)
 Alcancías, subcuentas o bancos colombianos; botones interactivos; notas de voz; retos; fondo de
