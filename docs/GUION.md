@@ -1,7 +1,100 @@
-# Guion del video (pitch + demo) · 2:00 (máximo permitido 3:00)
+# Guion del video (pitch + demo) · 2:50 (máximo permitido 3:00)
 
 Formato pedido: video de 3 minutos o menos, con el problema, la solución, a quién sirve, speech de
 los integrantes y demostraciones cortas. Dirige P4. Envío a las 4:00 p.m. del domingo (entrega a las 5:00 p.m.).
+
+## Versión 6 (2:50): la que se graba
+
+Dura unos 2:50, con 10 s de margen bajo el máximo de 3:00. Son tres tipos de material:
+
+- **A cámara (de memoria):** la persona sale en video hablando. Frases cortas para decirlas sin leer.
+- **Voz en off (leída):** solo audio, leyendo el texto, que va encima de un clip de pantalla ya grabado.
+- **Pantalla:** los clips de `video/clips` (ya grabados, ver `video/LEEME.md`), el clip de Belo real de Mateo y una
+  captura del diagrama del README.
+
+| # | Tiempo | Quién | Tipo | En pantalla |
+|---|---|---|---|---|
+| 1 | 0:00-0:22 | Jose | A cámara, de memoria | Su cara; a los 10 s, 3 s de `inicio.mp4` |
+| 2 | 0:22-0:47 | Wilson | 1.ª frase a cámara de memoria; el resto voz en off leída | Su cara y luego `C0-reglas-telefono.mp4` |
+| 3 | 0:47-1:22 | Juan Felipe | Voz en off, leída | `C1-C2-pago-y-aprobacion.mp4` (31 s) |
+| 4 | 1:22-1:45 | Daniel | Voz en off, leída | `C3-alerta-del-dolar.mp4` (22 s) |
+| 5 | 1:45-2:08 | Daniel | Voz en off, leída | `C4-tenis-y-por-que.mp4` (14 s) y `C5-pasa-un-dia.mp4` (6 s) |
+| 6 | 2:08-2:30 | Mateo | 1.ª frase a cámara de memoria; el resto voz en off leída | Su cara, la captura del diagrama (8 s) y su clip de Belo real (10 s) |
+| 7 | 2:30-2:50 | Los cinco | A cámara, de memoria, una frase cada uno | Cada uno en su toma; al final el logo y las URL de la demo y del repo |
+
+### Lo que dice cada uno
+
+**1 · Jose · a cámara (≈22 s)**
+"¿Guardar la plata? Eso no existe: la plata quieta pierde valor. En Colombia, los sueldos que llegan de empresas
+de afuera casi se multiplicaron por seis en una década. Y casi todos hacen lo mismo: el día del pago cambian todo a
+pesos, a la tasa que haya, y el ahorro queda para después."
+
+**2 · Wilson (≈25 s)**
+A cámara: "Por eso construimos a Belita, una agente en WhatsApp que trabaja sobre Belo."
+Voz en off: "Cuando te llega el pago en dólares, lo reparte: impuestos y ahorro se quedan en dólares, a pesos pasa
+solo lo del mes y lo de pesos sigue rindiendo en Belo. Tú pones las reglas, ella te escribe en el momento justo y
+nada se mueve sin tu código."
+
+**3 · Juan Felipe · voz en off (≈32 s)**
+"Este es Francisco: diseñador en Bogotá, trabaja remoto y le pagan en dólares. Le llega su pago de 1.800 dólares y
+Belita le escribe primero: 270 para impuestos, 360 para ahorro, 750 a pesos para el mes, que son tres millones, y 420
+libres. Él responde «sí, adelante», abre el link y aprueba en Belo con el código que le llega al correo. El código
+nunca pasa por el chat."
+
+**4 · Daniel · voz en off (≈23 s)**
+"Más tarde el dólar sube a 4.200 pesos, más de seis por ciento sobre el promedio del mes. Belita le avisa una sola
+vez: si cambia la mitad de lo que tiene libre, recibe unos 55 mil pesos más. Y le dice algo que casi nadie dice: que
+no sabe si va a seguir subiendo. Francisco responde «dale» y aprueba."
+
+**5 · Daniel · voz en off (≈23 s)**
+"También le puede escribir como a un amigo. ¿Me alcanza para unos tenis de 280 mil? Sí, y le dice cuánto le queda
+sin tocar su colchón. Si pregunta por qué, le muestra la regla y la cuenta. La IA conversa; las cifras las pone el
+motor. Y un día antes de que venza el internet, se lo recuerda."
+
+**6 · Mateo (≈22 s)**
+A cámara: "Belita habla con Belo por su MCP."
+Voz en off: "Con las mismas herramientas para consultar, cotizar y confirmar. Lo probamos con una cuenta real: una
+transferencia aprobada con el código del correo, igual que en la demo. Por dentro hay más de 1.300 pruebas
+automáticas y montos con decimales exactos."
+
+**7 · Los cinco · a cámara (≈20 s)**
+- Juan Felipe: "Somos Piedra-hito, cinco personas que armamos a Belita en un fin de semana."
+- Wilson: "Lo siguiente es conectarla a cuentas reales de Belo."
+- Daniel: "Y probarla con quienes cobran en dólares."
+- Jose: "Si a Francisco le sirve, le sirve a cada colombiano que cobra afuera."
+- Mateo: "Pruébenla en el link."
+
+**Si se pasa de 3:00:** se quita en el bloque 5 la frase del internet y después, en el 6, la de las pruebas.
+
+### Cómo grabar cada cosa
+
+**A cámara (de memoria).** Con el celular en horizontal, a la altura de los ojos y a un brazo de distancia. Luz de
+frente (una ventana delante, nunca detrás) y un lugar sin ruido. Mirar al lente, no a la pantalla. Esperar 1 s antes
+de hablar y 1 s después. Grabar 2 o 3 tomas y mandar la mejor. Si cuesta memorizar, pegar el texto en un papel
+justo debajo del lente.
+
+**Voz en off (leída).** Solo audio, con la grabadora de voz del celular. El celular a un palmo de la boca, en un
+cuarto pequeño con cosas blandas (un clóset o con cobijas alrededor quita el eco). Leer despacio, como contándoselo
+a alguien, con 1 s de silencio al principio y al final. Ayuda abrir el clip en otro aparato y leer mientras corre, para
+ir al ritmo. Grabar 2 tomas y mandar la mejor como archivo (por Drive o como documento por WhatsApp, no como nota de
+voz, que la comprime).
+
+**Pantalla.** Ya está en `video/clips`. Solo falta:
+- Mateo: su clip de Belo real (`clip-belo-10s.mp4`).
+- Una captura del diagrama del README tal como se ve en GitHub.
+
+### Qué graba cada persona
+
+| Persona | A cámara | Voz en off |
+|---|---|---|
+| Jose | Bloque 1 completo y su frase del cierre | — |
+| Wilson | 1.ª frase del bloque 2 y su frase del cierre | Resto del bloque 2 |
+| Juan Felipe | Su frase del cierre | Bloque 3 |
+| Daniel | Su frase del cierre | Bloques 4 y 5 |
+| Mateo | 1.ª frase del bloque 6 y su frase del cierre | Resto del bloque 6 |
+
+
+## Versiones anteriores (2:00 y 3:00), de referencia
 
 **Versión 5 (dom 29 nov, tarde): 2 minutos con la plantilla de la mentoría de 30X.** En la mentoría del
 hackathon (Angela O, "Tienes 2 minutos") la estructura recomendada es: hook y problema (20 s), qué
@@ -147,6 +240,8 @@ Si sobra tiempo, en 1:55-2:15 se puede mostrar el **resumen** de la quincena (C7
 primero el recordatorio del internet y después la frase de "metas" en 1:05-1:30.
 
 ## Historial de versiones
+
+**Versión 6 (dom 29 nov, 4:00 p.m.).** El equipo prefiere usar casi los 3 minutos: 2:50 con los cinco, lo que se graba a cámara de memoria y lo que va en voz en off leída sobre los clips de `video/clips`, y cómo grabar cada cosa. La de 2:00 queda de referencia.
 
 **Versión 5.2 (dom 29 nov, 3:45 p.m.).** Jose y Juan Felipe cambian de bloque: Jose dice el gancho a cámara y Juan Felipe narra el pago y la aprobación (en la versión de 3:00, igual). La columna "Quién" ahora lleva nombres.
 
