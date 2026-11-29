@@ -140,16 +140,22 @@ export function createBeloMcpServer(mock: () => BeloMock, userId: string = LAURA
       })),
   );
 
-  server.registerTool(
-    'belo_confirm',
-    {
-      description:
-        'Confirma una cotización. La operación queda en awaiting_approval hasta que la persona la apruebe ' +
-        'en Belo con el código; después se consulta con belo_get_transaction.',
-      inputSchema: { ref: z.string().min(1).max(64) },
-    },
-    ({ ref }) => safe(async () => ({ transaction: await mock().confirm(ref) })),
-  );
+  // Mismos nombres que el MCP real de Belo: un confirm por tipo de operación
+  for (const [name, what] of [
+    ['belo_confirm_transfer', 'un envío por belotag (belo_preview_transfer)'],
+    ['belo_confirm_swap', 'un cambio de moneda (belo_preview_swap)'],
+  ] as const) {
+    server.registerTool(
+      name,
+      {
+        description:
+          `Confirma la cotización de ${what}. La operación queda en awaiting_approval hasta que la persona ` +
+          'la apruebe en Belo con el código; después se consulta con belo_get_transaction.',
+        inputSchema: { ref: z.string().min(1).max(64) },
+      },
+      ({ ref }) => safe(async () => ({ transaction: await mock().confirm(ref) })),
+    );
+  }
 
   return server;
 }

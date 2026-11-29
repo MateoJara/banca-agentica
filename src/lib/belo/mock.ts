@@ -211,7 +211,7 @@ export class BeloMock implements BeloClient {
     throw new Error(`No existe la operación ${ref}`);
   }
 
-  // Confirmar una cotización (belo_confirm). En Belo real la operación queda esperando que la persona
+  // Confirmar una cotización (belo_confirm_transfer o belo_confirm_swap). En Belo real la operación queda esperando que la persona
   // apruebe en la app o con el código; aquí ya quedó en awaiting_approval desde el preview, así que
   // confirmar solo devuelve su estado. Repetirlo es seguro.
   async confirm(ref: string): Promise<Tx> {

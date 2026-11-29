@@ -87,7 +87,7 @@ describe('/api/belo-mcp (MCP por HTTP)', () => {
     const client = await httpClient();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(
-      expect.arrayContaining(['belo_get_balances', 'belo_preview_transfer', 'belo_preview_swap', 'belo_confirm', 'belo_get_transaction']),
+      expect.arrayContaining(['belo_get_balances', 'belo_preview_transfer', 'belo_preview_swap', 'belo_confirm_transfer', 'belo_confirm_swap', 'belo_get_transaction']),
     );
     const res = (await client.callTool({ name: 'belo_get_balances', arguments: {} })) as {
       content: { text: string }[];

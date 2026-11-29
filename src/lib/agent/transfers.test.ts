@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { InboundMessage, Money, Proposal } from '@/contratos';
 import { handleMessage, parseCommand, type RouterDeps } from './router';
-import { DIVIDIR_SIN_PAGADOR, parseTransfer, transferText, type TransferResult } from './transfers';
+import { DIVIDIR_SIN_PAGADOR, ENVIO_EN_DOLARES, isUsdSend, parseTransfer, transferText, type TransferResult } from './transfers';
 
 const cop = (amount: string): Money => ({ amount, currency: 'COLt' });
 
@@ -100,5 +100,25 @@ describe('respuestas', () => {
     [{ kind: 'invalid', reason: 'Se divide entre 2 y 20 personas' } as const, 'Se divide entre 2 y 20 personas. No moví nada.'],
   ])('%o tiene su texto', (result, text) => {
     expect(transferText(result as TransferResult)).toContain(text);
+  });
+});
+
+describe('envíos en dólares', () => {
+  it.each(['envíale 20 dólares a mamá', 'mándale 50 usd a @sofi', 'pásale 10 dolares a papá'])('"%s" no se lee como pesos', (text) => {
+    expect(isUsdSend(text)).toBe(true);
+    expect(parseTransfer(text)).toBeNull();
+    expect(parseCommand(text)).toEqual({ type: 'unknown' });
+  });
+  it('"mándale 50 mil a mamá" sigue siendo un envío en pesos', () => {
+    expect(isUsdSend('mándale 50 mil a mamá')).toBe(false);
+  });
+  it('el chat responde que los envíos van en pesos, sin llamar a la IA ni proponer nada', async () => {
+    const converse = vi.fn();
+    const proposeTransfer = vi.fn();
+    const deps = { converse, proposeTransfer } as unknown as RouterDeps;
+    const msg = { from: 'u1', text: 'envíale 20 dólares a mamá', channel: 'web' } as InboundMessage;
+    expect(await handleMessage(msg, deps)).toBe(ENVIO_EN_DOLARES);
+    expect(converse).not.toHaveBeenCalled();
+    expect(proposeTransfer).not.toHaveBeenCalled();
   });
 });

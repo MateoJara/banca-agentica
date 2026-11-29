@@ -52,7 +52,7 @@ describe('cambios de moneda y reparto (D15, D20)', () => {
 describe('beloSteps (el sponsor visible)', () => {
   it('un cambio de moneda cotiza con belo_preview_swap y termina en belo_get_transaction', () => {
     const tools = beloSteps({ action: 'convert' }).map((s) => s.tool);
-    expect(tools).toEqual(['belo_get_balances', 'belo_preview_swap', 'belo_confirm', 'Aprobación en Belo', 'belo_get_transaction']);
+    expect(tools).toEqual(['belo_get_balances', 'belo_preview_swap', 'belo_confirm_swap', 'Aprobación en Belo', 'belo_get_transaction']);
   });
   it('un envío usa los contactos y belo_preview_transfer; un sobre no pasa por Belo', () => {
     expect(beloSteps({ action: 'transfer_belotag' }).map((s) => s.tool)).toContain('belo_preview_transfer');

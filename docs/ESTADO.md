@@ -159,7 +159,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   inicial 1 USDT = 4.000 COLt, que el panel puede mover (D15), sin comisión (H-02, P1; issue #6 cerrado).
 - D15 fase 1 (P1): el dólar se mueve desde el panel y Laura tiene arriendo e internet como pagos fijos.
 - Belo simulado por MCP (D14, P1): el simulador se expone con las herramientas de Belo
-  (`belo_get_balances`, `belo_preview_transfer`, `belo_confirm`…) y la app lo usa con `BELO_MODE=mcp`.
+  (`belo_get_balances`, `belo_preview_transfer`, `belo_confirm_transfer`…) y la app lo usa con `BELO_MODE=mcp`.
   También está en `/api/belo-mcp` para cualquier cliente MCP.
 - Laura puede responder con palabras: "sí, adelante", "después" o "no, gracias" (P1).
 - Tablas en Supabase y `npm run seed` con los datos de Laura (H-51, P1). Supabase devuelve los

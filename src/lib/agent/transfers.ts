@@ -15,10 +15,24 @@ const SEND = /^\s*(?:m[aá]nd(?:a|ale)|env[ií](?:a|ale)|p[aá]s(?:a|ale)|transf
 const SPLIT =
   /^\s*divid(?:e|ir|amos)\s+(.+?)\s+entre\s+(\d{1,2})(?:\s+personas?)?\s*(?:[,;]?\s*(?:y\s+)?(?:lo\s+)?pag[oó]\s+(.+?))?\s*[.!]*\s*$/i;
 
+// Los envíos a contactos van en pesos: "mándale 20 dólares a mamá" no se lee como $20
+const EN_DOLARES = /(d[oó]lar|usd|verdes?)/i;
+
+/** "mándale 20 dólares a mamá": un envío pedido en dólares, que el motor todavía no hace. */
+export function isUsdSend(text: string): boolean {
+  const send = SEND.exec(text);
+  return !!send && EN_DOLARES.test(send[1]);
+}
+
+export const ENVIO_EN_DOLARES =
+  'Por ahora los envíos a tus contactos van en pesos, así que no moví nada. Dime cuánto en pesos, por ejemplo ' +
+  '*mándale 80 mil a mamá*. Si quieres usar tus dólares, primero cámbialos: *cambia 20 dólares a pesos*.';
+
 /** Entiende las frases de envío y de dividir la cuenta. null si no es ninguna de las dos. */
 export function parseTransfer(text: string): TransferCommand | 'split_no_payer' | null {
   const send = SEND.exec(text);
   if (send) {
+    if (EN_DOLARES.test(send[1])) return null;
     const amount = parseAmountCop(send[1]);
     // "a mi mamá por su cumple" → "mamá": sin posesivo ni el motivo que viene después
     const contact = send[2]

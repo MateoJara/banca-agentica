@@ -14,6 +14,8 @@ import type { Interpreted } from './interpreter';
 import { invoiceReply, looksLikeInvoice, type InvoiceDeps } from './invoice-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
+  ENVIO_EN_DOLARES,
+  isUsdSend,
   parseTransfer,
   transfersNotReady,
   transferText,
@@ -220,6 +222,8 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
   const cmd = parseCommand(msg.text);
   // Lo que las regex entienden sale directo del motor: rápido y con las cifras exactas
   if (cmd.type !== 'unknown' || !msg.text) return run(cmd, msg, deps);
+  // Sin IA: un envío en dólares no se adivina ni se convierte en pesos por error
+  if (isUsdSend(msg.text)) return ENVIO_EN_DOLARES;
   // Cerebro v2: frases claras ("¿cómo está el dólar?", "cambia 100 dólares a pesos") tampoco necesitan IA
   const tool = deps.tool ? parseTool(msg.text) : null;
   if (tool) return run(tool, msg, deps);

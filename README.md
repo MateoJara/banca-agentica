@@ -137,7 +137,7 @@ Decisiones de diseño que importan:
   lo que devuelve se valida con Zod y, si no cumple el esquema, se descarta.
 - **Belo está detrás de una sola interfaz.** La demo usa un Belo simulado con datos ficticios, expuesto
   como servidor MCP con los mismos nombres de herramientas que el MCP de Belo (`belo_get_balances`,
-  `belo_preview_transfer`, `belo_confirm`…). Con `BELO_MODE=mcp` la app lo usa por MCP; pasar a Belo
+  `belo_preview_transfer`, `belo_confirm_transfer`…). Con `BELO_MODE=mcp` la app lo usa por MCP; pasar a Belo
   real es cambiar el transporte y el token (D14). Lo que sabemos del MCP está en [docs/belo-mcp.md](docs/belo-mcp.md).
 - **Montos como texto decimal** (`"450000.00"`), nunca como número de punto flotante.
 

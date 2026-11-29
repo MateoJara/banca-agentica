@@ -53,9 +53,9 @@ Con `BELO_MODE=mcp`, la app no llama al simulador directamente: usa un cliente M
 | `belo_list_contacts` | Contactos con su belotag |
 | `belo_get_transfer_networks` | BELOTAG sin comisión ni mínimo |
 | `belo_preview_transfer` / `belo_preview_swap` | Cotización por belotag o conversión. No mueve plata |
-| `belo_confirm` | Confirma la cotización; queda esperando la aprobación de Laura en la pantalla tipo Belo (`/aprobar`) |
+| `belo_confirm_transfer` / `belo_confirm_swap` | Confirma la cotización (mismos nombres que en Belo real); queda esperando la aprobación de Laura en la pantalla tipo Belo (`/aprobar`) |
 
 - Dentro de la app, el cliente y el servidor se conectan en el mismo proceso, para compartir el estado que carga `withDemoState`.
 - El mismo servidor está publicado en `https://banca-agentica-sandy.vercel.app/api/belo-mcp` (Streamable HTTP, sin sesión). Cualquier cliente MCP, incluido Claude Desktop, puede conectarse. Si existe `BELO_MCP_TOKEN`, pide `Authorization: Bearer <clave>`.
 - Pasar a Belo real es cambiar el transporte a `https://b2b.belo.app/mcp` con el token OAuth. La app ya está registrada en el servidor de autorización de Belo (`bifrost.belo.app`, cliente público con PKCE y regreso a `http://127.0.0.1`).
-- Los nombres `belo_preview_swap` y `belo_confirm` siguen la descripción del MCP de Belo (preview y confirmación). [por confirmar] los nombres exactos de esas dos herramientas en Belo real.
+- Los nombres son los del MCP real de Belo (comprobado el dom 29 con un belotag real desde Claude Desktop): `belo_preview_transfer` → `belo_confirm_transfer` y `belo_preview_swap` → `belo_confirm_swap`. Solo `belo_get_fx_rate` es propio del simulador.

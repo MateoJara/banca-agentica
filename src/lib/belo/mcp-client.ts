@@ -1,5 +1,5 @@
 // BeloClient que habla MCP. Llama a las herramientas del MCP de Belo (belo_get_balances,
-// belo_preview_transfer, belo_confirm, belo_get_transaction...). En la demo el servidor MCP es el
+// belo_preview_transfer, belo_confirm_transfer, belo_get_transaction...). En la demo el servidor MCP es el
 // Belo simulado, conectado en el mismo proceso: así comparte el estado cargado por withDemoState.
 // Con Belo real solo cambia el transporte (HTTP a https://b2b.belo.app/mcp con el token OAuth).
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -73,7 +73,7 @@ export class BeloMcpClient implements BeloClient {
             belotag: input.to.belotag,
             reference: input.idemKey,
           });
-    await this.call('belo_confirm', { ref: preview.beloRef });
+    await this.call(input.kind === 'convert' ? 'belo_confirm_swap' : 'belo_confirm_transfer', { ref: preview.beloRef });
     return preview;
   }
 
