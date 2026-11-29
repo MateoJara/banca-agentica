@@ -8,6 +8,7 @@ import { INITIAL_FX } from '@/lib/belo/francisco';
 import { franciscoSeed } from '@/lib/db/seed-data';
 import { capLimitsFromRules } from '@/lib/engine/caps';
 import { compareProfiles, SCENARIO, type Step } from '@/lib/profiles/compare';
+import { SiteFooter, SiteNav } from '@/components/Shell';
 import { applyProfileAction } from './actions';
 
 const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
@@ -44,17 +45,25 @@ export default async function PerfilesPage({ searchParams }: { searchParams: Pro
   const results = compareProfiles();
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 p-5 font-sans">
-      <header className="space-y-1">
-        <p className="text-xs uppercase tracking-wide opacity-60">Francisco · agente de ahorro</p>
-        <h1 className="text-2xl font-semibold">Mismo día, tres maneras de poner las reglas</h1>
-        <p className="max-w-3xl text-sm opacity-80">
+    <div className="min-h-dvh bg-belo-canvas font-sans">
+      <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
+        <SiteNav active="reglas" />
+        <div className="mx-auto mt-8 max-w-[1280px]">
+        <p className="belo-eyebrow">Francisco · tres perfiles</p>
+        <h1 className="belo-display mt-2 text-4xl text-white sm:text-5xl">
+          Mismo día, <span className="text-belo-violet-text">tres maneras</span> de poner las reglas
+        </h1>
+        <p className="mt-2 max-w-3xl text-sm text-white/70">
           A Francisco le llega un pago de {usd(SCENARIO.incomeUsdt)} con el dólar a {cop(INITIAL_FX.copPerUsdt)}. Más tarde el dólar
           sube a {cop(SCENARIO.highRate)}, contra un promedio de {cop(INITIAL_FX.avg30d)}. Mismo motor, mismas reglas; solo
           cambian sus números. Cada cifra sale del motor real, y nada se mueve sin que Francisco apruebe en Belo.
           Ver los perfiles no cambia nada; &ldquo;Usar este perfil&rdquo; copia sus números a tus reglas y lo puedes deshacer.
         </p>
+        </div>
       </header>
+
+      <main className="belo-sky -mt-8 px-5 pb-4 pt-12">
+      <div className="mx-auto max-w-[1280px] space-y-5">
 
       {error && (
         <p role="alert" className="rounded border border-red-600/40 bg-red-600/10 p-3 text-sm">
@@ -66,7 +75,7 @@ export default async function PerfilesPage({ searchParams }: { searchParams: Pro
         {results.map(({ profile, rules, split, fx, end, projection }) => {
           const caps = capLimitsFromRules(rules);
           return (
-            <section key={profile.id} className="space-y-3 rounded-lg border p-4" aria-labelledby={`p-${profile.id}`}>
+            <section key={profile.id} className="belo-card space-y-3 p-5" aria-labelledby={`p-${profile.id}`}>
               <div>
                 <h2 id={`p-${profile.id}`} className="text-lg font-semibold">
                   {profile.name}
@@ -171,6 +180,9 @@ export default async function PerfilesPage({ searchParams }: { searchParams: Pro
         </Link>
         .
       </p>
-    </main>
+      </div>
+      <SiteFooter />
+      </main>
+    </div>
   );
 }

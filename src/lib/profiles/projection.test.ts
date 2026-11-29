@@ -44,18 +44,18 @@ describe('projectSavings', () => {
 describe('proyección en el comparador (motor real)', () => {
   const byId = Object.fromEntries(compareProfiles().map((r) => [r.profile.id, r.projection]));
 
-  it('Equilibrada (Francisco hoy): USD 4.420 al año y meta en enero de 2028', () => {
-    expect(byId.equilibrada.rows.at(-1)).toEqual({ months: 12, saved: '4420.00', tax: '3240.00' });
-    expect(byId.equilibrada.eta).toMatchObject({ months: 14, arrives: '2028-01' });
+  it('Equilibrado (Francisco hoy): USD 4.420 al año y meta en enero de 2028', () => {
+    expect(byId.equilibrado.rows.at(-1)).toEqual({ months: 12, saved: '4420.00', tax: '3240.00' });
+    expect(byId.equilibrado.eta).toMatchObject({ months: 14, arrives: '2028-01' });
   });
 
-  it('Ahorradora (40 %): USD 8.740 al año y meta en junio de 2027', () => {
-    expect(byId.ahorradora.rows.at(-1)?.saved).toBe('8740.00');
-    expect(byId.ahorradora.eta).toMatchObject({ months: 7, arrives: '2027-06' });
+  it('Ahorrador (40 %): USD 8.740 al año y meta en junio de 2027', () => {
+    expect(byId.ahorrador.rows.at(-1)?.saved).toBe('8740.00');
+    expect(byId.ahorrador.eta).toMatchObject({ months: 7, arrives: '2027-06' });
   });
 
-  it('Cuidadosa: el tope del día frena el reparto, así que no aparta nada', () => {
-    expect(byId.cuidadosa.rows.every((r) => r.saved === '100.00')).toBe(true);
-    expect(byId.cuidadosa.eta).toBeNull();
+  it('Cuidadoso: el tope del día frena el reparto, así que no aparta nada', () => {
+    expect(byId.cuidadoso.rows.every((r) => r.saved === '100.00')).toBe(true);
+    expect(byId.cuidadoso.eta).toBeNull();
   });
 });

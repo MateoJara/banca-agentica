@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { deleteMyDataAction } from './actions';
 import { DeleteDataButton } from './delete-button';
+import { SiteFooter, SiteNav } from '@/components/Shell';
 
 export const metadata: Metadata = {
   title: 'Política de privacidad · Agente de ahorro (prueba de hackathon)',
@@ -14,6 +15,10 @@ const REPO = 'https://github.com/MateoJara/banca-agentica';
 export default async function PrivacidadPage({ searchParams }: { searchParams: Promise<{ error?: string; borrado?: string }> }) {
   const { error, borrado } = await searchParams;
   return (
+    <div className="min-h-dvh bg-belo-canvas font-sans">
+      <div className="px-5 pt-4">
+        <SiteNav />
+      </div>
     <main className="mx-auto max-w-2xl space-y-6 p-6 font-sans text-sm leading-relaxed">
       <aside role="note" className="rounded-lg border-2 border-amber-500 bg-amber-500/10 p-4">
         <p className="font-semibold">Esto es una prueba, no un servicio real.</p>
@@ -128,5 +133,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         Volver al inicio
       </Link>
     </main>
+      <SiteFooter />
+    </div>
   );
 }

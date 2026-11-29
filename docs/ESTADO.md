@@ -340,9 +340,9 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   $500.000") y "deja siempre 300 mil" lo guarda cuando la IA está activa (sin IA esa frase no la
   reconocen las regex; el colchón se cambia en `/reglas`). `/reglas` también lista los recordatorios creados desde el chat.
 - Comparador de perfiles en `/perfiles` (H-72, P2): el día del guion v2 (pago de USD 1.800 a $4.000 y
-  dólar a $4.200) con tres configuraciones de las mismas reglas. Equilibrada = el Francisco del guion
-  (USD 270/360/750 → $3.000.000; alerta USD 220,25 → $925.050; prueba que lo compara). Cuidadosa: el
-  tope frena el reparto y no recibe aviso del dólar. Ahorradora: 40% de ahorro y alerta más chica. Usa
+  dólar a $4.200) con tres configuraciones de las mismas reglas. Equilibrado = el Francisco del guion
+  (USD 270/360/750 → $3.000.000; alerta USD 220,25 → $925.050; prueba que lo compara). Cuidadoso: el
+  tope frena el reparto y no recibe aviso del dólar. Ahorrador: 40% de ahorro y alerta más chica. Usa
   el motor real en memoria: no guarda nada ni toca la demo. Probado en local en computador y a 375 px.
   Enlazada desde la página de inicio y en el README (P4). No entra al video: se lee mejor con calma.
 - Pruebas de propiedades del dinero (H-73, P2) en `src/lib/engine/dinero.property.test.ts`, con
@@ -355,7 +355,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
     dice en cuántos meses llega a su meta Ahorro y en qué mes (20 % → 14 meses, enero de 2028; 30 % → 10
     meses). Función pura `src/lib/engine/goal-eta.ts`, con pruebas de propiedades.
   - Proyección a 3, 6 y 12 meses en `/perfiles`: repite cada mes el reparto que propone el motor.
-    Equilibrada llega a la meta en enero de 2028, Ahorradora en junio de 2027; Cuidadosa no aparta nada
+    Equilibrado llega a la meta en enero de 2028, Ahorrador en junio de 2027; Cuidadoso no aparta nada
     porque su tope frena el reparto.
   - `/aprobar`: el código del correo simulado no se leía en modo oscuro (texto claro sobre fondo blanco).
     Arreglado. `/reglas` dice "Guardando…" mientras guarda.

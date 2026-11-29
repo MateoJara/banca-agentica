@@ -114,7 +114,7 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
             <strong>{formatMoney(card.balanceAfter)}</strong>
           </p>
           <p className="flex items-center gap-1.5 text-xs text-belo-muted">
-            <Icon name="clock" size={13} /> Vence a las {hora.format(new Date(card.expiresAt))}
+            <Icon name="clock" size={13} /> Vence a las {hora.format(new Date(card.expiresAt))} (hora de la demo)
           </p>
           {open && <Actions onSend={onSend} />}
         </Shell>
@@ -130,7 +130,7 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
             <p className="font-mono text-xs text-belo-muted">#{card.beloRef}</p>
           </div>
           <p className="flex items-center gap-1.5 text-xs text-belo-muted">
-            <Icon name="clock" size={13} /> Vence a las {hora.format(new Date(card.expiresAt))}
+            <Icon name="clock" size={13} /> Vence a las {hora.format(new Date(card.expiresAt))} (hora de la demo)
           </p>
           <a href={card.href} className="belo-btn belo-btn-primary w-full no-underline">
             <Icon name="lock" size={16} /> Aprobar en Belo

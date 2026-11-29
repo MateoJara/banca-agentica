@@ -52,7 +52,7 @@ describe('aviso de topes', () => {
     });
   });
 
-  it('coincide con /perfiles: Cuidadosa queda frenada y las otras dos no', () => {
+  it('coincide con /perfiles: Cuidadoso queda frenada y las otras dos no', () => {
     for (const r of compareProfiles()) {
       const p = r.rules.find((x) => x.type === 'income_split')!.params;
       const cap = (t: string) => r.rules.find((x) => x.type === t)!.params.amount;

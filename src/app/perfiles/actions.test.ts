@@ -21,39 +21,39 @@ beforeEach(async () => {
 });
 
 describe('profileFormValues', () => {
-  it('Equilibrada son exactamente las reglas del seed', () => {
-    const equilibrada = PROFILES.find((p) => p.id === 'equilibrada')!;
-    expect(profileFormValues(equilibrada)).toEqual(currentValues(FRANCISCO_ID));
+  it('Equilibrado son exactamente las reglas del seed', () => {
+    const equilibrado = PROFILES.find((p) => p.id === 'equilibrado')!;
+    expect(profileFormValues(equilibrado)).toEqual(currentValues(FRANCISCO_ID));
   });
 
-  it('Cuidadosa trae sus cambios y deja lo demás como el seed', () => {
-    const v = profileFormValues(PROFILES.find((p) => p.id === 'cuidadosa')!);
+  it('Cuidadoso trae sus cambios y deja lo demás como el seed', () => {
+    const v = profileFormValues(PROFILES.find((p) => p.id === 'cuidadoso')!);
     expect(v).toMatchObject({ savePercent: '30', monthlyPesos: '2000000', minAboveAvgPercent: '8', convertPercent: '30', dailyCap: '1500000', monthlyCap: '6000000', taxPercent: '15', cushion: '300000' });
   });
 });
 
 describe('applyProfileAction', () => {
-  it('Ahorradora: guarda sus números, lleva a /reglas y queda en el historial', async () => {
-    expect(await destino(() => applyProfileAction('ahorradora'))).toBe('/reglas?ok=4&perfil=ahorradora#cambiar');
+  it('Ahorrador: guarda sus números, lleva a /reglas y queda en el historial', async () => {
+    expect(await destino(() => applyProfileAction('ahorrador'))).toBe('/reglas?ok=4&perfil=ahorrador#cambiar');
     expect(currentValues(FRANCISCO_ID)).toMatchObject({ savePercent: '40', monthlyPesos: '2500000', minAboveAvgPercent: '2', convertPercent: '30' });
     expect(rulesHistory(FRANCISCO_ID)[0].changes.map((c) => c.field)).toEqual(['savePercent', 'monthlyPesos', 'minAboveAvgPercent', 'convertPercent']);
   });
 
   it('se deshace con Deshacer', async () => {
-    await destino(() => applyProfileAction('cuidadosa'));
+    await destino(() => applyProfileAction('cuidadoso'));
     expect(undoLastChange(FRANCISCO_ID).ok).toBe(true);
-    expect(currentValues(FRANCISCO_ID)).toEqual(profileFormValues(PROFILES.find((p) => p.id === 'equilibrada')!));
+    expect(currentValues(FRANCISCO_ID)).toEqual(profileFormValues(PROFILES.find((p) => p.id === 'equilibrado')!));
   });
 
   it('no prende ni apaga reglas', async () => {
-    await destino(() => applyProfileAction('cuidadosa'));
+    await destino(() => applyProfileAction('cuidadoso'));
     expect(getRules(FRANCISCO_ID).map((r) => r.active)).toEqual(franciscoSeed().rules.map((r) => r.active));
   });
 
-  it('volver a Equilibrada deja las reglas del seed', async () => {
-    await destino(() => applyProfileAction('cuidadosa'));
-    await destino(() => applyProfileAction('equilibrada'));
-    expect(currentValues(FRANCISCO_ID)).toEqual(profileFormValues(PROFILES.find((p) => p.id === 'equilibrada')!));
+  it('volver a Equilibrado deja las reglas del seed', async () => {
+    await destino(() => applyProfileAction('cuidadoso'));
+    await destino(() => applyProfileAction('equilibrado'));
+    expect(currentValues(FRANCISCO_ID)).toEqual(profileFormValues(PROFILES.find((p) => p.id === 'equilibrado')!));
   });
 
   it('un perfil que no existe no cambia nada', async () => {

@@ -51,7 +51,7 @@ describe('BeloMcpClient (en el mismo proceso)', () => {
       userId: FRANCISCO_ID,
       kind: 'transfer_belotag',
       amount: { amount: '50000.00', currency: 'COLt' },
-      to: { belotag: '@mama-francisco' },
+      to: { belotag: '@mama-gomez' },
       idemKey: 'francisco:send:1',
     });
     expect(p.debits).toEqual([{ amount: '50000.00', currency: 'COLt' }]);
