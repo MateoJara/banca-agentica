@@ -96,6 +96,7 @@ export function ChatClient() {
   const dictation = useDictation(setText);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   // Baja al último mensaje moviendo solo la lista: scrollIntoView movía también la página entera
   useEffect(() => {
@@ -206,6 +207,33 @@ export function ChatClient() {
     } finally {
       sendingRef.current = false;
       setSending(false);
+    }
+  }
+
+  // Factura en PDF o foto: va al mismo flujo que por WhatsApp o correo (la IA la lee y pasa por los guardianes)
+  async function sendFile(file: File | undefined) {
+    if (!file || sending) return;
+    dictation.stop();
+    stopSpeaking();
+    setMsgs((m) => [...m, { from: 'laura', text: `[archivo: ${file.name}]`, at: new Date().toISOString() }]);
+    setSending(true);
+    sendingRef.current = true;
+    const reply = (text: string, error = false, card?: ChatCard) =>
+      setMsgs((m) => [...m, { from: 'agente', text, at: new Date().toISOString(), error, card }]);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/chat', { method: 'POST', body: form });
+      const data = (await res.json()) as { reply?: string; error?: string; ids?: number[]; card?: ChatCard };
+      for (const id of data.ids ?? []) seenRef.current.add(id);
+      if (data.reply) reply(data.reply, false, data.card);
+      else reply(data.error ?? 'Algo salió mal.', true);
+    } catch {
+      reply('No hay conexión. Intenta de nuevo.', true);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+      if (fileRef.current) fileRef.current.value = '';
     }
   }
 
@@ -382,6 +410,25 @@ export function ChatClient() {
                 <Icon name="mic" size={18} />
               </button>
             )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/pdf,image/jpeg,image/png,image/webp"
+              className="hidden"
+              aria-hidden="true"
+              tabIndex={-1}
+              onChange={(e) => void sendFile(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={sending}
+              aria-label="Enviar una factura en PDF o foto"
+              title="Enviar una factura en PDF o foto"
+              className="grid size-10 shrink-0 place-items-center rounded-full border bg-belo-canvas text-belo-violet-text hover:border-belo-violet disabled:opacity-50"
+            >
+              <Icon name="receipt" size={18} />
+            </button>
             <input
               ref={inputRef}
               id="msg"

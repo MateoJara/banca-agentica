@@ -7,6 +7,8 @@ clips de la demo hasta las 12:30 p.m., edición y dos ensayos hasta las 2:30 p.m
 Reglas del texto (de `docs/GUIA-CLAUDE.md`): frases llanas, sin listas en el discurso, sin
 "no es X sino Y" y sin frases-eslogan de remate. Pasarlo por `humanizer` antes de grabar.
 
+**Versión 3 (dom 29 nov, mañana).** Aplica los consejos de `docs/PLAN-DOMINGO.md`: el agente escribe cuando pasa algo, se dicen las 910 pruebas y el bloque de Belo cuenta con honestidad que la demo usa un Belo simulado. Texto revisado con `humanizer`. El chat se graba en WhatsApp (número de prueba de Meta, guardado como "Agente Belo"); el chat web queda de respaldo.
+
 **Versión 2 (sáb 28 nov, noche, rediseño D15).** Laura trabaja remoto y le pagan en dólares. Las
 cifras de pantalla son las que comprueba `src/e2e/guion.test.ts` paso a paso; si esa prueba está en
 verde, la demo da exactamente estos números. Cada bloque cabe en su tiempo leyendo a ritmo normal
@@ -30,11 +32,11 @@ Daniel: [por confirmar] qué hace en cámara (puede ir en el cierre o grabar la 
 |---|---|---|---|---|
 | 0:00-0:15 | P4 | Cara a cámara; luego un teléfono con WhatsApp | "Si te pagan en dólares, cada mes tienes que decidir cuánto cambiar, cuánto guardar para impuestos y qué pagar primero. Casi todos lo resuelven cambiando todo de una vez." | Presentación |
 | 0:15-0:35 | P4 | Laura (ilustración o foto genérica). En "con reglas que ella fija", 6 a 8 s de `/reglas` en el teléfono, bajando hasta "Lo que el agente no hace" (toma C0, sin narración nueva) | "Ella es Laura. Trabaja remoto para una empresa de afuera y le pagan en dólares a su Belo. Vive en WhatsApp. Para ella hicimos un agente que le ayuda con esas decisiones desde el chat, con reglas que ella fija." | Impacto |
-| 0:35-1:05 | P3 | C1 "saldo" y C2a: en el panel llega el pago de USD 1.800. En el chat, el reparto (ver tabla de abajo) | "Le llega su pago y el agente le escribe solo. Le propone apartar una parte para impuestos y otra para ahorro, que se quedan en dólares, y cambiar a pesos solo lo que necesita para el mes. Lo demás queda libre para cambiarlo cuando convenga." | Impacto, innovación |
+| 0:35-1:05 | P3 | C1 "saldo" y C2a: en el panel llega el pago de USD 1.800. En el chat, el reparto (ver tabla de abajo) | "El agente le escribe cuando pasa algo que le importa, por ejemplo cuando le llega el pago. Le propone apartar una parte para impuestos y otra para ahorro, que se quedan en dólares, y cambiar a pesos solo lo que necesita para el mes. Lo demás queda libre para cambiarlo cuando convenga." | Impacto, innovación |
 | 1:05-1:30 | P2 | C2b: "sí, adelante" → link → pantalla tipo Belo con el código del correo → "Hecho" en el chat → "metas" | "Ella le responde «sí, adelante», como le respondería a un amigo. El agente le manda el link de Belo y ella aprueba con el código que le llega al correo. El código nunca pasa por el chat y nada se mueve sin su aprobación." | Control humano |
 | 1:30-1:55 | P2 | C3: en el panel el dólar sube a $4.200. Llega la alerta. "dale" → aprobación | "Más tarde el dólar sube por encima del promedio del mes. El agente le avisa una sola vez y le muestra cuánto más recibiría si cambia la mitad de lo que tiene libre. También le dice que no sabe si va a seguir subiendo." | Transparencia, innovación |
 | 1:55-2:15 | P3 | C4: "¿me alcanza para unos tenis de 280 mil?" (o la frase libre si Gemini está activo) y C5: el recordatorio del internet | "Puede escribirle como quiera. Si le cuenta que anda antojada de unos tenis, el agente le dice cuánto le queda sobre su colchón. Las cifras las pone siempre el motor y la IA solo conversa. Un día antes de que venza el internet, se lo recuerda." | Innovación, reglas claras |
-| 2:15-2:40 | P1 | C6: belotag real aprobado en Belo (clip de `docs/CLIP-BELO.md`) y el diagrama con la URL. **Plan B** si no hay clip: la pantalla de aprobación simulada | "Todo corre sobre lo que Belo ofrece hoy. La app habla con Belo por su MCP, con las mismas herramientas para consultar, cotizar y confirmar, y la aprobación es la de Belo. Esta transferencia es real. Los montos usan decimales exactos, hay topes diarios y mensuales y ninguna operación se duplica." **Plan B:** cambiar "Esta transferencia es real" por "En la demo la imitamos con los mismos pasos". | Viabilidad de implementación y técnica |
+| 2:15-2:40 | P1 | C6: el diagrama del README; luego el clip de Belo real (`video/clip-belo-10s.mp4`, 10 s) al lado de nuestro `/aprobar`, para que se vea que la aprobación con código es la misma. Termina en "910 pruebas" sobre el repo | "La demo corre sobre un Belo simulado que habla el MCP de Belo, con las mismas herramientas para consultar, cotizar y confirmar. Para comprobarlo, hicimos una transferencia con una cuenta real: se aprueba con un código del correo, igual que en la demo, y la plata llegó. Por dentro hay 910 pruebas automáticas, montos con decimales exactos y topes diarios y mensuales." Si se quita el clip, se quita la segunda frase. | Viabilidad de implementación y técnica |
 | 2:40-3:00 | Todos | Equipo en cuadro; logo, URL de la demo y del repo | "Somos Piedra-hito. Laura decide qué hacer con cada dólar y aprueba cada movimiento en Belo. El código y la demo están en los links. Gracias." | Presentación |
 
 Si sobra tiempo, en 1:55-2:15 se puede mostrar el **resumen** de la quincena (C7). Si falta, se corta
@@ -64,7 +66,7 @@ Si alguien dice una cifra en voz, que sea una de esta tabla.
 
 ## Lista de clips a grabar (dom, hasta las 12:30 p.m.)
 - [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja la Laura del teléfono), pulsar Reiniciar y comprobar que abre. Reiniciar también deja `/reglas` como al inicio: si alguien cambió el colchón, el reparto o los topes, las cifras del guion no cuadran hasta reiniciar. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
-- [ ] Comprobar que Twilio y Gemini estén en Vercel (P3). Si WhatsApp no responde, C1 a C5 se graban en el chat web `/chat`, que tiene la misma conversación.
+- [x] WhatsApp (Meta) y Gemini activos en producción (dom 29, 10:30 a.m.). Si WhatsApp falla al grabar, C1 a C5 se graban en el chat web `/chat`, que tiene la misma conversación.
 - [ ] Correr antes `npm test -- src/e2e/guion.test.ts`: si está en verde, las cifras de la tabla salen iguales.
 - [ ] Atajo para grabar el chat web: en `/chat` está "Prueba la demo en 4 pasos" (llega el pago, el dólar sube a $4.200, pasa un día, reiniciar). Con `/panel?modo=grabacion` abierto antes en ese navegador, mueve la misma Laura del teléfono. Da las mismas cifras de la tabla.
 - [ ] C0 `/reglas` en el teléfono (375 px), de arriba hasta "Lo que el agente no hace" (8 s). Se graba después de Reiniciar para que salgan los números del guion.
@@ -72,7 +74,7 @@ Si alguien dice una cifra en voz, que sea una de esta tabla.
 - [ ] C3 alerta de tasa con su aprobación (20 s).
 - [ ] C4 "¿me alcanza…?" o la frase libre, y "por qué" (teléfono, 15 s).
 - [ ] C5 recordatorio del internet (10 s).
-- [ ] C6 belotag real aprobado (Mateo, `docs/CLIP-BELO.md`). Si no sale, plan B del bloque 2:15-2:40.
+- [x] C6 belotag real aprobado (Mateo, dom 29 10:09 a.m.). Editado en `video/clip-belo-10s.mp4` (fuera del repo), sin nombre, belotag, referencia ni código.
 - [ ] Diagrama de arquitectura (README) y URL https://banca-agentica-sandy.vercel.app.
 - [ ] Respaldo: los mismos clips grabados en el chat web.
 - [ ] Extra si hubo tiempo: C7 "resumen", "mándale 50 mil a mamá" o la factura con alerta (`/panel` → "Probar una factura" → "Sube 35%").
