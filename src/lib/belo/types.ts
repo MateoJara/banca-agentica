@@ -46,8 +46,13 @@ export type Preview = {
   debits: Money[]; // cuánto sale de cada saldo
 };
 
+// Tasa del dólar: pesos por 1 USDT ahora y el promedio de los últimos 30 días, como string decimal.
+// En Belo real la tasa sale de la cotización (belo_preview_swap); el promedio lo guarda la app.
+export type FxRate = { copPerUsdt: string; avg30d: string; at: string };
+
 export interface BeloClient {
   getBalances(userId: string): Promise<Balance[]>;
+  getFxRate(userId: string): Promise<FxRate>;
   listTransactions(userId: string, since?: string): Promise<Tx[]>;
   listContacts(userId: string): Promise<Contact[]>;
   previewTransfer(input: TransferInput): Promise<Preview>;

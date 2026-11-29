@@ -11,10 +11,21 @@ export type SeedEnvelope = {
   currency: 'COLt' | 'USDT';
 };
 
+// Pagos fijos que el agente le recuerda (fase 4 del rediseño). Montos como string decimal.
+export type SeedBill = {
+  id: string;
+  name: string;
+  belotag: string;
+  amount: string;
+  currency: 'COLt' | 'USDT';
+  dueDay: number; // día del mes en que vence
+};
+
 export type LauraSeed = {
   user: SeedUser;
   rules: Omit<Rule, 'id'>[];
   envelopes: SeedEnvelope[];
+  bills: SeedBill[];
   mockBelo: MockBeloState;
   simNow: string; // hora simulada al arrancar la demo
 };
@@ -37,6 +48,10 @@ export function lauraSeed(): LauraSeed {
     envelopes: [
       { name: 'Viaje', kind: 'goal', target: '3000000.00', balance: '930000.00', currency: 'COLt' },
       { name: 'Redondeo', kind: 'round_up', target: null, balance: '0.00', currency: 'COLt' },
+    ],
+    bills: [
+      { id: 'bill-arriendo', name: 'Arriendo (parte de Laura)', belotag: '@daniel-apto', amount: '1100000.00', currency: 'COLt', dueDay: 1 },
+      { id: 'bill-internet', name: 'Internet', belotag: '@conexion-hogar', amount: '89900.00', currency: 'COLt', dueDay: 30 },
     ],
     mockBelo: lauraInitialState(),
     simNow: '2026-11-28T09:00:00-05:00',

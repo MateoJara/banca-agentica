@@ -20,6 +20,9 @@ class FakeBelo implements BeloClient, MockApprover {
   async getBalances(): Promise<Balance[]> {
     return structuredClone(this.balances);
   }
+  async getFxRate() {
+    return { copPerUsdt: '4000.00', avg30d: '3950.00', at: '2026-11-28T09:00:00-05:00' };
+  }
   async listTransactions(): Promise<Tx[]> {
     return [...this.txs.values()];
   }

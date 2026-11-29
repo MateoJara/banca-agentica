@@ -12,7 +12,15 @@ import { withDemoState } from '@/lib/db/demo-state';
 import { analyzeInvoice, type InvoiceAnalysis } from '@/lib/invoices';
 import { MAX_INVOICE_CHARS } from '@/lib/invoices/extract';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
-import { advanceClock, MAX_ADVANCE_HOURS, resetDemo, simulateInputSchema, simulateTransaction } from './demo';
+import {
+  advanceClock,
+  dollarRateSchema,
+  MAX_ADVANCE_HOURS,
+  resetDemo,
+  setDollarRate,
+  simulateInputSchema,
+  simulateTransaction,
+} from './demo';
 
 function back(error?: string): never {
   revalidatePath('/panel');
@@ -57,6 +65,18 @@ export async function advanceAction(formData: FormData): Promise<void> {
     await run(
       async () => runPipeline(LAURA_ID, await advanceClock(parsed.data)),
       'No se pudo adelantar el reloj',
+    ),
+  );
+}
+
+// Fase 1 del rediseño: el presentador sube o baja el dólar para mostrar las alertas de tasa
+export async function dollarRateAction(formData: FormData): Promise<void> {
+  const parsed = dollarRateSchema.safeParse(String(formData.get('rate') ?? ''));
+  if (!parsed.success) back(parsed.error.issues[0]?.message ?? 'Tasa inválida');
+  back(
+    await run(
+      async () => runPipeline(LAURA_ID, await setDollarRate(parsed.data)),
+      'No se pudo mover el dólar',
     ),
   );
 }

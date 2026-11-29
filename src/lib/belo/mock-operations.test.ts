@@ -28,7 +28,7 @@ describe('BeloMock.previewTransfer', () => {
     const p = await m.previewTransfer(convert450);
     expect(p.approvalUrl).toBe(`/aprobar/${p.beloRef}`);
     expect(p.expiresAt).toBe('2026-11-28T14:15:00.000Z');
-    expect(p.rate).toBe('4000');
+    expect(p.rate).toBe('4000.00');
     expect(p.debits).toEqual([{ amount: '450000.00', currency: 'COLt' }]);
     expect(p.fee.amount).toBe('0.00');
     expect(await saldo(m, 'COLt')).toBe('1450000.00');
@@ -113,5 +113,47 @@ describe('BeloMock.approve', () => {
     expect(m.getApprovalCode(p.beloRef)).toBeUndefined();
     const nuevo = await m.previewTransfer(convert450);
     expect(nuevo.beloRef).not.toBe(p.beloRef);
+  });
+});
+
+describe('BeloMock: tasa del dólar que se mueve (fase 1 del rediseño)', () => {
+  it('arranca en 4.000 con el promedio del mes en 3.950', async () => {
+    const fx = await new BeloMock().getFxRate(LAURA_ID);
+    expect(fx).toMatchObject({ copPerUsdt: '4000.00', avg30d: '3950.00' });
+  });
+
+  it('la conversión usa la tasa del momento, en las dos direcciones', async () => {
+    const c = clock();
+    const m = new BeloMock(c.now);
+    m.setFxRate(LAURA_ID, '4200');
+    const aDolares = await m.previewTransfer({ ...convert450, idemKey: 'a' });
+    expect(aDolares.rate).toBe('4200.00');
+    const aPesos = await m.previewTransfer({
+      ...convert450,
+      amount: { amount: '100.00', currency: 'USDT' },
+      to: { currency: 'COLt' },
+      idemKey: 'b',
+    });
+    expect(aPesos.rate).toBe('4200.00');
+    const code = m.getApprovalCode(aPesos.beloRef)!;
+    await m.approve(aPesos.beloRef, code);
+    expect(await saldo(m, 'COLt')).toBe('1870000.00'); // 1.450.000 + 100 × 4.200
+    expect(await saldo(m, 'USDT')).toBe('20.50');
+  });
+
+  it('no acepta una tasa en cero ni negativa, y reiniciar vuelve a 4.000', async () => {
+    const m = new BeloMock();
+    expect(() => m.setFxRate(LAURA_ID, '0')).toThrow();
+    expect(() => m.setFxRate(LAURA_ID, '-5')).toThrow();
+    m.setFxRate(LAURA_ID, '4300');
+    m.reset();
+    expect((await m.getFxRate(LAURA_ID)).copPerUsdt).toBe('4000.00');
+  });
+
+  it('un estado guardado sin tasa (de antes) carga con la tasa inicial', async () => {
+    const m = new BeloMock();
+    const dump = m.dumpState();
+    m.loadState({ ...dump, states: dump.states.map(([id, s]) => [id, { ...s, fx: undefined }]) });
+    expect((await m.getFxRate(LAURA_ID)).copPerUsdt).toBe('4000.00');
   });
 });

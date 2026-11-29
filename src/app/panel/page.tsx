@@ -3,7 +3,7 @@
 import type { WatchEvent } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';
 import { withDemoState } from '@/lib/db/demo-state';
-import { advanceAction, resetAction, simulateAction } from './actions';
+import { advanceAction, dollarRateAction, resetAction, simulateAction } from './actions';
 import { getBitacora, RULE_LABEL, STATUS_LABEL } from './bitacora';
 import { getDemoSnapshot } from './demo';
 import { InvoiceForm } from './InvoiceForm';
@@ -75,6 +75,10 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
                 <option value="expense">Gasto</option>
                 <option value="income">Ingreso</option>
               </select>
+              <select name="currency" className={input} aria-label="Moneda">
+                <option value="COLt">Pesos</option>
+                <option value="USDT">Dólares (USDT)</option>
+              </select>
               <input
                 name="amount"
                 inputMode="decimal"
@@ -117,6 +121,40 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
           <p className="text-xs opacity-60">
             Reiniciar vuelve saldos, movimientos, propuestas y reloj a los datos de Laura.
           </p>
+        </div>
+
+        <div className="space-y-3 rounded border p-4 sm:col-span-2">
+          <h2 className="font-semibold">Dólar</h2>
+          <p className="text-sm" data-testid="fx">
+            1 USDT = <span className="font-mono">{formatMoney({ amount: snap.fx.copPerUsdt, currency: 'COLt' })}</span>
+            <span className="opacity-60">
+              {' '}
+              · promedio del mes {formatMoney({ amount: snap.fx.avg30d, currency: 'COLt' })}
+            </span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {['3900', '4000', '4100', '4200'].map((r) => (
+              <form key={r} action={dollarRateAction}>
+                <input type="hidden" name="rate" value={r} />
+                <button type="submit" className={btn}>
+                  {formatMoney({ amount: r, currency: 'COLt' })}
+                </button>
+              </form>
+            ))}
+            <form action={dollarRateAction} className="flex gap-2">
+              <input
+                name="rate"
+                inputMode="decimal"
+                required
+                placeholder="4150"
+                aria-label="Pesos por dólar"
+                className={`${input} w-24 font-mono`}
+              />
+              <button type="submit" className={btn}>
+                Mover el dólar
+              </button>
+            </form>
+          </div>
         </div>
       </section>
 
