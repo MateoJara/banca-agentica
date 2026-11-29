@@ -140,6 +140,11 @@ aprobada. Respaldos antes de unir: etiquetas `respaldo/*`. Para volver atrás: `
 | P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
 ## Roto o bloqueado
+- **Cerebro v2 del chat (Mateo, dom 29 madrugada, D20).** El agente ya no cae en "no te entendí" con
+  frases normales: dólar, ahorrar más, cambiar reglas, metas nuevas con plan, abonos, cambiar dólares
+  a pesos (y al revés), gastos, pagos, recordatorios, seguridad (nunca contraseñas) y respaldo amable si
+  Gemini falla. Probado en producción con Gemini. Gemini gratis a veces tarda o responde 503: el plazo
+  subió a 9 s con reintentos. Recorrido guiado desde el chat: `src/app/chat/demo-actions.ts`.
 - **Rediseño D15 (Mateo): fases 1 a 6 en `main`** (la 6: resumen quincenal). Fases 1 a 5 (la 5: conversación tipo amigo con
   Gemini y barandales; **falta probarla con la llave real**, solo está probada con una IA falsa) (la 4: un día antes de que venza el
   internet o el arriendo, el agente lo recuerda y propone pagarlo): el dólar se mueve desde el panel; al
