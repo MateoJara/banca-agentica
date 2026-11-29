@@ -30,6 +30,10 @@ jobs:
         if: steps.proyecto.outputs.existe == 'true'
         run: npm ci
 
+      - name: Lint
+        if: steps.proyecto.outputs.existe == 'true'
+        run: npm run lint
+
       - name: Revisar tipos (contratos entre módulos)
         if: steps.proyecto.outputs.existe == 'true'
         run: npx tsc --noEmit

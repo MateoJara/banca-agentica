@@ -24,8 +24,9 @@ El agente hace esas tareas pequeñas por ella, desde el chat que ya usa:
 4. Al terminar, recibe en una línea qué se hizo, por qué y con cuánta plata. Con **por qué** puede
    pedir el detalle de cualquier propuesta.
 
-Hoy responde "saldo", "menú" y "ayuda"; "metas" y "¿me alcanza para X?" vienen en camino. Nada se
-mueve sin su aprobación y nada pasa de los topes diario y mensual que ella define.
+Hoy responde "saldo", "menú", "ayuda", "metas", "¿me alcanza para X?", "por qué" y "1/2/3", y
+entiende "mándale 50 mil a mamá" y "divide 180 mil entre 4, pagó @sofi". Nada se mueve sin su
+aprobación y nada pasa de los topes diario y mensual que ella define.
 
 ## Cómo cumple el reto
 
@@ -70,8 +71,8 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 
 | Variable | Para qué |
 |---|---|
-| `BELO_MODE` | `mock` (por defecto) o `mcp` |
-| `LLM_PROVIDER`, `GEMINI_API_KEY`, `GROQ_API_KEY` | IA para interpretar y redactar. `none` usa plantillas fijas |
+| `BELO_MODE` | `mock` (por defecto). `mcp` está reservado para la conexión real con Belo, que todavía no está hecha |
+| `LLM_PROVIDER`, `GEMINI_API_KEY` | IA (Gemini) para interpretar frases libres. `none` usa regex y plantillas fijas. Groq queda pendiente |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor) |
 | `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp y el número vinculado de Laura |
 
@@ -110,8 +111,9 @@ Decisiones de diseño que importan:
 
 - **La IA nunca toca la plata.** Solo interpreta lo que escribe Laura y redacta las respuestas. Todo
   lo que devuelve se valida con Zod y, si no cumple el esquema, se descarta.
-- **Belo está detrás de una sola interfaz.** La demo usa `BeloMock`. Pasar al MCP de Belo es cambiar
-  `BELO_MODE`. Lo que sabemos del MCP está en [docs/belo-mcp.md](docs/belo-mcp.md).
+- **Belo está detrás de una sola interfaz.** La demo usa `BeloMock`, que imita las mismas formas de
+  respuesta del MCP de Belo. El adaptador real (`BeloMcp`) todavía no está hecho; con él, pasar al MCP
+  sería cambiar `BELO_MODE`. Lo que sabemos del MCP está en [docs/belo-mcp.md](docs/belo-mcp.md).
 - **Montos como texto decimal** (`"450000.00"`), nunca como número de punto flotante.
 
 El porqué de cada decisión está en [docs/DECISIONES.md](docs/DECISIONES.md).

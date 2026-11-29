@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 5:30 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
+**Última actualización:** sáb 28 nov, 5:40 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
 
@@ -15,7 +15,7 @@ WhatsApp responde "saldo".
 **S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
 y `/panel` cargan (probado sáb 3:00 p.m.).
 
-## Qué funciona hoy (en `main`, 338 pruebas en verde)
+## Qué funciona hoy (en `main`, 340 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
   fija 1 USDT = 4.000 COLt, sin comisión (H-02, P1; issue #6 cerrado).
@@ -47,6 +47,11 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 - Panel con estado compartido en Supabase (`withDemoState`, D11, issue #12). En local sin llaves
   sigue en memoria. Probado en Vercel: la propuesta se mantiene en 8 recargas seguidas.
 - Dividir la cuenta y "mándale X a mamá" por belotag, en el motor y en el chat (H-36, P2 y P3).
+- Comando "metas" con el avance de cada sobre (H-13, P2 y P3), regla de quincena al llegar un ingreso
+  (H-12, P2), vencimiento a los 15 min con aviso a los 10 (H-22, P2) y comparador COLt vs USDT en
+  cada propuesta (H-14, P2).
+- Prueba del guion de punta a punta en `src/e2e/guion.test.ts` (C1 a C3 y Reiniciar, con las cifras
+  del video).
 - Facturas (H-40 y H-41, P4): en `/panel` → "Probar una factura" se pega una cuenta de cobro y el
   agente lee emisor, total, belotag y fecha (reglas fijas; IA validada si hace falta) y avisa si sube
   más de 20% o pide otro belotag. Probado en local con los tres ejemplos y con una instrucción
@@ -57,7 +62,7 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 | Quién | Qué |
 |---|---|
 | P1 Mateo | H-04 clip real en Belo |
-| P2 Motor | H-14 comparador COLt vs USDT |
+| P2 Motor | Apoyo al flujo central y pruebas del dinero (H-14 ya está hecha) |
 | P3 Conversación | Variables de Twilio y Gemini en Vercel, probar WhatsApp en el teléfono; H-34 intérprete IA; #5 |
 | P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
@@ -66,6 +71,16 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   resto prueba en local.** El estado de la demo vive en Supabase (D11) y se comparte entre el panel,
   el chat y `/aprobar`, así que dos personas a la vez se pisan (a las 3:30 p.m. un "1" de P4 no
   encontró propuesta porque otra persona ya había respondido). Antes de grabar: Reiniciar.
+  **Ojo:** probar en local solo aísla si tu `.env.local` no tiene `SUPABASE_URL` ni
+  `SUPABASE_SERVICE_ROLE_KEY`. Con esas llaves, `npm run dev` lee y escribe la misma fila
+  `demo_state` que producción. Para probar en local, déjalas vacías.
+- **El guion promete cosas que el código todavía no hace** (revisión de Mateo, 5:40 p.m.):
+  `BeloMcp` no existe (con `BELO_MODE=mcp` la app lanza error), el explicador es solo plantillas (la
+  IA únicamente interpreta frases) y Groq no está hecho. "Deja siempre 300 mil" responde que se
+  cambia desde el panel, pero el panel no tiene cómo cambiar el colchón. O se ajustan esas frases del
+  guion o se construye lo que falta.
+- **Webhook de WhatsApp sin `after()`**: carga el estado, corre vigía y pipeline, envía por Twilio y
+  llama a la IA antes de responder. Cronometrarlo en la prueba con el teléfono.
 - **Twilio y Gemini no están en Vercel** (P3): faltan `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
   `TWILIO_WHATSAPP_FROM`, `LAURA_PHONE`, `LLM_PROVIDER` y `GEMINI_API_KEY`, y luego Redeploy. Hasta
   entonces WhatsApp y la IA no corren en producción; el chat web sí (con plantillas).
