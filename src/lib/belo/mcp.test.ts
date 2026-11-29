@@ -100,6 +100,11 @@ describe('/api/belo-mcp (MCP por HTTP)', () => {
     process.env.BELO_MCP_TOKEN = 'clave-de-prueba';
     try {
       await expect(httpClient()).rejects.toThrow();
+      // Clave equivocada, del mismo largo, más corta o sin "Bearer": todas se rechazan
+      for (const authorization of ['Bearer clave-de-prueBA', 'Bearer clave', 'clave-de-prueba', 'Bearer clave-de-prueba2']) {
+        const res = await POST(new Request('http://test.local/api/belo-mcp', { method: 'POST', headers: { authorization } }));
+        expect(res.status).toBe(401);
+      }
       const client = await httpClient({ authorization: 'Bearer clave-de-prueba' });
       expect((await client.listTools()).tools.length).toBeGreaterThan(0);
       await client.close();

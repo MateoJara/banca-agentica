@@ -5,9 +5,14 @@ import { z } from 'zod';
 import { getNotifier } from '@/lib/agent';
 import { LAURA_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
+import { CHAT_WINDOW_MS, clientKey, RateLimiter } from '@/lib/channels/rate-limit';
+import { DEMO_SESSION_COOKIE } from '@/lib/db/demo-session';
 import { withDemoState } from '@/lib/db/demo-state';
 
 const Body = z.object({ text: z.string().trim().min(1).max(500) });
+
+// Máximo 20 mensajes por minuto por navegador (o IP): frena scripts que gasten la cuota de la IA
+const limiter = new RateLimiter();
 
 // Conversación guardada (mensajes, respuestas y avisos del agente) que el chat consulta cada pocos
 // segundos. `latest` es el último id del servidor: si es menor que el del chat, hubo un Reiniciar.
@@ -29,6 +34,12 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (!limiter.take(clientKey(req, DEMO_SESSION_COOKIE))) {
+    return NextResponse.json(
+      { error: 'Vas muy rápido. Espera un momento y vuelve a escribir.' },
+      { status: 429, headers: { 'Retry-After': String(CHAT_WINDOW_MS / 1000) } },
+    );
+  }
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'Falta el texto del mensaje.' }, { status: 400 });
