@@ -2,10 +2,10 @@
 // panel, el chat web y /aprobar. Cada paso corre en su propio withDemoState y entre pasos se borra la
 // memoria del proceso, como si Vercel atendiera cada petición en una instancia distinta (D11).
 // Si esta prueba se pone en rojo, la demo que se va a grabar está rota: el nombre del paso dice dónde.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resetDemo } from '@/app/panel/demo';
 import { getNotifier } from '@/lib/agent';
-import { getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getBelo, getBeloMock, LAURA_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { memoryStorage, withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
@@ -15,7 +15,7 @@ import { advanceClock, simulateTransaction } from '@/lib/watcher';
 const storage = memoryStorage();
 
 // Lo que vive en memoria del proceso: se borra para simular otra instancia de Vercel
-const GLOBALS = ['beloMock', 'demoClockMs', 'demoWatcher', 'orchestratorShared', 'notifier'];
+const GLOBALS = ['beloMock', 'beloMcp', 'demoClockMs', 'demoWatcher', 'orchestratorShared', 'notifier'];
 function otraInstancia() {
   const g = globalThis as Record<string, unknown>;
   for (const k of GLOBALS) delete g[k];
@@ -43,9 +43,19 @@ const conversacion = () =>
 
 let ref = '';
 
-describe('guion del video, de punta a punta', () => {
+// El guion corre con el Belo simulado directo y por MCP (las herramientas de Belo): debe dar lo mismo
+describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)', (mode) => {
   beforeAll(async () => {
+    process.env.BELO_MODE = mode;
     await paso(resetDemo);
+  });
+  afterAll(() => {
+    delete process.env.BELO_MODE;
+  });
+
+  it(`usa el Belo ${mode === 'mcp' ? 'por MCP' : 'directo'}`, async () => {
+    const nombre = await paso(async () => getBelo().constructor.name);
+    expect(nombre).toBe(mode === 'mcp' ? 'BeloMcpClient' : 'BeloMock');
   });
 
   it('C1: "saldo" muestra los saldos iniciales de Laura', async () => {

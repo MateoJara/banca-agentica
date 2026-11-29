@@ -182,6 +182,15 @@ export class BeloMock implements BeloClient {
     throw new Error(`No existe la operación ${ref}`);
   }
 
+  // Confirmar una cotización (belo_confirm). En Belo real la operación queda esperando que la persona
+  // apruebe en la app o con el código; aquí ya quedó en awaiting_approval desde el preview, así que
+  // confirmar solo devuelve su estado. Repetirlo es seguro.
+  async confirm(ref: string): Promise<Tx> {
+    const op = this.ops.get(ref);
+    if (!op) throw new Error(`No existe la cotización ${ref}`);
+    return structuredClone(op.tx);
+  }
+
   // --- Solo del mock: en Belo real esto pasa dentro de Belo (link + código por correo) ---
 
   // Gasto o ingreso de Laura por fuera del agente: mueve el saldo y queda en los movimientos

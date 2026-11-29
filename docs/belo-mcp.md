@@ -41,3 +41,21 @@ BTC, ETH, USDT, USDC, SOL y tokens de moneda local: ARGt, BRAt, MEXt, CHLt, **CO
 - **No sirve una idea basada en mover plata a alcancías**, porque el MCP no lo permite. Lo que sí se puede es "ahorrar" convirtiendo a una moneda que rinde, por ejemplo de COLt a USDT.
 - **Hay que tener una versión simulada (mock)** con estas mismas formas de respuesta, para desarrollar sin depender de la conexión.
 - **No guardamos datos reales de cuentas en el repositorio**, porque es público.
+
+## El Belo simulado de la app habla MCP (D14)
+
+Con `BELO_MODE=mcp`, la app no llama al simulador directamente: usa un cliente MCP (`src/lib/belo/mcp-client.ts`) contra un servidor MCP (`src/lib/belo/mcp-server.ts`) que expone los datos ficticios de Laura con los nombres de herramientas de Belo:
+
+| Herramienta | Qué hace en el simulado |
+|---|---|
+| `belo_get_balances` | Saldos de Laura por moneda, con `yield.rate` y `earned` |
+| `belo_list_transactions` / `belo_get_transaction` | Movimientos y estado de una operación (`awaiting_approval`, `pending`, `success`, `failed`) |
+| `belo_list_contacts` | Contactos con su belotag |
+| `belo_get_transfer_networks` | BELOTAG sin comisión ni mínimo |
+| `belo_preview_transfer` / `belo_preview_swap` | Cotización por belotag o conversión. No mueve plata |
+| `belo_confirm` | Confirma la cotización; queda esperando la aprobación de Laura en la pantalla tipo Belo (`/aprobar`) |
+
+- Dentro de la app, el cliente y el servidor se conectan en el mismo proceso, para compartir el estado que carga `withDemoState`.
+- El mismo servidor está publicado en `https://banca-agentica-sandy.vercel.app/api/belo-mcp` (Streamable HTTP, sin sesión). Cualquier cliente MCP, incluido Claude Desktop, puede conectarse. Si existe `BELO_MCP_TOKEN`, pide `Authorization: Bearer <clave>`.
+- Pasar a Belo real es cambiar el transporte a `https://b2b.belo.app/mcp` con el token OAuth. La app ya está registrada en el servidor de autorización de Belo (`bifrost.belo.app`, cliente público con PKCE y regreso a `http://127.0.0.1`).
+- Los nombres `belo_preview_swap` y `belo_confirm` siguen la descripción del MCP de Belo (preview y confirmación). [por confirmar] los nombres exactos de esas dos herramientas en Belo real.

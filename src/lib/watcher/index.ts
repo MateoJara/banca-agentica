@@ -5,7 +5,7 @@
 import Decimal from 'decimal.js';
 import { z } from 'zod';
 import type { Currency, WatchEvent } from '@/contratos';
-import { getBeloMock, LAURA_ID, type Balance, type Tx } from '@/lib/belo';
+import { getBelo, getBeloMock, LAURA_ID, type Balance, type Tx } from '@/lib/belo';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import { advance, nowIso, resetClock } from './clock';
 import { DEFAULT_WATCHER_CONFIG, initialMemory, runWatch, type WatcherConfig, type WatcherMemory } from './watcher';
@@ -54,9 +54,9 @@ registerDemoPart('watcher', {
   },
 });
 
-// Corre el vigía sobre el estado actual del mock. Devuelve solo lo nuevo.
+// Corre el vigía sobre los movimientos y saldos de Belo (por MCP si BELO_MODE=mcp). Devuelve solo lo nuevo.
 export async function runWatcher(userId: string = LAURA_ID): Promise<WatchEvent[]> {
-  const belo = getBeloMock();
+  const belo = getBelo();
   const [transactions, balances] = await Promise.all([belo.listTransactions(userId), belo.getBalances(userId)]);
   const s = state();
   s.memory ??= initialMemory(transactions);
