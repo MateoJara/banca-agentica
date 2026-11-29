@@ -83,3 +83,15 @@ describe('openCardIndex', () => {
     expect(openCardIndex([propuesta, laura, agente])).toBe(-1);
   });
 });
+
+describe('pegar texto de varias líneas', () => {
+  it('reconoce cuándo un texto pegado trae varias líneas con contenido', async () => {
+    const { isMultiline, MAX_PASTE_CHARS } = await import('./chat-logic');
+    const { MAX_INVOICE_CHARS } = await import('@/lib/invoices/extract');
+    expect(isMultiline('Cuenta de cobro\nTOTAL $89.900')).toBe(true);
+    expect(isMultiline('Cuenta de cobro\r\n\r\nTOTAL $89.900')).toBe(true);
+    expect(isMultiline('saldo')).toBe(false);
+    expect(isMultiline('saldo\n\n   ')).toBe(false);
+    expect(MAX_PASTE_CHARS).toBe(MAX_INVOICE_CHARS);
+  });
+});

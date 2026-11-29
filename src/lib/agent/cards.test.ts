@@ -139,3 +139,12 @@ describe('comando reglas', () => {
     expect(card).toMatchObject({ kind: 'balance', cushion: '300000', goal: { name: 'Viaje', percent: 31 } });
   });
 });
+
+describe('tarjeta de saldo con meta en dólares', () => {
+  it('lleva la moneda de la meta para no mostrar dólares con signo de pesos', () => {
+    const card = balanceCard([{ amount: '1450000.00', currency: 'COLt' }], '300000', {
+      id: 'env-ahorro', name: 'Ahorro', saved: '460.00', target: '5000.00', percent: 9, currency: 'USDT',
+    });
+    expect(card.kind === 'balance' && card.goal?.currency).toBe('USDT');
+  });
+});

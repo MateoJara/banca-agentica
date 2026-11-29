@@ -37,6 +37,27 @@ tarea, y después revisa "Avisos pendientes para el equipo" (más abajo) por si 
    teléfono, grabar, enviar) y los avisos sin marcar de abajo. Lo más importante: `BELO_MCP_TOKEN` en Vercel
    y decidir si los avisos de WhatsApp salen por Meta o por Twilio.
 
+## Rama `Alpha1.0`: todo junto y probado en localhost (dom 29 nov, madrugada; P3)
+`main` (`cd47d66`) + resumen del año (`feat/dashboard-resumen`) + facturas por foto (`feat/facturas-por-foto`).
+1.026 pruebas en verde, lint, tipos y build. Recorrido completo en el navegador: Reiniciar, pago de USD 1.800
+→ propuesta → "sí, adelante" → `/aprobar` (código malo rechazado, el bueno pegado con espacio aprueba) → alerta
+del dólar a $4.200 ($925.050) → "dale"; los comandos del chat (saldo, menú, ayuda, por qué, metas, resumen,
+dólar, ¿me alcanza?, pagos, recordatorio, envío, dividir, cambiar dólares, apartar para una meta, reglas,
+ahorrar más, saludo y texto sin sentido); Después y No, gracias; reloj +24 h (recordatorio del internet);
+gasto simulado y Rechazar; las 3 facturas de ejemplo del panel; crear meta y sus errores; Reglas con choque de
+campos, guardar y Deshacer; Perfiles con "Usar este perfil" y Deshacer; Historial con filtros y CSV; Resumen con
+el gasto simulado y las dos descargas; Privacidad (descargar y borrar mis datos); 404; las 10 pantallas a 375 px
+sin desbordes; consola y servidor sin errores.
+
+Errores encontrados y corregidos:
+1. **Factura pegada en el chat:** el campo de una línea borraba los saltos de línea ("Cuenta de cobroConexión…")
+   y la factura no se reconocía. Ahora el texto pegado de varias líneas se manda tal cual, y `/api/chat` acepta
+   hasta 4.000 caracteres si el mensaje trae saltos de línea (una línea sigue con tope de 500).
+2. **Tarjeta de saldo:** la meta Ahorro (en dólares) salía como "$460 de $5.000". Ahora usa la moneda de la meta.
+3. **"Quiero ahorrar para un viaje de 2 millones"** (botón del chat) respondía solo "Ya tienes una meta que se
+   llama Viaje." Ahora dice cuánto lleva y cómo abonarle.
+4. **Crear meta:** el error decía "sin puntos ni comas" aunque "3.500.000" sí se acepta. Ahora da un ejemplo.
+
 ## Resumen del año en `/resumen` (dom 29 nov, madrugada; P3, rama `feat/dashboard-resumen`)
 Nueva pestaña **Resumen** en la barra (D23), como `Resumen.xlsx`: balance del año y tasa de ahorro, ingresos,
 gastos, lo apartado por el agente y meses sobre el presupuesto (las cifras cuentan hacia arriba al abrir).

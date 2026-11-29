@@ -71,8 +71,8 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
                 <span style={{ width: `${Math.max(card.goal.percent, card.goal.percent > 0 ? 3 : 0)}%` }} />
               </div>
               <p className="mt-1.5 text-xs text-belo-muted">
-                {formatMoney({ amount: card.goal.saved, currency: 'COLt' })} de{' '}
-                {formatMoney({ amount: card.goal.target, currency: 'COLt' })}
+                {formatMoney({ amount: card.goal.saved, currency: card.goal.currency ?? 'COLt' })} de{' '}
+                {formatMoney({ amount: card.goal.target, currency: card.goal.currency ?? 'COLt' })}
               </p>
             </div>
           )}

@@ -8,8 +8,18 @@ import { processInbound } from '@/lib/channels/inbound';
 import { CHAT_WINDOW_MS, clientKey, RateLimiter } from '@/lib/channels/rate-limit';
 import { DEMO_SESSION_COOKIE } from '@/lib/db/demo-session';
 import { withDemoState } from '@/lib/db/demo-state';
+import { MAX_INVOICE_CHARS } from '@/lib/invoices/extract';
 
-const Body = z.object({ text: z.string().trim().min(1).max(500) });
+// Un mensaje normal llega hasta 500 caracteres; un texto pegado de varias líneas (una factura) hasta el
+// largo máximo de una factura
+const Body = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_INVOICE_CHARS)
+    .refine((t) => t.length <= 500 || t.includes('\n')),
+});
 
 // Máximo 20 mensajes por minuto por navegador (o IP): frena scripts que gasten la cuota de la IA
 const limiter = new RateLimiter();

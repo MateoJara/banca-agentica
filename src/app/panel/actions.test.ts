@@ -77,7 +77,7 @@ describe('metas', () => {
     expect(await destino(() => actions.createGoalAction(form({ name: 'Moto', target: '4.000.000', deadline: '2027-06-30' })))).toBe('/metas');
     expect(getOrchestrator().getGoals(LAURA_ID).map((g) => g.name)).toContain('Moto');
     const url = await destino(() => actions.createGoalAction(form({ name: 'Moto 2', target: 'mucho' })));
-    expect(decodeURIComponent(url)).toContain('/metas?error=El objetivo va solo con números');
+    expect(decodeURIComponent(url)).toContain('/metas?error=El objetivo va en números, por ejemplo');
   });
   it('mover entre sobres inexistentes da error en /metas', async () => {
     const url = await destino(() => actions.moveToGoalAction(form({ fromId: 'x', toId: 'y' })));

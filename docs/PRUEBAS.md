@@ -2,16 +2,16 @@
 
 Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
 
-**Última corrida:** dom 29 nov 2026, en la rama `feat/dashboard-resumen` (sobre `main` `8dbf8b6`): 835 pruebas en 79 archivos, todas en verde.
+**Última corrida:** dom 29 nov 2026, en la rama `Alpha1.0` (`main` `cd47d66` + resumen del año + facturas por foto + correcciones de la prueba completa en localhost): 1.026 pruebas en 98 archivos, todas en verde.
 
 | Resultado | Valor |
 |---|---|
-| Pruebas | **835 pasan, 0 fallan** (786 de `main` más 49 del resumen del año) |
-| Archivos de prueba | 79 |
+| Pruebas | **1.026 pasan, 0 fallan** (todo `main` más el resumen del año, las facturas por foto y 4 de la prueba completa) |
+| Archivos de prueba | 98 |
 | Tiempo | unos 2 s en total (fuera de iCloud) |
 | Lint (`npm run lint`) | sin errores ni avisos |
 | Tipos (`tsc --noEmit`) | sin errores |
-| Compilación (`next build`) | correcta, con `/resumen`, `/api/resumen/excel` y `/api/resumen/pdf` |
+| Compilación (`next build`) | correcta, 21 rutas |
 | Antes de este trabajo | 590 pruebas en 52 archivos |
 
 ## Cómo correrlas

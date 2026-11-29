@@ -59,7 +59,7 @@ export function balanceCard(balances: Money[], cushion?: string, goal?: GoalProg
     kind: 'balance',
     balances,
     ...(cushion && Number(cushion) > 0 ? { cushion } : {}),
-    ...(goal ? { goal: { name: goal.name, saved: goal.saved, target: goal.target, percent: goal.percent } } : {}),
+    ...(goal ? { goal: { name: goal.name, saved: goal.saved, target: goal.target, percent: goal.percent, currency: goal.currency } } : {}),
   };
 }
 

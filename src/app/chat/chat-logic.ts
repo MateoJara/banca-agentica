@@ -67,3 +67,11 @@ export function openCardIndex(msgs: readonly ChatMsg[]): number {
   if (last === -1) return -1;
   return msgs.slice(last + 1).some((m) => m.from === 'laura') ? -1 : last;
 }
+
+// Lo más largo que se pega de una vez (una factura). Debe ser igual a MAX_INVOICE_CHARS de lib/invoices.
+export const MAX_PASTE_CHARS = 4000;
+
+/** Texto pegado con dos o más líneas con contenido (una factura, una lista): se manda sin juntar las líneas. */
+export function isMultiline(text: string): boolean {
+  return text.split(/\r?\n/).filter((l) => l.trim() !== '').length >= 2;
+}

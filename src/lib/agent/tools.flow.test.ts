@@ -137,6 +137,11 @@ describe('metas y ahorro (revisión)', () => {
     const r = getOrchestrator().addGoal(LAURA_ID, 'Viajé', { amount: '1000000.00', currency: 'COLt' });
     expect(r).toMatchObject({ ok: false });
   });
+  it('si la meta ya existe, dice cómo va y cómo abonarle (el botón "viaje de 2 millones" no queda sin salida)', async () => {
+    const r = await say('quiero ahorrar para un viaje de 2 millones');
+    expect(r).toContain('Ya tienes la meta *Viaje*: llevas $930.000 de $3.000.000 (31%).');
+    expect(r).toContain('aparta 200 mil para viaje');
+  });
   it('con el ahorro en 12,5% sugiere un número entero que sí se entiende', async () => {
     await say('sube el ahorro a 12%');
     const r = await say('quiero ahorrar más');

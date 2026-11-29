@@ -88,7 +88,7 @@ export const goalInputSchema = z.object({
   target: z
     .string()
     .trim()
-    .regex(/^\d+$/, 'El objetivo va solo con números, sin puntos ni comas')
+    .regex(/^\d+$/, 'El objetivo va en números, por ejemplo 3.500.000')
     .refine((v) => Number(v) >= 10_000 && Number(v) <= 10_000_000_000, 'El objetivo debe estar entre $10.000 y $10.000.000.000'),
   deadline: z
     .string()

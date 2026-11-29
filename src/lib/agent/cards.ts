@@ -2,7 +2,7 @@
 // WhatsApp; la tarjeta es solo datos (montos como string decimal, fechas ISO) para que el chat web
 // dibuje mejor la propuesta, la aprobación, el aviso de vencimiento y el resumen de cuenta.
 // Archivo sin dependencias de servidor: el chat del navegador importa estos tipos.
-import type { Money, RuleType } from '@/contratos';
+import type { Currency, Money, RuleType } from '@/contratos';
 
 export type ChatCard =
   | {
@@ -40,7 +40,8 @@ export type ChatCard =
       kind: 'balance';
       balances: Money[];
       cushion?: string;
-      goal?: { name: string; saved: string; target: string; percent: number };
+      // currency: la meta Ahorro va en dólares (P2); sin ella se asume pesos (tarjetas guardadas antes)
+      goal?: { name: string; saved: string; target: string; percent: number; currency?: Currency };
     };
 
 export type { RuleType };

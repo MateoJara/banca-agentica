@@ -8,7 +8,7 @@ import type { ChatCard } from '@/lib/agent/cards';
 import { Actions, CardView } from './ChatCards';
 import { runDemoStep, type DemoStep } from './demo-actions';
 import { DemoGuideAside, DemoGuideInline } from './DemoGuide';
-import { openCardIndex, splitAgentText, splitBold } from './chat-logic';
+import { isMultiline, MAX_PASTE_CHARS, openCardIndex, splitAgentText, splitBold } from './chat-logic';
 import { canSpeak, RATES, speak, stopSpeaking, useDictation } from './voice';
 import { looksLikeImage, prepareInvoicePhoto } from './photo-resize';
 import { FOTO_RECIBIDA } from '@/lib/invoices/photo-shared';
@@ -546,6 +546,14 @@ export function ChatClient() {
                 if (img) {
                   e.preventDefault();
                   void sendPhoto(img);
+                  return;
+                }
+                // Un campo de una línea borra los saltos de línea al pegar ("Cuenta de cobroConexión…") y la
+                // factura ya no se reconoce. El texto de varias líneas se manda tal cual, como la foto pegada.
+                const pasted = e.clipboardData.getData('text/plain');
+                if (isMultiline(pasted)) {
+                  e.preventDefault();
+                  void sendText([text.trim(), pasted].filter(Boolean).join('\n').slice(0, MAX_PASTE_CHARS));
                 }
               }}
               placeholder={dictation.listening ? 'Escuchando… habla ahora' : 'Escribe un mensaje o comando…'}

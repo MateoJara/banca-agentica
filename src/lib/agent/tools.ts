@@ -162,7 +162,21 @@ export async function runTool(userId: string, cmd: ToolCommand, deps: ToolDeps):
 
     case 'create_goal': {
       const r = deps.addGoal(userId, cmd.name, cmd.target);
-      if (!r.ok) return `${r.reason}.`;
+      if (!r.ok) {
+        // Si la meta ya existe, se cuenta cómo va y cómo abonarle en vez de dejar la conversación sin salida
+        // (pasaba con el botón "Quiero ahorrar para un viaje de 2 millones", porque Laura ya tiene la meta Viaje)
+        const same = deps.findGoal(userId, cmd.name).find((e) => e.kind === 'goal' && e.target);
+        if (same) {
+          const saved = money({ amount: same.balance, currency: same.currency });
+          const target = money({ amount: same.target!, currency: same.currency });
+          const pct = Math.min(100, Math.floor(new Decimal(same.balance).div(same.target!).times(100).toNumber()));
+          return [
+            `Ya tienes la meta *${same.name}*: llevas ${saved} de ${target} (${pct}%).`,
+            `Para abonarle dime por ejemplo *aparta 200 mil para ${same.name.toLowerCase()}*, o crea otra con otro nombre: *quiero ahorrar para un computador de 3 millones*.`,
+          ].join('\n');
+        }
+        return `${r.reason}.`;
+      }
       const g = r.goal;
       const lines = [`Listo, creé tu meta *${g.name}*: ${money({ amount: g.target!, currency: g.currency })}.`];
       if (g.currency === 'COLt') {

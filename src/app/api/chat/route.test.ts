@@ -33,6 +33,14 @@ describe('POST /api/chat', () => {
     expect(processInbound).not.toHaveBeenCalled();
   });
 
+  it('una factura pegada (varias líneas) puede pasar de 500 letras, hasta el largo máximo de una factura', async () => {
+    const factura = `Cuenta de cobro\nConexión Hogar\n${'Detalle del servicio. '.repeat(40)}\nTOTAL A PAGAR: $89.900`;
+    expect(factura.length).toBeGreaterThan(500);
+    expect((await post({ text: factura })).status).toBe(200);
+    expect(processInbound.mock.calls[0][0].text).toContain('\nTOTAL A PAGAR');
+    expect((await post({ text: `a\n${'b'.repeat(4000)}` })).status).toBe(400);
+  });
+
   it('un texto válido llega como mensaje web de Laura y vuelve la respuesta con sus ids', async () => {
     const res = await post({ text: '  saldo ' });
     expect(res.status).toBe(200);
