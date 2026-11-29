@@ -47,9 +47,17 @@ export function lauraSeed(): LauraSeed {
       {
         userId: LAURA_ID,
         type: 'income_split',
-        params: { taxPercent: '15', savePercent: '20', taxEnvelopeId: 'env-impuestos', saveEnvelopeId: 'env-ahorro' },
+        params: {
+          taxPercent: '15',
+          savePercent: '20',
+          taxEnvelopeId: 'env-impuestos',
+          saveEnvelopeId: 'env-ahorro',
+          monthlyPesos: '3000000',
+        },
         active: true,
       },
+      // Avisa cuando el dólar está 3% o más sobre el promedio del mes y propone cambiar la mitad de lo libre
+      { userId: LAURA_ID, type: 'fx_alert', params: { minAboveAvgPercent: '3', convertPercent: '50', minFreeUsdt: '50' }, active: true },
       // Laura gana unos USD 1.800 al mes (~7,2 millones): topes a su medida
       { userId: LAURA_ID, type: 'daily_cap', params: { amount: '8000000' }, active: true },
       { userId: LAURA_ID, type: 'monthly_cap', params: { amount: '15000000' }, active: true },
@@ -57,7 +65,7 @@ export function lauraSeed(): LauraSeed {
     envelopes: [
       // El id de cada sobre es "env-" + nombre en minúsculas (lib/orchestrator)
       { name: 'Impuestos', kind: 'general', target: null, balance: '0.00', currency: 'USDT' },
-      { name: 'Ahorro', kind: 'goal', target: '5000.00', balance: '1200.00', currency: 'USDT' },
+      { name: 'Ahorro', kind: 'goal', target: '5000.00', balance: '100.00', currency: 'USDT' },
       { name: 'Viaje', kind: 'goal', target: '3000000.00', balance: '930000.00', currency: 'COLt' },
       { name: 'Redondeo', kind: 'round_up', target: null, balance: '0.00', currency: 'COLt' },
     ],

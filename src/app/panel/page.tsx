@@ -31,6 +31,8 @@ function describeEvent(e: WatchEvent): string {
       return `Saldo quieto: ${formatMoney(e.available)} sin movimiento desde ${hora.format(new Date(e.idleSince))}`;
     case 'round_up_batch':
       return `Lote de redondeo del día · ${hora.format(new Date(e.at))}`;
+    case 'fx_rate':
+      return `Dólar a ${formatMoney({ amount: e.copPerUsdt, currency: 'COLt' })} (promedio ${formatMoney({ amount: e.avg30d, currency: 'COLt' })}) · ${hora.format(new Date(e.at))}`;
   }
 }
 

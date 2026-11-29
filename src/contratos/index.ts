@@ -11,11 +11,14 @@ export type RuleType =
   | 'round_up'
   | 'payday'
   | 'income_split'
+  | 'fx_alert'
   | 'daily_cap'
   | 'monthly_cap'
   | 'manual_transfer';
 // income_split (D15): al llegar un pago en USDT, aparta % en sobres (se quedan en dólares) y cambia
-// el resto a pesos. Params: { taxPercent: "15", savePercent: "20", taxEnvelopeId, saveEnvelopeId }
+// el resto a pesos. Params: { taxPercent: "15", savePercent: "20", taxEnvelopeId, saveEnvelopeId, monthlyPesos? }
+// fx_alert (D15): si el dólar está sobre el promedio del mes, propone cambiar parte de los dólares libres.
+// Params: { minAboveAvgPercent: "3", convertPercent: "50", minFreeUsdt: "50" }
 // manual_transfer: pedido directo de Laura por el chat ("mándale…", "divide…", H-36). No es una regla
 // configurable: nunca va en la tabla rules, solo en proposals.rule_type (issue #14).
 export type Rule = {
@@ -34,7 +37,8 @@ export type WatchEvent =
   | { kind: 'expense_detected'; txId: string; amount: Money; at: string }
   | { kind: 'income_detected'; txId: string; amount: Money; at: string }
   | { kind: 'idle_balance'; available: Money; idleSince: string }
-  | { kind: 'round_up_batch'; at: string };
+  | { kind: 'round_up_batch'; at: string }
+  | { kind: 'fx_rate'; copPerUsdt: string; avg30d: string; at: string }; // D15: cambió la tasa del dólar
 
 // Estados de una propuesta u operación
 export type OpStatus =

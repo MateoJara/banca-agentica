@@ -6,6 +6,8 @@ import type { Proposal, Rule, WatchEvent } from '@/contratos';
 import { getBelo, type BeloClient, type Tx } from '@/lib/belo';
 import { announceProposal, explainResult, formatMoney, getNotifier } from '@/lib/agent';
 import { evaluateIdleBalance, type ProposalDraft } from '@/lib/engine/idle-balance';
+import Decimal from 'decimal.js';
+import { evaluateFxAlert } from '@/lib/engine/fx-alert';
 import { evaluateIncomeSplit } from '@/lib/engine/income-split';
 import { evaluatePayday } from '@/lib/engine/payday';
 import { evaluateRoundUpBatch, type Expense } from '@/lib/engine/round-up';
@@ -73,7 +75,24 @@ export async function processWatchEvents(
         const payday = ruleOf('payday');
         const incomeSplit = ruleOf('income_split');
 
-        if (event.kind === 'idle_balance' && idle) {
+        const fxAlert = ruleOf('fx_alert');
+        if (event.kind === 'fx_rate' && fxAlert) {
+          // D15: dólar alto → cambiar parte de los dólares libres. Los sobres en USDT no se tocan.
+          const usdt = balances.find((b) => b.currency === 'USDT');
+          const reserved = orchestrator
+            .envelopes(userId)
+            .filter((e) => e.currency === 'USDT')
+            .reduce((sum, e) => sum.plus(e.balance), new Decimal(0));
+          draft = evaluateFxAlert({
+            userId,
+            rule: fxAlert,
+            event,
+            usdtBalance: { amount: usdt?.available ?? '0.00', currency: 'USDT' },
+            reservedUsdt: reserved.toFixed(2),
+            now,
+            existingIdemKeys,
+          });
+        } else if (event.kind === 'idle_balance' && idle) {
           draft = evaluateIdleBalance({ userId, event, rule: idle, now, existingIdemKeys });
         } else if (event.kind === 'round_up_batch' && roundUp) {
           draft = evaluateRoundUpBatch({ userId, rule: roundUp, expenses: expensesFrom(txs), balance, now, existingIdemKeys });

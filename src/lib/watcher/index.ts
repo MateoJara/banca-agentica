@@ -119,8 +119,11 @@ export const dollarRateSchema = z
   .pipe(z.string().regex(/^\d{3,5}(\.\d{1,2})?$/, 'La tasa va en pesos por dólar, por ejemplo 4200'));
 
 export async function setDollarRate(copPerUsdt: string): Promise<WatchEvent[]> {
-  getBeloMock().setFxRate(LAURA_ID, dollarRateSchema.parse(copPerUsdt));
-  return runWatcher();
+  const fx = getBeloMock().setFxRate(LAURA_ID, dollarRateSchema.parse(copPerUsdt));
+  const events = await runWatcher();
+  const event: WatchEvent = { kind: 'fx_rate', copPerUsdt: fx.copPerUsdt, avg30d: fx.avg30d, at: fx.at };
+  state().events = [event, ...state().events].slice(0, MAX_EVENTS);
+  return [...events, event];
 }
 
 export type DemoSnapshot = {

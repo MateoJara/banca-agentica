@@ -20,6 +20,7 @@ export const RULE_NAMES: Record<RuleType, string> = {
   round_up: 'redondeo',
   payday: 'quincena',
   income_split: 'reparto de tu pago',
+  fx_alert: 'alerta de tasa',
   daily_cap: 'tope diario',
   monthly_cap: 'tope mensual',
   manual_transfer: 'pedido tuyo', // H-36, contrato #14 (P1)
@@ -76,6 +77,7 @@ function balanceAfterText(m: Money): string {
 /** Mensaje corto de la propuesta (≤ 6 líneas para WhatsApp) y su porqué. */
 export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Explanation {
   if (p.ruleType === 'income_split') return { short: splitProposalText(p), why: explainWhy(p) };
+  if (p.ruleType === 'fx_alert') return { short: fxProposalText(p), why: explainWhy(p) };
   const regla = ruleName(p.ruleType);
   const lines: string[] = [];
 
@@ -111,6 +113,7 @@ function splitParts(p: ExplainableProposal) {
     rate: cop(i.rate ?? '0'),
     taxPct: `${(i.taxPercent ?? '0').replace('.', ',')}%`,
     savePct: `${(i.savePercent ?? '0').replace('.', ',')}%`,
+    free: i.free && new Decimal(i.free).gt(0) ? usd(i.free) : null,
   };
 }
 
@@ -121,6 +124,7 @@ function splitProposalText(p: ExplainableProposal): string {
     `• Impuestos: ${s.tax} (${s.taxPct}), se quedan en dólares`,
     `• Ahorro: ${s.save} (${s.savePct}), también en dólares`,
     `• Para el mes: ${s.toPesos} a pesos, son ${s.pesos} con el dólar a ${s.rate}`,
+    ...(s.free ? [`• Libres: ${s.free} en dólares, te aviso cuando el dólar esté bueno para cambiarlos`] : []),
     OPCIONES,
   ].join('\n');
 }
@@ -141,7 +145,45 @@ function splitWhy(p: ExplainableProposal): string {
     `• Cuenta: ${p.calculation}.`,
     '• Lo de impuestos y ahorro no se cambia: queda en dólares, marcado en tus sobres.',
     `• Solo cambio a pesos lo que necesitas para el mes, con la tasa de hoy (${s.rate}).`,
+    ...(s.free ? [`• ${s.free} quedan libres en dólares: no cambio todo de una vez, te aviso cuando la tasa convenga.`] : []),
     'Nada se mueve sin tu aprobación en Belo.',
+  ].join('\n');
+}
+
+// --- D15 Alerta de tasa ---
+function fxParts(p: ExplainableProposal) {
+  const i = p.inputs;
+  return {
+    rate: cop(i.rate ?? '0'),
+    avg: cop(i.avg30d ?? '0'),
+    above: `${i.abovePercent ?? '0'}%`,
+    free: usd(i.free ?? '0'),
+    amount: usd(p.amount.amount),
+    pesos: cop(i.copEquivalent ?? '0'),
+    extra: cop(i.extraVsAvg ?? '0'),
+    pct: `${(i.convertPercent ?? '0').replace('.', ',')}%`,
+  };
+}
+
+function fxProposalText(p: ExplainableProposal): string {
+  const s = fxParts(p);
+  return [
+    `Ojo: el dólar está a ${s.rate}, ${s.above} por encima del promedio del mes (${s.avg}).`,
+    `Tienes ${s.free} libres, sin contar impuestos ni ahorro.`,
+    `Te propongo cambiar ${s.amount} hoy: recibes ${s.pesos}, unos ${s.extra} más que al promedio.`,
+    'No sé si va a seguir subiendo, por eso solo una parte.',
+    OPCIONES,
+  ].join('\n');
+}
+
+function fxWhy(p: ExplainableProposal): string {
+  const s = fxParts(p);
+  return [
+    `Por qué te propuse cambiar ${s.amount} a pesos:`,
+    `• Regla: ${ruleName(p.ruleType)}. Te aviso cuando el dólar pasa el promedio del mes y propongo cambiar el ${s.pct} de lo libre.`,
+    `• Cuenta: ${p.calculation}.`,
+    '• Lo que tienes en tus sobres de impuestos y ahorro no lo toco.',
+    'Es una comparación con el promedio, no una predicción. Nada se mueve sin tu aprobación en Belo.',
   ].join('\n');
 }
 
@@ -156,6 +198,7 @@ const INPUT_LABELS: Record<string, (v: string) => string> = {
 /** El "por qué": regla, datos usados y la cuenta paso a paso. */
 export function explainWhy(p: ExplainableProposal): string {
   if (p.ruleType === 'income_split') return splitWhy(p);
+  if (p.ruleType === 'fx_alert') return fxWhy(p);
   const datos = Object.entries(p.inputs).map(([k, v]) => (INPUT_LABELS[k] ? INPUT_LABELS[k](v) : `${k}: ${v}`));
   const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${ruleName(p.ruleType)}.`];
   if (datos.length) lines.push(`• Datos: ${datos.join(' · ')}.`);
@@ -213,6 +256,10 @@ export function explainResult(op: Pick<Operation, 'status'>, p: ExplainablePropo
       return `Aprobado. Belo está procesando: ${actionText(p)}.`;
     case 'success':
       if (p.ruleType === 'income_split') return splitDoneText(p);
+      if (p.ruleType === 'fx_alert') {
+        const s = fxParts(p);
+        return `Hecho: cambié ${s.amount} a ${s.rate} y te llegaron ${s.pesos} en pesos.`;
+      }
       return `Hecho: se completó ${actionText(p)} (regla: ${ruleName(p.ruleType)}). ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
     case 'failed':
       return `No se pudo ${actionText(p)}. Tu plata sigue igual.`;

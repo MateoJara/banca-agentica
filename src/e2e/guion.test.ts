@@ -41,7 +41,7 @@ const conversacion = () =>
       .join('\n---\n'),
   );
 
-let ref = '';
+let linkReparto = '';
 
 // El guion corre con el Belo simulado directo y por MCP (las herramientas de Belo): debe dar lo mismo
 describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)', (mode) => {
@@ -64,8 +64,20 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
     expect(r).toContain('120,50');
   });
 
-  it('C2a: con el dólar a $4.200 le llega su pago de USD 1.800 y el agente propone repartirlo', async () => {
-    await paso(async () => runPipeline(LAURA_ID, await setDollarRate('4200')));
+  // Aprueba con el código del "correo" la operación del último link que mandó el agente
+  const apruebaElLink = async (r: string, codigoMalo = false) => {
+    const m = r.match(/\/aprobar\/(op-[a-z0-9]+)/);
+    expect(m, `la respuesta no trae el link: ${r}`).not.toBeNull();
+    expect(r).not.toMatch(/\b\d{6}\b/); // el código nunca va en el chat
+    const ref = m![1];
+    return paso(async () => {
+      const code = getBeloMock().getApprovalCode(ref)!;
+      const usar = codigoMalo ? (code === '000000' ? '111111' : '000000') : code;
+      return getOrchestrator().approveOperation(ref, usar);
+    });
+  };
+
+  it('C2a: le llega su pago de USD 1.800 y el agente propone repartirlo', async () => {
     await paso(async () =>
       runPipeline(LAURA_ID, await simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT', description: 'Pago Northwind' })),
     );
@@ -74,51 +86,66 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
     expect(chat).toContain('¡Te llegó tu pago de USD 1.800!');
     expect(chat).toContain('Impuestos: USD 270 (15%)');
     expect(chat).toContain('Ahorro: USD 360 (20%)');
-    expect(chat).toContain('USD 1.170 a pesos, son $4.914.000 con el dólar a $4.200');
+    expect(chat).toContain('USD 750 a pesos, son $3.000.000 con el dólar a $4.000');
+    expect(chat).toContain('Libres: USD 420 en dólares');
     // Un solo reparto, aunque cada paso corrió en otra instancia
     expect(chat.match(/Te propongo repartirlo/g)).toHaveLength(1);
   });
 
-  it('C2b: "sí, adelante" crea la cotización y manda el link de aprobación', async () => {
+  it('C2b: "sí, adelante" manda el link; un código equivocado no mueve nada', async () => {
     const r = await escribe('sí, adelante');
-    const m = r.match(/\/aprobar\/(op-[a-z0-9]+)/);
-    expect(m, `la respuesta a "sí, adelante" no trae el link: ${r}`).not.toBeNull();
-    ref = m![1];
-    expect(r).not.toMatch(/\b\d{6}\b/); // el código nunca va en el chat
-  });
-
-  it('C2b: un código equivocado no mueve nada', async () => {
-    const res = await paso(async () => {
-      const code = getBeloMock().getApprovalCode(ref)!;
-      return getOrchestrator().approveOperation(ref, code === '000000' ? '111111' : '000000');
-    });
-    expect(res).toMatchObject({ ok: false, reason: 'bad_code' });
+    linkReparto = r;
+    expect(await apruebaElLink(r, true)).toMatchObject({ ok: false, reason: 'bad_code' });
     expect(await escribe('saldo')).toContain('1.920,50 USDT'); // 120,50 + 1.800, sin cambiar nada
   });
 
-  it('C2b: con el código correcto la operación se completa y los saldos cambian', async () => {
-    const res = await paso(async () => getOrchestrator().approveOperation(ref, getBeloMock().getApprovalCode(ref)!));
-    expect(res.ok).toBe(true);
+  it('C2b: con el código correcto llegan los pesos del mes y el resto sigue en dólares', async () => {
+    expect((await apruebaElLink(linkReparto)).ok).toBe(true);
     const saldo = await escribe('saldo');
-    expect(saldo).toContain('$6.364.000'); // 1.450.000 + 4.914.000
-    expect(saldo).toContain('750,50 USDT'); // 1.920,50 - 1.170 (impuestos y ahorro siguen en dólares)
+    expect(saldo).toContain('$4.450.000'); // 1.450.000 + 3.000.000
+    expect(saldo).toContain('1.170,50 USDT'); // 1.920,50 - 750
   });
 
   it('C2b: "metas" muestra que el Ahorro en dólares avanzó', async () => {
     const r = await escribe('metas');
-    expect(r).toContain('Ahorro: 1.560,00 USDT de 5.000,00 USDT (31%)'); // 1.200 + 360
+    expect(r).toContain('Ahorro: 460,00 USDT de 5.000,00 USDT (9%)'); // 100 + 360
   });
 
-  it('C3: "¿me alcanza para unos tenis de 280 mil?" responde con números', async () => {
+  it('C3a: con el dólar apenas sobre el promedio el agente no molesta', async () => {
+    await paso(async () => runPipeline(LAURA_ID, await setDollarRate('4050'))); // 2,5%: menos del 3% de la regla
+    expect(await conversacion()).not.toContain('Ojo: el dólar');
+  });
+
+  it('C3b: el dólar sube a $4.200 y el agente propone cambiar la mitad de lo libre', async () => {
+    await paso(async () => runPipeline(LAURA_ID, await setDollarRate('4200')));
+    const chat = await conversacion();
+    expect(chat).toContain('Ojo: el dólar está a $4.200, 6,3% por encima del promedio del mes ($3.950).');
+    // Libres = 1.170,50 - 270 de impuestos - 460 de ahorro = 440,50
+    expect(chat).toContain('Tienes USD 440,50 libres, sin contar impuestos ni ahorro.');
+    expect(chat).toContain('cambiar USD 220,25 hoy: recibes $925.050, unos $55.062 más que al promedio');
+  });
+
+  it('C3b: "dale" y la aprobación cambian esa parte', async () => {
+    expect((await apruebaElLink(await escribe('dale'))).ok).toBe(true);
+    const saldo = await escribe('saldo');
+    expect(saldo).toContain('$5.375.050'); // 4.450.000 + 925.050
+    expect(saldo).toContain('950,25 USDT'); // 1.170,50 - 220,25
+    // Una alerta al día: si el dólar se vuelve a mover hoy, no manda otra
+    await paso(async () => runPipeline(LAURA_ID, await setDollarRate('4250')));
+    expect((await conversacion()).match(/Ojo: el dólar/g)).toHaveLength(1);
+  });
+
+  it('C4: "¿me alcanza para unos tenis de 280 mil?" responde con números', async () => {
     const r = await escribe('¿me alcanza para unos tenis de 280 mil?');
     expect(r).toMatch(/^Sí/);
-    expect(r).toContain('$5.784.000'); // 6.364.000 - 280.000 - 300.000 de colchón
+    expect(r).toContain('$4.795.050'); // 5.375.050 - 280.000 - 300.000 de colchón
   });
 
-  it('C3: "por qué" muestra la regla y la cuenta', async () => {
+  it('C4: "por qué" muestra la regla y la cuenta de la última propuesta', async () => {
     const r = await escribe('por qué');
-    expect(r).toContain('Regla: reparto de tu pago');
-    expect(r).toContain('USD 1.800 − 15% impuestos (USD 270) − 20% ahorro (USD 360) = USD 1.170 × $4.200 = $4.914.000');
+    expect(r).toContain('Regla: alerta de tasa');
+    expect(r).toContain('USD 220,25 × $4.200 = $925.050');
+    expect(r).toContain('no una predicción');
   });
 
   it('Reiniciar deja todo listo para grabar otra vez', async () => {
