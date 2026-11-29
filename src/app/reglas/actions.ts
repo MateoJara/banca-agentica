@@ -34,13 +34,11 @@ export async function undoRulesAction(): Promise<void> {
   redirect('/reglas?deshecho=1#cambiar');
 }
 
-// Interruptor de una regla en /reglas: la prende o la apaga. Aplica desde el próximo aviso del agente.
-export async function toggleRuleAction(formData: FormData): Promise<void> {
-  const type = String(formData.get('rule') ?? '') as RuleType;
-  const active = formData.get('active') === '1';
-  if (!TOGGLEABLE.includes(type)) redirect('/reglas?error=' + encodeURIComponent('Esa regla no se puede apagar.') + '#interruptores');
+// Interruptor de una regla en /reglas: la prende o la apaga. Sin redirect: la página se pone al día en su
+// lugar (revalidatePath), así no se recarga entera ni vuelven a correr las animaciones de entrada.
+export async function setRuleActiveAction(type: RuleType, active: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!TOGGLEABLE.includes(type)) return { ok: false, error: 'Esa regla no se puede apagar.' };
   const result = await withDemoState(async () => setRuleActive(FRANCISCO_ID, type, active));
   revalidatePath('/reglas');
-  if (!result.ok) redirect(`/reglas?error=${encodeURIComponent(result.error)}#interruptores`);
-  redirect('/reglas#interruptores');
+  return result;
 }

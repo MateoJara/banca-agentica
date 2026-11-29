@@ -16,7 +16,8 @@ import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import type { Tx } from '@/lib/belo/types';
 import { nowIso } from '@/lib/watcher/clock';
-import { saveRulesAction, toggleRuleAction, undoRulesAction } from './actions';
+import { saveRulesAction, undoRulesAction } from './actions';
+import { RuleToggle } from './rule-toggle';
 import { GoalEta, type GoalEtaProps } from './goal-eta';
 import { SaveButton } from './save-button';
 import { SplitPreview, type SplitPreviewProps } from './split-preview';
@@ -219,21 +220,7 @@ export default async function ReglasPage({
                     <span className="block text-sm font-semibold">{TOGGLE_INFO[type]?.title ?? type}</span>
                     <span className="block text-xs text-belo-muted">{TOGGLE_INFO[type]?.text}</span>
                   </span>
-                  <form action={toggleRuleAction}>
-                    <input type="hidden" name="rule" value={type} />
-                    <input type="hidden" name="active" value={active ? '0' : '1'} />
-                    <button
-                      type="submit"
-                      role="switch"
-                      aria-checked={active}
-                      aria-label={`${TOGGLE_INFO[type]?.title ?? type}: ${active ? 'prendido' : 'apagado'}`}
-                      className={`relative h-7 w-12 shrink-0 rounded-full transition ${active ? 'bg-belo-mint' : 'bg-white/15'}`}
-                    >
-                      <span
-                        className={`absolute top-1 size-5 rounded-full bg-white shadow transition-all ${active ? 'left-6' : 'left-1'}`}
-                      />
-                    </button>
-                  </form>
+                  <RuleToggle type={type} title={TOGGLE_INFO[type]?.title ?? type} active={active} />
                 </li>
               ))}
             </ul>
