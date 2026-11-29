@@ -78,6 +78,12 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   editado (probado en local: con $500.000 responde "te quedan $670.000 por encima de tu colchón de
   $500.000") y "deja siempre 300 mil" lo guarda cuando la IA está activa (sin IA esa frase no la
   reconocen las regex; el colchón se cambia en `/reglas`). `/reglas` también lista los recordatorios creados desde el chat.
+- Comparador de perfiles en `/perfiles` (H-72, P2): el día del guion v2 (pago de USD 1.800 a $4.000 y
+  dólar a $4.200) con tres configuraciones de las mismas reglas. Equilibrada = la Laura del guion
+  (USD 270/360/750 → $3.000.000; alerta USD 220,25 → $925.050; prueba que lo compara). Cuidadosa: el
+  tope frena el reparto y no recibe aviso del dólar. Ahorradora: 40% de ahorro y alerta más chica. Usa
+  el motor real en memoria: no guarda nada ni toca la demo. Probado en local en computador y a 375 px.
+  Sin link desde ninguna pantalla; P4 decide si entra al video.
 
 ## En curso
 | Quién | Qué |
