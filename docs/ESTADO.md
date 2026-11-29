@@ -45,6 +45,11 @@ aprobada. Respaldos antes de unir: etiquetas `respaldo/*`. Para volver atrás: `
 - Pendiente antes de unir a `main`: avisar a P1 (contratos), P2 (`orchestrator`, `/reglas`, `lib/rules`) y P4
   (`/panel`, `/aprobar`, `docs/ESTADO.md`); probar con Supabase real y `DEMO_PER_SESSION=1`.
 
+## Modo oscuro como belo.app (P3, dom 29 nov, D20)
+Toda la app pasó al modo oscuro de belo.app/co, con su paleta medida (fondo #0F0F0F, tarjetas #1A1A1A, texto
+#BDBDBD/#E8E8E8, morado #5818D7 solo en insignias y botones) y sus fuentes (Inter, Sofia Sans Extra Condensed,
+Fragment Mono). `/perfiles` (P2) usa sus propias variantes oscuras. Revisado en local en todas las pantallas.
+
 ## Pruebas (P3, dom 29 nov)
 706 pruebas en 71 archivos, lint, tipos y `next build` en verde (antes 590). Se agregaron pruebas a los webhooks
 de WhatsApp, `/api/chat`, `/api/historial`, las acciones de `/aprobar`, `/panel` y `/reglas`, las utilidades de

@@ -57,7 +57,7 @@ export default async function Home() {
             Equipo Piedra-hito · Hackathon 30X · Reto Belo
           </span>
           <h1 className="belo-display mt-6 text-6xl sm:text-8xl">
-            Ahorra <span className="text-belo-mint">sin abrir</span> otra app
+            Ahorra <span className="text-belo-violet-text">sin abrir</span> otra app
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-white/75">
             Un agente que le ayuda a Laura con su plata desde WhatsApp. Le pagan en dólares: el agente le propone
@@ -86,7 +86,7 @@ export default async function Home() {
                   <span className="grid size-9 place-items-center rounded-full bg-belo-violet font-bold text-white">{p.n}</span>
                   <h3 className="mt-4 text-lg font-bold">{p.title}</h3>
                   <p className="mt-1 flex-1 text-sm text-belo-muted">{p.text}</p>
-                  <Link href={p.href} className="mt-4 text-sm font-semibold text-belo-violet">
+                  <Link href={p.href} className="mt-4 text-sm font-semibold text-belo-violet-text">
                     {p.cta} →
                   </Link>
                 </li>
@@ -128,7 +128,7 @@ export default async function Home() {
             </article>
             <article className="belo-card flex flex-col justify-between p-6">
               <div className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet">
+                <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet-text">
                   <Icon name="shield" size={20} />
                 </span>
                 <h2 className="text-lg font-bold">Control humano</h2>
@@ -136,7 +136,7 @@ export default async function Home() {
               <p className="mt-3 text-sm text-belo-muted">
                 Reglas claras, topes diarios y mensuales, aprobación en Belo y una explicación de cada movimiento.
               </p>
-              <a href={REPO_URL} className="mt-4 text-sm font-semibold text-belo-violet">
+              <a href={REPO_URL} className="mt-4 text-sm font-semibold text-belo-violet-text">
                 Código y arquitectura en GitHub →
               </a>
             </article>

@@ -49,13 +49,13 @@ function AgentBody({ text }: { text: string }) {
               <Icon name="lock" />
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-belo-violet">Aprobar operación en Belo →</span>
+              <span className="block text-sm font-semibold text-belo-violet-text">Aprobar operación en Belo →</span>
               <span className="block truncate text-xs text-belo-muted">{b.href}</span>
             </span>
           </a>
         ) : b.bullet ? (
           <p key={b.key} className="flex gap-2">
-            <span className="text-belo-violet">•</span>
+            <span className="text-belo-violet-text">•</span>
             <span>
               <WhatsText text={b.text} />
             </span>
@@ -199,7 +199,7 @@ export function ChatClient() {
       <header className="flex items-center gap-3 border-b px-5 py-4">
         <span className="relative grid size-11 place-items-center rounded-2xl bg-belo-violet text-white">
           <Icon name="spark" />
-          <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-white bg-belo-mint" />
+          <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-belo-card bg-belo-mint" />
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-base font-bold tracking-tight text-belo-ink">
@@ -214,7 +214,7 @@ export function ChatClient() {
             onClick={nextRate}
             aria-label={`Velocidad de la voz: ${rate}×. Pulsa para cambiarla`}
             title="Velocidad de la voz"
-            className="h-9 shrink-0 rounded-full border px-2.5 font-mono text-xs font-bold text-belo-violet hover:border-belo-violet"
+            className="h-9 shrink-0 rounded-full border px-2.5 font-mono text-xs font-bold text-belo-violet-text hover:border-belo-violet"
           >
             {rate}×
           </button>
@@ -237,7 +237,7 @@ export function ChatClient() {
       </header>
 
       <div className="flex-1 space-y-3 overflow-y-auto bg-belo-canvas px-4 py-4" aria-live="polite">
-        <p className="mx-auto w-fit rounded-full border bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-belo-muted">
+        <p className="mx-auto w-fit rounded-full border bg-belo-card px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-belo-muted">
           Hoy
         </p>
         {msgs.map((m, i) =>
@@ -260,7 +260,7 @@ export function ChatClient() {
                   <CardView card={m.card} open={i === openCard} onSend={(t) => void sendText(t)} />
                 ) : (
                   <div
-                    className={`space-y-1 rounded-2xl rounded-bl-md border bg-white px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}
+                    className={`space-y-1 rounded-2xl rounded-bl-md border bg-belo-card px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}
                   >
                     <AgentBody text={m.text} />
                   </div>
@@ -278,7 +278,7 @@ export function ChatClient() {
         <div ref={endRef} />
       </div>
 
-      <div className="border-t bg-white">
+      <div className="border-t bg-belo-card">
         <div className="flex gap-2 overflow-x-auto px-4 pt-3" aria-label="Atajos">
           {CHIPS.map((c) => (
             <button
@@ -315,7 +315,7 @@ export function ChatClient() {
               aria-label={dictation.listening ? 'Dejar de escuchar' : 'Hablar en vez de escribir'}
               title={dictation.listening ? 'Escuchando… pulsa para parar' : 'Hablar en vez de escribir'}
               className={`grid size-10 shrink-0 place-items-center rounded-full border transition ${
-                dictation.listening ? 'animate-pulse border-belo-error bg-belo-error text-white' : 'bg-belo-canvas text-belo-violet hover:border-belo-violet'
+                dictation.listening ? 'animate-pulse border-belo-error bg-belo-error text-white' : 'bg-belo-canvas text-belo-violet-text hover:border-belo-violet'
               }`}
             >
               <Icon name="mic" size={18} />

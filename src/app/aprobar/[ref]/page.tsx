@@ -75,7 +75,7 @@ export default async function AprobarPage({
     return (
       <Frame>
         <div className="belo-card space-y-4 p-8 text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-belo-violet-soft text-belo-violet">
+          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-belo-violet-soft text-belo-violet-text">
             <Icon name="lock" size={26} />
           </span>
           <h1 className="belo-display text-4xl">Aprobación no encontrada</h1>
@@ -102,7 +102,7 @@ export default async function AprobarPage({
         <div className="text-center">
           <span className="relative mx-auto grid size-16 place-items-center rounded-2xl bg-belo-violet text-white">
             <Icon name="lock" size={28} />
-            <span className="absolute -bottom-1.5 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-white bg-belo-mint text-belo-ink">
+            <span className="absolute -bottom-1.5 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-belo-card bg-belo-mint text-black">
               <Icon name="check" size={12} />
             </span>
           </span>
@@ -217,7 +217,7 @@ export default async function AprobarPage({
             <ApproveForm action={approveAction.bind(null, operation.beloRef)} />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <form action={resendCodeAction.bind(null, operation.beloRef)}>
-                <button type="submit" className="font-semibold text-belo-violet underline-offset-2 hover:underline">
+                <button type="submit" className="font-semibold text-belo-violet-text underline-offset-2 hover:underline">
                   ¿No te llegó? Reenviar código
                 </button>
               </form>
@@ -236,7 +236,7 @@ export default async function AprobarPage({
               </aside>
             )}
             <p className="flex gap-2 rounded-2xl bg-belo-violet-soft p-3 text-xs text-belo-muted">
-              <Icon name="shield" size={16} className="shrink-0 text-belo-violet" />
+              <Icon name="shield" size={16} className="shrink-0 text-belo-violet-text" />
               El asistente nunca ve este código: escríbelo solo aquí, nunca en el chat. Solo tú autorizas movimientos.
             </p>
           </div>

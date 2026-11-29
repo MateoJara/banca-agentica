@@ -36,9 +36,9 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
         <SiteNav active="metas" pending={pending} />
         <div className="mx-auto mt-8 max-w-[1280px]">
-          <p className="belo-label text-belo-mint">Ahorro apartado sobre tu saldo</p>
+          <p className="belo-eyebrow">Ahorro apartado sobre tu saldo</p>
           <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
-            Mis <span className="text-belo-mint">metas</span> y sobres
+            Mis <span className="text-belo-violet-text">metas</span> y sobres
           </h1>
           <p className="mt-2 max-w-xl text-sm text-white/70">
             Cada meta es una etiqueta sobre tu saldo: la plata sigue en tu cuenta de Belo y tú ves cuánto llevas.
@@ -56,7 +56,7 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
         <section id="metas" className="belo-card scroll-mt-6 p-6" aria-label="Metas y sobres">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet">
+              <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet-text">
                 <Icon name="flag" size={20} />
               </span>
               <div>
@@ -89,7 +89,7 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
                   <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-belo-muted">
                     <span>Estimado: {month.format(new Date(`${g.deadline}T12:00:00-05:00`))}</span>
                     {weekly(g) && (
-                      <span className="font-semibold text-belo-violet">Aporte sugerido: {cop(weekly(g)!)}/semana</span>
+                      <span className="font-semibold text-belo-violet-text">Aporte sugerido: {cop(weekly(g)!)}/semana</span>
                     )}
                   </p>
                 )}
