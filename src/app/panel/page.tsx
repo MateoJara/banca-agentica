@@ -66,10 +66,10 @@ export default async function PanelPage({
         <SiteNav active="panel" pending={countPending(log)} />
         <div className="mx-auto mt-8 max-w-[1280px]">
           <h1 className="belo-display text-5xl text-white sm:text-6xl">
-            Panel de <span className="text-belo-violet-text">Francisco</span>
+            ¡Hola, <span className="text-belo-violet-text">Francisco</span>!
           </h1>
           <p className="mt-2 max-w-xl text-sm text-white/70">
-            Tu saldo, tus topes y lo que hace el agente. Más abajo puedes mover el reloj y simular movimientos.
+            Así va tu plata hoy. Abajo puedes adelantar el reloj o simular un gasto para ver qué hace tu agente.
           </p>
         </div>
       </header>
@@ -114,6 +114,7 @@ export default async function PanelPage({
             {/* Simular un movimiento */}
             <article className="belo-card p-6">
               <p className="belo-label text-belo-muted">Simular un movimiento</p>
+              <p className="mt-1 text-xs text-belo-muted">Como si te llegara o pagaras algo en Belo. Mira qué te dice tu agente en el chat.</p>
               <form action={simulateAction} className="mt-3 space-y-3">
                 <fieldset className="grid grid-cols-2 gap-1 rounded-full bg-belo-canvas p-1 text-center text-sm font-semibold">
                   <legend className="sr-only">Tipo</legend>

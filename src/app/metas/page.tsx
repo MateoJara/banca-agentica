@@ -55,12 +55,11 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
         <SiteNav active="metas" pending={pending} />
         <div className="mx-auto mt-8 max-w-[1280px]">
-          <p className="belo-eyebrow">Ahorro apartado sobre tu saldo</p>
-          <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
+          <h1 className="belo-display text-5xl text-white sm:text-6xl">
             Mis <span className="text-belo-violet-text">metas</span> y sobres
           </h1>
           <p className="mt-2 max-w-xl text-sm text-white/70">
-            Cada meta es una etiqueta sobre tu saldo: la plata sigue en tu cuenta de Belo y tú ves cuánto llevas.
+            Ponle nombre a lo que quieres lograr. Tu plata sigue en Belo; aquí ves cuánto llevas.
           </p>
         </div>
       </header>

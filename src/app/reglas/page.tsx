@@ -10,13 +10,13 @@ import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator, franciscoBills, franciscoRules } from '@/lib/orchestrator';
 import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
-import { canUndo, currentValues, rulesHistory } from '@/lib/rules/store';
+import { canUndo, currentValues, getRules, rulesHistory, TOGGLEABLE } from '@/lib/rules/store';
 import { findProfile } from '@/lib/profiles/apply';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import type { Tx } from '@/lib/belo/types';
 import { nowIso } from '@/lib/watcher/clock';
-import { saveRulesAction, undoRulesAction } from './actions';
+import { saveRulesAction, toggleRuleAction, undoRulesAction } from './actions';
 import { GoalEta, type GoalEtaProps } from './goal-eta';
 import { SaveButton } from './save-button';
 import { SplitPreview, type SplitPreviewProps } from './split-preview';
@@ -38,6 +38,15 @@ function lastIncomeUsdt(txs: Tx[]): string {
 }
 
 export const dynamic = 'force-dynamic';
+
+// Qué hace cada interruptor, dicho corto y en segunda persona
+const TOGGLE_INFO: Record<string, { title: string; text: string }> = {
+  income_split: { title: 'Repartir mi pago', text: 'Cuando te llega un pago en dólares, te propongo cuánto va a impuestos, ahorro y el mes.' },
+  fx_alert: { title: 'Avisarme si el dólar sube', text: 'Si el dólar pasa del promedio del mes, te aviso para que decidas si cambias.' },
+  bill_reminder: { title: 'Recordarme mis pagos', text: 'Un día antes de que venza un pago fijo, te propongo pagarlo.' },
+  round_up: { title: 'Redondear mis gastos', text: 'Lo que sobra al redondear cada gasto va a tu sobre de redondeo.' },
+  idle_balance: { title: 'Ahorrar la plata quieta', text: 'Si tu saldo no se mueve en unas horas, te propongo pasar una parte a dólares.' },
+};
 
 const SECTIONS: { key: keyof RulesView; title: string; icon: 'search' | 'bot' | 'shield' | 'lock' }[] = [
   { key: 'revisa', title: 'Lo que revisa', icon: 'search' },
@@ -81,7 +90,7 @@ export default async function ReglasPage({
   const { ok, error, deshecho, perfil, catok, caterror, at } = params;
   // Si viene de "Usar este perfil" (/perfiles), el aviso dice cuál
   const profileName = perfil ? findProfile(perfil)?.name : undefined;
-  const { view, values, pending, eta, changes, preview, undoable, dashboard } = await withDemoState(async () => {
+  const { view, values, pending, eta, changes, preview, undoable, dashboard, toggles } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
     const belo = getBelo();
     // Si Belo no responde la tasa o los movimientos, la pantalla sigue sin esa parte
@@ -113,6 +122,8 @@ export default async function ReglasPage({
       preview,
       changes: rulesHistory(FRANCISCO_ID).slice(0, HISTORY_SHOWN),
       undoable: canUndo(FRANCISCO_ID),
+      // Interruptores: qué reglas están prendidas ahora
+      toggles: TOGGLEABLE.map((type) => ({ type, active: getRules(FRANCISCO_ID).find((r) => r.type === type)?.active ?? false })),
       // Pagos fijos del seed más los que Francisco creó desde el chat ("recuérdame pagar…", D15)
       view: describeRules({
         rules: franciscoRules(FRANCISCO_ID),
@@ -160,12 +171,11 @@ export default async function ReglasPage({
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
         <SiteNav active="reglas" pending={pending} />
         <div className="mx-auto mt-8 max-w-[1280px]">
-          <p className="belo-eyebrow">Francisco · tú fijas las reglas</p>
-          <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
+          <h1 className="belo-display text-5xl text-white sm:text-6xl">
             Tus <span className="text-belo-violet-text">reglas</span>
           </h1>
           <p className="mt-2 max-w-xl text-sm text-white/70">
-            Esto es lo que tu agente hace con tu plata, con tus números de hoy. Nada se mueve sin que lo apruebes en Belo.
+            Tú decides qué hace tu agente y con qué números. Nada se mueve sin tu sí.
           </p>
         </div>
       </header>
@@ -195,6 +205,42 @@ export default async function ReglasPage({
               ),
             )}
           </div>
+
+          <div className="space-y-6">
+          <section id="interruptores" className="belo-card scroll-mt-6 p-6" aria-labelledby="sec-interruptores">
+            <h2 id="sec-interruptores" className="text-xl font-bold">
+              Qué hago por ti
+            </h2>
+            <p className="mt-1 text-sm text-belo-muted">Prende o apaga cada cosa. Igual nada se mueve sin tu sí.</p>
+            <ul className="mt-4 divide-y divide-belo-line">
+              {toggles.map(({ type, active }) => (
+                <li key={type} className="flex items-center justify-between gap-4 py-3">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">{TOGGLE_INFO[type]?.title ?? type}</span>
+                    <span className="block text-xs text-belo-muted">{TOGGLE_INFO[type]?.text}</span>
+                  </span>
+                  <form action={toggleRuleAction}>
+                    <input type="hidden" name="rule" value={type} />
+                    <input type="hidden" name="active" value={active ? '0' : '1'} />
+                    <button
+                      type="submit"
+                      role="switch"
+                      aria-checked={active}
+                      aria-label={`${TOGGLE_INFO[type]?.title ?? type}: ${active ? 'prendido' : 'apagado'}`}
+                      className={`relative h-7 w-12 shrink-0 rounded-full transition ${active ? 'bg-belo-mint' : 'bg-white/15'}`}
+                    >
+                      <span
+                        className={`absolute top-1 size-5 rounded-full bg-white shadow transition-all ${active ? 'left-6' : 'left-1'}`}
+                      />
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 flex items-center gap-2 text-xs text-belo-muted">
+              <Icon name="shield" size={14} /> Los topes de seguridad siempre están prendidos.
+            </p>
+          </section>
 
           <section id="cambiar" className="belo-card scroll-mt-6 space-y-4 p-6" aria-labelledby="sec-cambiar">
             <h2 id="sec-cambiar" className="text-xl font-bold">
@@ -301,6 +347,7 @@ export default async function ReglasPage({
               </p>
             </section>
           </section>
+          </div>
         </div>
 
         {/* D28: todo lo del resumen se cambia aquí también: presupuesto del mes, topes por categoría y categorías */}

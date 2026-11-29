@@ -73,12 +73,11 @@ export default async function HistorialPage({
         <SiteNav active="historial" pending={countPending(log)} />
         <div className="mx-auto mt-8 flex max-w-[1280px] flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="belo-eyebrow">Auditoría del agente</p>
-            <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
-              Historial de <span className="text-belo-violet-text">operaciones</span>
+            <h1 className="belo-display text-5xl text-white sm:text-6xl">
+              Lo que hizo <span className="text-belo-violet-text">tu agente</span>
             </h1>
             <p className="mt-2 max-w-xl text-sm text-white/70">
-              Cada propuesta con su regla, la cuenta que se hizo y cómo terminó. Nada se mueve sin tu aprobación.
+              Cada propuesta, por qué la hizo y cómo terminó.
             </p>
           </div>
           <a href="/api/historial" download className="belo-btn belo-btn-white">

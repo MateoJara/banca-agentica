@@ -4,7 +4,6 @@ import Decimal from 'decimal.js';
 import Link from 'next/link';
 import { formatMoney } from '@/lib/agent';
 import type { Rule } from '@/contratos';
-import { INITIAL_FX } from '@/lib/belo/francisco';
 import { franciscoSeed } from '@/lib/db/seed-data';
 import { capLimitsFromRules } from '@/lib/engine/caps';
 import { compareProfiles, SCENARIO, type Step } from '@/lib/profiles/compare';
@@ -49,15 +48,12 @@ export default async function PerfilesPage({ searchParams }: { searchParams: Pro
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
         <SiteNav active="reglas" />
         <div className="mx-auto mt-8 max-w-[1280px]">
-        <p className="belo-eyebrow">Francisco · tres perfiles</p>
-        <h1 className="belo-display mt-2 text-4xl text-white sm:text-5xl">
+        <h1 className="belo-display text-4xl text-white sm:text-5xl">
           Mismo día, <span className="text-belo-violet-text">tres maneras</span> de poner las reglas
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-white/70">
-          A Francisco le llega un pago de {usd(SCENARIO.incomeUsdt)} con el dólar a {cop(INITIAL_FX.copPerUsdt)}. Más tarde el dólar
-          sube a {cop(SCENARIO.highRate)}, contra un promedio de {cop(INITIAL_FX.avg30d)}. Mismo motor, mismas reglas; solo
-          cambian sus números. Cada cifra sale del motor real, y nada se mueve sin que Francisco apruebe en Belo.
-          Ver los perfiles no cambia nada; &ldquo;Usar este perfil&rdquo; copia sus números a tus reglas y lo puedes deshacer.
+        <p className="mt-2 max-w-2xl text-sm text-white/70">
+          Le llega un pago de {usd(SCENARIO.incomeUsdt)} y después el dólar sube a {cop(SCENARIO.highRate)}. Mira qué haría
+          tu agente con cada perfil. Mirar no cambia nada; &ldquo;Usar este perfil&rdquo; copia sus números a tus reglas.
         </p>
         </div>
       </header>

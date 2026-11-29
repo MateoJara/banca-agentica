@@ -18,17 +18,17 @@ const MOMENTOS = [
   {
     label: 'Llega el pago',
     title: '“¡Te llegó tu pago de USD 1.800!”',
-    text: 'En un solo mensaje lo reparte: impuestos y ahorro se quedan en dólares, lo del mes pasa a pesos y el resto queda libre. Francisco dice “sí, adelante” y aprueba en Belo con su código.',
+    text: 'Te propone cuánto va a impuestos, ahorro y el mes. Respondes “sí, adelante” y apruebas en Belo.',
   },
   {
     label: 'Sube el dólar',
     title: '“Ojo: el dólar está alto”',
-    text: 'Compara con el promedio del mes, dice cuánto más recibiría si cambia la mitad de lo libre y admite que no sabe si va a seguir subiendo. Una alerta al día, como mucho.',
+    text: 'Te dice cuánto más recibirías si cambias hoy. Sin prometer nada y como mucho una vez al día.',
   },
   {
     label: 'Habla como un amigo',
     title: '“Ando antojado de unos tenis”',
-    text: 'Entiende frases normales y responde con la cuenta del motor: la IA nunca dice una cifra ni pide contraseñas, y nada se mueve sin la aprobación de Francisco.',
+    text: 'Entiende frases normales. Las cifras las pone el motor, nunca la IA, y nada se mueve sin tu sí.',
   },
 ];
 
@@ -36,28 +36,28 @@ const PASOS = [
   {
     n: '1',
     title: 'Llega el pago',
-    text: 'Abre el chat y pulsa "Llega el pago de USD 1.800" en "Prueba la demo en 4 pasos". El agente propone repartirlo entre impuestos, ahorro y lo del mes.',
+    text: 'En el chat, toca "Llega el pago de USD 1.800".',
     href: '/chat',
     cta: 'Ir al chat',
   },
   {
     n: '2',
-    title: 'Responde y aprueba',
-    text: 'Responde "sí, adelante", abre "Aprobar en Belo" y escribe el código del correo simulado. Nada se mueve sin ese paso.',
+    title: 'Aprueba',
+    text: 'Responde "sí, adelante" y escribe el código en "Aprobar en Belo".',
     href: '/chat',
     cta: 'Ir al chat',
   },
   {
     n: '3',
-    title: 'Sube el dólar y pasa un día',
-    text: 'Con "El dólar sube a $4.200" llega la alerta de tasa (responde "dale"). Con "Pasa un día" llega el recordatorio del internet.',
+    title: 'Mueve el día',
+    text: 'Sube el dólar o pasa un día para ver la alerta y el recordatorio.',
     href: '/chat',
     cta: 'Ir al chat',
   },
   {
     n: '4',
-    title: 'Escríbele como a un amigo',
-    text: 'Prueba "¿cómo está el dólar?", "quiero ahorrar para un viaje de 2 millones", "cambia 10 dólares a pesos", "¿en qué he gastado?" o "por qué". También le puedes hablar con el micrófono.',
+    title: 'Háblale',
+    text: 'Prueba "¿cómo está el dólar?" o "quiero ahorrar para un viaje".',
     href: '/chat',
     cta: 'Ir al chat',
   },
@@ -72,10 +72,7 @@ export default async function Home() {
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-20 pt-4">
         <SiteNav active="inicio" />
         <div className="mx-auto mt-14 max-w-3xl text-center">
-          <span className="belo-label inline-block rounded-full border border-white/20 bg-belo-violet px-4 py-1.5 text-[11px]">
-            Equipo Piedra-hito · Hackathon 30X · Reto Belo
-          </span>
-          <h1 className="belo-display mt-6 text-5xl sm:text-7xl">
+          <h1 className="belo-display text-5xl sm:text-7xl">
             Te pagan en dólares. <span className="text-belo-violet-text">Tu agente</span> lo reparte.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-white/75">
@@ -113,8 +110,7 @@ export default async function Home() {
             <ol className="mt-5 grid gap-4 md:grid-cols-3">
               {MOMENTOS.map((m) => (
                 <li key={m.title} className="belo-card flex flex-col p-6">
-                  <p className="belo-label text-belo-violet-text">{m.label}</p>
-                  <h3 className="mt-2 text-lg font-bold">{m.title}</h3>
+                  <h3 className="text-lg font-bold">{m.title}</h3>
                   <p className="mt-1 flex-1 text-sm text-belo-muted">{m.text}</p>
                 </li>
               ))}

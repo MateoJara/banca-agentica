@@ -38,8 +38,7 @@ export default async function ResumenPage({ searchParams }: { searchParams: Prom
         <SiteNav active="resumen" pending={pending} />
         <div className="mx-auto mt-8 flex max-w-[1280px] flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="belo-eyebrow">Tu año en cifras</p>
-            <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
+            <h1 className="belo-display text-5xl text-white sm:text-6xl">
               Resumen <span className="text-belo-violet-text">{d.year}</span>
             </h1>
             <p className="mt-2 max-w-xl text-sm text-white/70">
