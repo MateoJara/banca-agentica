@@ -13,7 +13,24 @@ export function secondsLeft(expiresAt: string, now: string): number {
   return Number.isFinite(ms) ? Math.max(0, Math.floor(ms / 1000)) : 0;
 }
 
-/** Un envío a otra persona no va a ningún sobre: no se muestra la línea "Sobre". */
-export function showsEnvelope(p: Pick<Proposal, 'action'>): boolean {
-  return p.action !== 'transfer_belotag';
+/**
+ * ¿La plata de esta operación queda marcada en un sobre? Un envío a otra persona no, y un cambio de moneda
+ * que pide Laura o que propone la alerta del dólar tampoco: solo cambia de moneda.
+ */
+export function showsEnvelope(p: Pick<Proposal, 'action'> & Partial<Pick<Proposal, 'ruleType' | 'envelopes'>>): boolean {
+  if (p.action === 'transfer_belotag') return false;
+  if (p.envelopes?.length) return true;
+  if (p.action === 'convert' && (p.ruleType === 'manual_transfer' || p.ruleType === 'fx_alert' || p.ruleType === 'income_split')) {
+    return false;
+  }
+  return true;
+}
+
+/** La etiqueta de arriba: qué tipo de operación es. */
+export function operationLabel(p: Pick<Proposal, 'action'> & Partial<Pick<Proposal, 'ruleType'>>): string {
+  if (p.action === 'transfer_belotag') return p.ruleType === 'bill_reminder' ? 'Pago de un recordatorio' : 'Envío por belotag';
+  if (p.action === 'envelope_only') return 'Apartado de ahorro';
+  if (p.ruleType === 'income_split') return 'Reparto del pago · conversión';
+  if (p.ruleType === 'manual_transfer' || p.ruleType === 'fx_alert') return 'Cambio de moneda';
+  return 'Apartado de ahorro · conversión';
 }
