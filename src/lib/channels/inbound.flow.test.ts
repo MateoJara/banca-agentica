@@ -31,13 +31,13 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
     expect(avisos).toHaveLength(1);
     expect(avisos[0].from).toBe('agente');
     expect(avisos[0].text).toContain('regla: saldo ocioso');
-    expect(avisos[0].text).toContain('*1* para aprobar');
+    expect(avisos[0].text).toContain('*sí, adelante*');
 
     // "por qué" explica la propuesta recién creada
     expect(await say('por qué')).toContain('Regla: saldo ocioso');
 
     // "1" → link de aprobación tipo Belo, sin pedir el código en el chat
-    const r1 = await say('1');
+    const r1 = await say('Sí, adelante');
     expect(r1).toContain('apruébalo en Belo');
     expect(r1).toContain('nunca aquí');
 
@@ -66,11 +66,11 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
   it('H-36: "mándale 50 mil a mamá" → propuesta → "1" → aprobación, sin aviso doble', async () => {
     const r = await say('mándale 50 mil a mamá', 'whatsapp');
     expect(r).toContain('enviar $50.000 a @mama-laura (regla: pedido tuyo)');
-    expect(r).toContain('*1* para aprobar');
+    expect(r).toContain('*sí, adelante*');
     // La propuesta va solo en la respuesta: una vez en la conversación, no dos
     expect(propuestas()).toHaveLength(1);
 
-    const r1 = await say('1', 'whatsapp');
+    const r1 = await say('dale', 'whatsapp');
     const ref = r1.match(/aprobar\/([^\s/?]+)/)?.[1];
     expect(ref, `no encontré la referencia en: ${r1}`).toBeTruthy();
     const approved = await getOrchestrator().approveOperation(ref!, getBeloMock().getApprovalCode(ref!)!);

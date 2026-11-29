@@ -54,7 +54,7 @@ export const MENU =
   '• *¿me alcanza para 280 mil?*: si puedes gastar sin tocar tu colchón\n' +
   '• *menú*: ver esta lista\n' +
   '• *ayuda*: cómo funciono\n' +
-  '• *1*, *2* o *3*: aprobar, más tarde o no';
+  '• *sí, adelante*, *después* o *no, gracias*: para responder a una propuesta';
 
 export const SIN_EXPLICACION = 'Todavía no te he hecho ninguna propuesta, así que no hay nada que explicar.';
 
@@ -88,8 +88,8 @@ export function parseCommand(text: string | undefined): Command {
   if (/^(ayuda|help|como funcionas)$/.test(t)) return { type: 'help' };
   if (/^(mis |ver )?(metas|sobres|ahorros)$/.test(t) || t === 'como van mis metas') return { type: 'goals' };
   if (/^(por que|porque|explicame|explica|y eso)( me (lo )?propones| eso)?$/.test(t)) return { type: 'why' };
-  const opt = /^(?:opcion )?([123])$/.exec(t);
-  if (opt) return { type: 'answer', option: Number(opt[1]) as 1 | 2 | 3 };
+  const answer = parseAnswer(t);
+  if (answer) return { type: 'answer', option: answer };
   if (isCanAffordQuestion(t)) {
     const amount = parseAmountCop(text ?? '');
     if (amount) return { type: 'can_afford', amount: { amount, currency: 'COLt' } };
@@ -97,6 +97,22 @@ export function parseCommand(text: string | undefined): Command {
   const transfer = parseTransfer(text ?? '');
   if (transfer && transfer !== 'split_no_payer') return transfer;
   return { type: 'unknown' };
+}
+
+// Respuestas en palabras a una propuesta. Solo frases cortas y completas: un "sí, pero mejor la
+// mitad" no aprueba nada, va a la IA o se pregunta de nuevo. Los números 1/2/3 siguen como respaldo.
+const SI = /^(si|sii+|sip|dale|de una|hagale|hazlo|hagamoslo|adelante|listo|ok|okay|va|vale|claro|apruebo|aprobar|acepto|confirmo|perfecto)( (si|dale|adelante|hazlo|hagale|de una|por favor|porfa|claro|listo|va))*$/;
+const DESPUES = /^(despues|mas tarde|luego|ahora no|todavia no|dejalo pendiente|dejame pensarlo|lo pienso)( (gracias|porfa|por favor))?$/;
+const NO = /^(no|nop|nel|mejor no|no gracias|no quiero|cancela|cancelar|rechazo|no lo hagas)( (gracias|porfa|por favor))?$/;
+
+/** "sí, adelante" → 1, "después" → 2, "no, gracias" → 3 (sobre el texto ya normalizado). */
+export function parseAnswer(normalized: string): 1 | 2 | 3 | null {
+  const opt = /^(?:opcion )?([123])$/.exec(normalized);
+  if (opt) return Number(opt[1]) as 1 | 2 | 3;
+  if (SI.test(normalized)) return 1;
+  if (DESPUES.test(normalized)) return 2;
+  if (NO.test(normalized)) return 3;
+  return null;
 }
 
 /** "¿me alcanza…?", "¿puedo gastar…?", "¿tengo para…?" (sobre el texto ya normalizado). */

@@ -79,7 +79,7 @@ describe('respuestas', () => {
     };
     const r = transferText({ kind: 'proposed', proposal });
     expect(r).toContain('enviar $45.000 a @sofi (regla: pedido tuyo)');
-    expect(r).toContain('*1* para aprobar');
+    expect(r).toContain('*sí, adelante*');
     expect(r).not.toContain('dólares');
   });
 

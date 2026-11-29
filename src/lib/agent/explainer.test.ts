@@ -33,7 +33,7 @@ describe('explainProposal (plantilla, sin IA)', () => {
     expect(short).toContain('regla: saldo ocioso');
     expect(short).toContain('Te quedarían $750.000 en pesos');
     expect(short).toContain('rinden 14% al año y USDT 10%');
-    expect(short).toContain('*1* para aprobar');
+    expect(short).toContain('*sí, adelante*');
   });
 
   it('cabe en 6 líneas de WhatsApp', () => {

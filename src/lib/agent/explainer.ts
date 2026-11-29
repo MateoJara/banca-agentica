@@ -29,7 +29,7 @@ export function ruleName(type: RuleType | string): string {
   return (RULE_NAMES as Record<string, string>)[type] ?? 'pedido tuyo';
 }
 
-export const OPCIONES = 'Responde *1* para aprobar, *2* para más tarde o *3* para no hacerlo.';
+export const OPCIONES = '¿Lo hago? Dime *sí, adelante*, *después* o *no, gracias*.';
 
 const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
 
@@ -140,13 +140,13 @@ export function explainAnswer(r: AnswerResult): string {
         'El código te llega al correo. Escríbelo solo en Belo, nunca aquí. El link vence en 15 minutos.'
       );
     case 'postponed':
-      return 'Listo, te lo dejo pendiente. Si cambias de opinión responde *1* antes de que venza.';
+      return 'Listo, te lo dejo pendiente. Si te animas, dime *sí, adelante* antes de que venza.';
     case 'rejected':
       return 'Listo, no muevo nada. Tu saldo sigue igual.';
     case 'expired':
       return 'Esa propuesta ya venció, así que no se movió nada. Te aviso cuando haya otra.';
     case 'belo_error':
-      return 'Belo no respondió ahora y no se movió nada. Intenta de nuevo con *1* en un momento.';
+      return 'Belo no respondió ahora y no se movió nada. En un momento dime *sí, adelante* otra vez.';
     case 'blocked': // H-23 (P2): otra operación ya ocupó el tope
       return `No lo hice porque pasaría tus topes. Por ahora te quedan ${formatMoney({ amount: r.room, currency: 'COLt' })} disponibles. No se movió nada.`;
     case 'envelope_done': // D12 (P2): sobre virtual, sin pasar por Belo

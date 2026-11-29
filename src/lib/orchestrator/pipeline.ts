@@ -41,7 +41,7 @@ function expensesFrom(txs: readonly Tx[]): Expense[] {
 function reminderText(p: Proposal, minutesLeft: number): string {
   return (
     `Te quedan ${minutesLeft} min para responder la propuesta de ${formatMoney(p.amount)}. ` +
-    'Responde *1* para aprobar o *3* para no hacerlo.'
+    'Dime *sí, adelante* para hacerlo o *no, gracias* para dejarlo así.'
   );
 }
 

@@ -58,7 +58,7 @@ export function transferText(r: TransferResult): string {
     case 'insufficient':
       return 'No te alcanza el saldo para ese envío, así que no moví nada.';
     case 'duplicate':
-      return 'Ya te propuse ese mismo envío hace un momento. Responde *1* para aprobarlo.';
+      return 'Ya te propuse ese mismo envío hace un momento. Dime *sí, adelante* para aprobarlo.';
     case 'capped': // un pedido directo no se recorta en silencio: se avisa
       return `No lo puedo enviar porque pasaría tus topes. Hoy te quedan ${formatMoney({ amount: r.room, currency: 'COLt' })} disponibles. No moví nada.`;
     case 'invalid': // el motivo viene en español desde el motor

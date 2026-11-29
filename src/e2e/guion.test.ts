@@ -78,10 +78,10 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
     expect(chat.match(/Te propongo pasar \$535\.700/g)).toHaveLength(1);
   });
 
-  it('C2b: "1" crea la cotización y manda el link de aprobación', async () => {
-    const r = await escribe('1');
+  it('C2b: "sí, adelante" crea la cotización y manda el link de aprobación', async () => {
+    const r = await escribe('sí, adelante');
     const m = r.match(/\/aprobar\/(op-[a-z0-9]+)/);
-    expect(m, `la respuesta a "1" no trae el link: ${r}`).not.toBeNull();
+    expect(m, `la respuesta a "sí, adelante" no trae el link: ${r}`).not.toBeNull();
     ref = m![1];
     expect(r).not.toMatch(/\b\d{6}\b/); // el código nunca va en el chat
   });
@@ -124,6 +124,6 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
   it('Reiniciar deja todo listo para grabar otra vez', async () => {
     await paso(resetDemo);
     expect(await escribe('saldo')).toContain('$1.450.000');
-    expect(await escribe('1')).toMatch(/no tienes/i);
+    expect(await escribe('sí, adelante')).toMatch(/no tienes/i);
   });
 });

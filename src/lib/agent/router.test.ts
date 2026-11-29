@@ -89,6 +89,26 @@ describe('parseCommand', () => {
   ] as const)('"%s" responde la opción %i', (t, option) => {
     expect(parseCommand(t)).toEqual({ type: 'answer', option });
   });
+  it.each([
+    ['Sí, adelante', 1],
+    ['sí', 1],
+    ['Dale', 1],
+    ['¡Hágale!', 1],
+    ['de una', 1],
+    ['sí, por favor', 1],
+    ['listo, hazlo', 1],
+    ['después', 2],
+    ['ahora no', 2],
+    ['más tarde, gracias', 2],
+    ['No, gracias', 3],
+    ['mejor no', 3],
+    ['no', 3],
+  ] as const)('"%s" en palabras responde la opción %i', (t, option) => {
+    expect(parseCommand(t)).toEqual({ type: 'answer', option });
+  });
+  it.each(['sí, pero mejor la mitad', 'no sé', 'dale 50 mil a mamá'])('"%s" no aprueba ni rechaza nada', (t) => {
+    expect(parseCommand(t)).not.toMatchObject({ type: 'answer' });
+  });
   it.each(['asdf', '4', '', 'saldo de mi mamá'])('"%s" no se entiende', (t) => {
     expect(parseCommand(t)).toEqual({ type: 'unknown' });
   });
