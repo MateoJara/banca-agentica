@@ -12,9 +12,10 @@ Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** d
   uno confirmado con un código), y por seguridad el agente solo acepta órdenes del número vinculado a
   Francisco. Por eso no está abierto al público.
 - **Para probarlo ustedes, usen el chat web: https://banca-agentica-sandy.vercel.app/chat.** Es el mismo
-  agente, con las mismas reglas, los mismos topes y la misma aprobación en `/aprobar`. Además cada
-  navegador tiene su propio Francisco (D16): varios jurados pueden probar a la vez sin pisarse, cosa que en
-  WhatsApp no pasa (hay un solo Francisco).
+  agente, con las mismas reglas, los mismos topes y la misma aprobación en `/aprobar`. En producción todos
+  comparten el mismo Francisco que WhatsApp (D29): lo que uno hace se ve en todos los navegadores, y
+  "Reiniciar" en el panel vuelve la demo al inicio para todos. Con `DEMO_PER_SESSION=1` cada navegador
+  vuelve a tener su propio Francisco (D16).
 
 > Estado: en construcción durante el hackathon. Lo que corre hoy está en
 > [docs/ESTADO.md](docs/ESTADO.md).
@@ -90,7 +91,7 @@ Abre http://localhost:3000.
 | `/api/historial`, `/api/historial/pagos` | CSV de la bitácora y CSV del historial de pagos |
 | `/api/resumen/excel`, `/api/resumen/pdf` | Descargas del resumen del año |
 | `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido (comparado en tiempo constante) |
-| `/privacidad` | Política de privacidad de la prueba (Ley 1581), con "Descargar mis datos" y "Borrar mis datos" para el Francisco propio de cada navegador |
+| `/privacidad` | Política de privacidad de la prueba (Ley 1581). "Descargar mis datos" y "Borrar mis datos" solo aparecen con un Francisco por navegador (`DEMO_PER_SESSION=1`); con D29 la página explica que la conversación es común |
 | `/api/mis-datos` | Descarga en JSON de lo que la demo guarda de tu sesión (sin códigos de aprobación). No responde en modo grabación |
 | `/api/salud` | Diagnóstico: si la base de datos responde, si la IA y WhatsApp están configurados y qué versión está desplegada. Nunca muestra llaves |
 

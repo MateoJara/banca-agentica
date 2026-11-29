@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { deleteMyDataAction } from './actions';
 import { DeleteDataButton } from './delete-button';
 import { SiteFooter, SiteNav } from '@/components/Shell';
+import { supabaseStorage } from '@/lib/db/demo-state';
 
 export const metadata: Metadata = {
   title: 'Política de privacidad · Agente de ahorro (prueba de hackathon)',
@@ -14,6 +15,9 @@ const REPO = 'https://github.com/MateoJara/banca-agentica';
 
 export default async function PrivacidadPage({ searchParams }: { searchParams: Promise<{ error?: string; borrado?: string }> }) {
   const { error, borrado } = await searchParams;
+  // D29: en producción todos comparten el mismo Francisco (sin DEMO_PER_SESSION). Entonces no hay datos
+  // "tuyos" que descargar o borrar desde aquí: se dice, y se ocultan los botones (igual se negarían).
+  const perSession = supabaseStorage() === null || process.env.DEMO_PER_SESSION === '1';
   return (
     <div className="min-h-dvh bg-belo-canvas font-sans">
       <div className="px-5 pt-4">
@@ -84,11 +88,18 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
 
       <section id="tus-datos" className="scroll-mt-6 space-y-3 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">Tus datos en esta demo</h2>
-        <p>
-          Cada navegador tiene su propio Francisco. Desde aquí puedes ver todo lo que la demo guarda de tu sesión (tu
-          conversación, tus reglas y sus cambios, tus propuestas y operaciones) o borrarlo. No aplica a WhatsApp ni al
-          modo grabación, que comparten un solo Francisco: para eso usa el contacto de abajo.
-        </p>
+        {perSession ? (
+          <p>
+            Cada navegador tiene su propio Francisco. Desde aquí puedes ver todo lo que la demo guarda de tu sesión (tu
+            conversación, tus reglas y sus cambios, tus propuestas y operaciones) o borrarlo. No aplica a WhatsApp ni al
+            modo grabación, que comparten un solo Francisco: para eso usa el contacto de abajo.
+          </p>
+        ) : (
+          <p>
+            En esta demo todos los navegadores y WhatsApp comparten el mismo Francisco, así que lo que escribes en el chat
+            queda en esa conversación común. Si quieres que se borre algo que escribiste, pídelo por el contacto de abajo.
+          </p>
+        )}
         {error && (
           <p role="alert" className="rounded border border-red-600/40 bg-red-600/10 p-3">
             {error}
@@ -99,6 +110,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
             Listo, borré tus datos. Tu Francisco volvió al inicio.
           </p>
         )}
+        {perSession && (
         <div className="flex flex-wrap items-center gap-3">
           {/* <a> y no <Link>: es una descarga, no una página */}
           <a href="/api/mis-datos" download className="rounded border px-3 py-1.5 font-medium hover:bg-white/10">
@@ -106,6 +118,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
           </a>
           <DeleteDataButton action={deleteMyDataAction} />
         </div>
+        )}
       </section>
 
       <section className="space-y-2">

@@ -4,9 +4,34 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** dom 29 nov, mañana (P3: datos de ejemplo con la historia de Francisco en el resumen y el historial, historial completo por mes, y presupuesto, topes por categoría y categorías desde `/reglas` (D28); 1.197 pruebas en verde) · La entrega pasó a las **5:00 p.m.**
+**Última actualización:** dom 29 nov, 1:40 p.m. (P2: revisión de producción en dos rondas, tabla "Qué falta para entregar" arriba, /privacidad y README al día con D29; 1.243 pruebas en verde).
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
+
+## Qué falta para entregar (dom 29 nov, 1:40 p.m.; P2 con la revisión de producción)
+
+**Para el Claude de cada persona:** si un punto es de tu humano, díselo antes de su próxima tarea. Producción
+está en `34a931a` o después, con 1.243 pruebas en verde y `/api/salud` en `"ok":true`.
+
+| # | Qué | Quién | Cómo se sabe que quedó |
+|---|---|---|---|
+| 1 | `BELO_MCP_TOKEN` en Vercel (Production) y Redeploy. Hoy un POST sin token a `/api/belo-mcp` responde 200 | Mateo | El mismo POST da 401 y `/api/salud` sigue en `"ok":true`; marcar el aviso de abajo |
+| 2 | Decidir si la entrega queda con un solo Francisco (D29) o con uno por navegador (`DEMO_PER_SESSION=1`). Con D29, un jurado que pulse "Reiniciar" o "Usar este perfil" cambia la demo de todos, incluido WhatsApp | Mateo (PO) | Una línea en DECISIONES. Sugerencia de P2: grabar con D29 y, antes de enviar a las 4:00 p.m., volver a `DEMO_PER_SESSION=1` |
+| 3 | Grabar los clips con el guion 4.1 (`docs/GUION.md`): nombra a Belita, "más de 1.200 pruebas", aprobar el reparto antes de subir el dólar | P4 y quien grabe | Clips C0 a C6 marcados en el guion |
+| 4 | Revisar video y diapositivas: nada de "Laura" ni mujer como personaje; el agente se llama Belita | P4 | Aviso de abajo en [x] |
+| 5 | Mirar en un celular real el inicio, `/chat`, `/reglas` y `/perfiles` (las capturas desde el navegador interno salieron con las animaciones congeladas) | Quien grabe | Se ven completas en 375 px |
+| 6 | Renombrar `LAURA_PHONE`/`LAURA_EMAIL` a `FRANCISCO_*` en Vercel | Mateo | No es urgente: el código lee las viejas |
+| 7 | Copia del documento maestro en claude.ai: la fuente de verdad ahora es `docs/DOCUMENTO-MAESTRO.md` (historia de Francisco remoto, D15 y D27) | Mateo | Actualizar el artifact o poner un aviso que mande al repo |
+| 8 | Limpieza de Meta y Supabase (incluida la fila vieja `laura`) | Jose | A más tardar el 3 dic; pasos en el aviso de abajo |
+
+**Ya resuelto esta tarde (P2, revisión de producción, commits `f29ff41` y `8d74ec4`):** meta Ahorro en USDT en
+el panel y en la tarjeta de "saldo"; Belita en el chat, el inicio y el botón flotante; `/perfiles` (Cuidadoso,
+Equilibrado, Ahorrador) y `/privacidad` con la barra; la alerta del dólar descuenta el reparto que espera
+aprobación; "por qué" sin campos internos; "Te queda libre" vs "Saldo restante en cuenta" en las tarjetas; el
+aviso "Dejé de lado la propuesta de…" sale siempre (también en la tarjeta del chat web); `/reglas` conserva lo
+escrito si hay error; "Tu próximo pago" a $4.200 dice "unos $3.000.000"; la campana dice "Ver propuestas" o
+"1 propuesta espera tu respuesta". Con D29, `/privacidad` explica que la conversación es común y oculta
+"Descargar" y "Borrar mis datos".
 
 ## Cambio de personaje: Laura → Francisco (dom 29, 11:30 a.m., D27)
 
@@ -180,12 +205,13 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
   aprobar el reparto del pago ($3.000.000) la barra marcaba $0. Ahora cuenta el equivalente en pesos
   (`copValue`), igual que el orquestador. Prueba: `src/e2e/topes-panel.test.ts`; en el panel local marca
   $3.000.000 / $8.000.000 (38%).
-- [ ] **README** (P4). P2 agregó líneas en la tabla de rutas (`/reglas`, `/perfiles`, `/privacidad`,
+- [x] **README** (revisado por P2, dom 29 nov, 1:40 p.m.: rutas al día y la parte de "WhatsApp o chat web" corregida para D29). P2 agregó líneas en la tabla de rutas (`/reglas`, `/perfiles`, `/privacidad`,
   `/api/chat`, `/api/belo-mcp`, `/api/mis-datos`, `/api/salud`). Revisar la redacción.
 - [ ] **Cambios de P2 en archivos de Daniel** (Daniel, para saberlo). Con permiso de Jose: `capsUsage` en
   `src/app/panel/overview.ts` (la barra de topes) y `src/app/metas/page.tsx` ("a tu ritmo llegas en…" y
   el Ahorro en dólares). Tus pruebas siguen pasando. Márcalo cuando lo hayas visto.
-- [ ] **Botones sin nombre en el chat** (dueño del chat). Cuatro botones de `src/app/chat/ChatClient.tsx` no
+- [x] **Botones sin nombre en el chat** (revisado por P2, dom 29 nov, 1:40 p.m.: en producción ningún botón ni link de
+  `/chat` queda sin nombre). Cuatro botones de `src/app/chat/ChatClient.tsx` no
   tienen nombre para lectores de pantalla (`aria-label`).
 - [ ] **"Usar este perfil" en modo grabación** (quien grabe). En `/panel?modo=grabacion`, ese botón de
   `/perfiles` cambia las reglas del Francisco de WhatsApp. Se deshace con "Deshacer" en `/reglas`, pero mejor
