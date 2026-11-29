@@ -25,6 +25,8 @@ import { getDashboard } from '@/lib/dashboard/data';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
+import { offerContact, saveContactReply } from './contacts';
+import type { InvoiceDeps } from './invoice-chat';
 import { approvalMailConfig, emailsApprovalCode, mailApprovalCode, maskEmail } from './approval-mail';
 import { invoiceReply } from './invoice-chat';
 import { invoiceFileReply, type Attachment } from './invoice-file';
@@ -144,6 +146,13 @@ ${mailed}` : explainAnswer(res);
     tool: (userId: string, cmd: ToolCommand) => runTool(userId, cmd, toolDeps()),
     // Cuentas de cobro pegadas (issue #20): reglas fijas, con IA solo si las reglas no alcanzan
     analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
+    ...contactDeps(),
+    async saveContact(userId, req) {
+      return saveContactReply(userId, req, {
+        addContact: (u, c) => getBeloMock().addContact(u, c),
+        proposeTransfer: this.proposeTransfer,
+      });
+    },
     ...(llm
       ? {
           interpret: (text: string) => interpret(text, llm),
@@ -296,8 +305,20 @@ export function replyToInvoicePhoto(userId: string, photo: Photo): Promise<strin
     analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
     proposeTransfer: deps.proposeTransfer,
     card: setReplyCard,
+    ...contactDeps(),
     ...(llm ? { readPhoto: (p: Photo) => analyzeInvoicePhoto(p, { userId, llm }) } : {}),
   });
+}
+
+/** Contactos de Belo para las facturas: si el belotag ya está y, si no, la oferta de "guardar contacto". */
+function contactDeps(): Required<Pick<InvoiceDeps, 'isContact' | 'offerContact'>> {
+  return {
+    async isContact(userId, belotag) {
+      const contacts = await getBelo().listContacts(userId);
+      return contacts.some((c) => c.belotag.toLowerCase() === belotag.toLowerCase());
+    },
+    offerContact,
+  };
 }
 
 /** Responde un mensaje ya normalizado. `msg.from` debe ser el id de usuario (p. ej. FRANCISCO_ID). */
@@ -314,6 +335,7 @@ export function replyToInvoiceFile(userId: string, file: Attachment): Promise<st
     llm,
     analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
     proposeTransfer: realDeps().proposeTransfer,
+    ...contactDeps(),
   });
 }
 
@@ -322,5 +344,6 @@ export function replyToInvoiceText(userId: string, text: string): Promise<string
   return invoiceReply(userId, text, {
     analyzeInvoice: (t: string) => analyzeInvoice(t, { llm }),
     proposeTransfer: realDeps().proposeTransfer,
+    ...contactDeps(),
   });
 }

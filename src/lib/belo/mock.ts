@@ -134,6 +134,20 @@ export class BeloMock implements BeloClient {
     return structuredClone(this.state(userId).contacts);
   }
 
+  // Guardar un contacto desde el chat (P3): "guarda a @admin-cerezos como Edificio Los Cerezos". No mueve plata;
+  // solo deja el belotag a mano para pagarle con la aprobación de siempre. Si el belotag ya está, no lo duplica.
+  addContact(userId: string, input: { name: string; belotag: string }): { contact: Contact; created: boolean } {
+    const belotag = input.belotag.trim().toLowerCase();
+    if (!/^@[a-z0-9][a-z0-9._-]{1,30}$/.test(belotag)) throw new Error('Ese belotag no es válido');
+    const name = input.name.replace(/\s+/g, ' ').trim().slice(0, 40) || belotag;
+    const contacts = this.state(userId).contacts;
+    const existing = contacts.find((c) => c.belotag.toLowerCase() === belotag);
+    if (existing) return { contact: structuredClone(existing), created: false };
+    const contact: Contact = { id: `ct-${randomUUID().slice(0, 8)}`, name, belotag };
+    contacts.push(contact);
+    return { contact: structuredClone(contact), created: true };
+  }
+
   // Cotiza y deja la operación esperando aprobación. No mueve saldo.
   async previewTransfer(input: TransferInput): Promise<Preview> {
     // Idempotencia: la misma llave devuelve el mismo preview

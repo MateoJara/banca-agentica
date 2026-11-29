@@ -12,6 +12,7 @@ import { parseTool } from './tool-parse';
 import type { ToolCommand } from './tools';
 import type { Interpreted } from './interpreter';
 import { invoiceReply, invoiceTextFrom, type InvoiceDeps } from './invoice-chat';
+import { parseSaveContact, type SaveContactRequest } from './contacts';
 import {
   DIVIDIR_SIN_PAGADOR,
   ENVIO_EN_DOLARES,
@@ -25,6 +26,10 @@ import {
 
 /** Lo que el router necesita de otros módulos. Se inyecta para poder simularlo. */
 export type RouterDeps = {
+  /** Guarda un contacto ("guarda a @x como Nombre" o "guardar contacto" tras una factura). */
+  saveContact?(userId: string, req: SaveContactRequest): Promise<string>;
+  isContact?: InvoiceDeps['isContact'];
+  offerContact?: InvoiceDeps['offerContact'];
   /** Categorías del resumen (D24): responde si el mensaje es de categorías; null si no. */
   categories?(userId: string, text: string): Promise<string | null>;
   /** Saldos de la persona (en la app real sale de BeloClient). */
@@ -242,8 +247,14 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
       analyzeInvoice: deps.analyzeInvoice,
       proposeTransfer: deps.proposeTransfer,
       card: deps.card,
+      isContact: deps.isContact,
+      offerContact: deps.offerContact,
     });
   }
+
+  // "guarda a @admin-cerezos como Edificio Los Cerezos" o "guardar contacto" (después de una factura)
+  const saveContact = deps.saveContact ? parseSaveContact(msg.text) : null;
+  if (deps.saveContact && saveContact) return deps.saveContact(msg.from, saveContact);
 
   // D24: "mis categorías", "¿cuánto gasté en comida?", "crea la categoría Mascotas..." (si no es de categorías, sigue)
   if (deps.categories && msg.text) {

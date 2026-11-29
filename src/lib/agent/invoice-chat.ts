@@ -8,6 +8,7 @@ import type { InvoiceAnalysis } from '@/lib/invoices';
 import { formatMoney } from '@/lib/format';
 import type { Photo, PhotoAnalysis } from '@/lib/invoices/photo';
 import { invoiceCard } from './card-builders';
+import { offerText, type ContactOffer } from './contacts';
 import type { ChatCard } from './cards';
 import { transferText, type TransferCommand, type TransferResult } from './transfers';
 
@@ -18,6 +19,10 @@ export type InvoiceDeps = {
   readPhoto?(photo: Photo): Promise<PhotoAnalysis>;
   /** Deja la tarjeta de la factura para el chat web (WhatsApp recibe solo el texto). */
   card?(card: ChatCard): void;
+  /** Si el belotag está en los contactos de Belo (solo a ellos se les puede pagar). */
+  isContact?(userId: string, belotag: string): Promise<boolean>;
+  /** Deja pendiente "guardar contacto" para pagar esta factura después de guardarlo. */
+  offerContact?(userId: string, offer: ContactOffer): void;
 };
 
 const SIN_TILDES = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -105,7 +110,7 @@ export const REVISA_FOTO = 'Revisa que el monto y el belotag coincidan con tu fo
 export async function replyForAnalysis(
   userId: string,
   r: Extract<InvoiceAnalysis, { ok: true }>,
-  deps: Pick<InvoiceDeps, 'proposeTransfer' | 'card'>,
+  deps: Pick<InvoiceDeps, 'proposeTransfer' | 'card' | 'isContact' | 'offerContact'>,
   source: 'photo' | 'text' = 'text',
 ): Promise<string> {
   const head = source === 'photo' ? `📷 ${r.message}` : r.message;
@@ -114,6 +119,14 @@ export async function replyForAnalysis(
   if (r.paid || !belotag || r.alerts.some((a) => a.kind !== 'new_issuer') || !deps.proposeTransfer) {
     deps.card?.(invoiceCard(r, source));
     return head;
+  }
+  // Belo solo paga a contactos: si el belotag no está, se ofrece guardarlo y después se propone el pago
+  if (deps.isContact && deps.offerContact && !(await deps.isContact(userId, belotag))) {
+    const offer: ContactOffer = { name: r.fields.issuer, belotag, amount };
+    deps.offerContact(userId, offer);
+    deps.card?.(invoiceCard(r, source));
+    return `${head}
+${offerText(offer)}`;
   }
   // Emisor nuevo: no se propone el pago hasta que Francisco confirme a quién le paga (#20)
   if (!r.safeToPay) {
