@@ -34,8 +34,8 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
         <Link href="/" className="flex items-center gap-2.5">
           <BelitaAvatar size={32} />
           <span className="leading-tight">
-            <span className="block text-sm font-bold tracking-tight">Banca agéntica</span>
-            <span className="belo-label block text-[9px] text-belo-mint">ahorro sobre Belo</span>
+            <span className="block text-sm font-bold tracking-tight">Belita AI</span>
+            <span className="belo-label block text-[9px] text-belo-mint">Agente Financiero</span>
           </span>
         </Link>
 
