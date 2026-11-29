@@ -1,10 +1,10 @@
 // #21 y #22 en el chat: "saldo", "metas" y "¿me alcanza?" tienen en cuenta lo apartado en sobres.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { replyTo } from '@/lib/agent';
 import { resetDemo, simulateTransaction } from '@/app/panel/demo';
 
-const say = (text: string) => replyTo({ channel: 'web', from: LAURA_ID, text, at: '2026-11-28T09:00:00-05:00' });
+const say = (text: string) => replyTo({ channel: 'web', from: FRANCISCO_ID, text, at: '2026-11-28T09:00:00-05:00' });
 
 describe('sobres en el chat (#21, #22)', () => {
   beforeEach(async () => {

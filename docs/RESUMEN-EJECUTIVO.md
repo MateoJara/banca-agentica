@@ -5,14 +5,14 @@ Demo: https://banca-agentica-sandy.vercel.app · Repo: https://github.com/MateoJ
 
 ## 1. El proyecto en cinco líneas
 
-1. **Qué es.** Un agente que ahorra y paga por Laura, una freelance de Bogotá, desde WhatsApp (y un
+1. **Qué es.** Un agente que ahorra y paga por Francisco, una freelance de Bogotá, desde WhatsApp (y un
    chat web idéntico como respaldo), sobre los productos de Belo.
-2. **Cómo decide.** Laura fija reglas (saldo ocioso sobre un colchón, redondeo, quincena, topes). Un
+2. **Cómo decide.** Francisco fija reglas (saldo ocioso sobre un colchón, redondeo, quincena, topes). Un
    motor determinista con decimales exactos calcula los montos; la IA solo entiende frases; las respuestas salen de plantillas.
-3. **Control humano.** Nada se mueve sin que Laura responda "1" y apruebe en Belo con link y código.
+3. **Control humano.** Nada se mueve sin que Francisco responda "1" y apruebe en Belo con link y código.
    Las propuestas vencen a los 15 minutos y no se pueden duplicar.
 4. **Transparencia.** Cada propuesta trae la regla, los datos, la cuenta (`1.371.400 - 300.000 =
-   1.071.400 × 50% = 535.700`) y el saldo final; "por qué" la repite cuando ella quiera.
+   1.071.400 × 50% = 535.700`) y el saldo final; "por qué" la repite cuando él quiera.
 5. **Viabilidad.** Belo vive detrás de una sola interfaz (`BeloClient`): la demo usa un simulador con
    las mismas formas que el MCP de Belo, y pasar a producción es cambiar `BELO_MODE`.
 
@@ -67,7 +67,7 @@ escribe en el chat.
 | `.github/workflows/ci.yml` | Compila y corre las pruebas en cada push |
 | `.github/ISSUE_TEMPLATE/tarea.md` | Plantilla de issues entre módulos |
 | `.claude/settings.json`, `.claude/launch.json` | Plugins del equipo para Claude Code y el servidor de desarrollo |
-| `scripts/seed.ts` | Carga los datos ficticios de Laura en Supabase (`npm run seed`) |
+| `scripts/seed.ts` | Carga los datos ficticios de Francisco en Supabase (`npm run seed`) |
 | `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `postcss.config.mjs`, `vitest.config.mts` | Configuración de Next, TypeScript, lint, estilos y pruebas |
 
 ### Documentos (`docs/`)
@@ -90,10 +90,10 @@ escribe en el chat.
 | Ruta | Archivos | Para qué sirve |
 |---|---|---|
 | `/` | `page.tsx`, `layout.tsx`, `globals.css` | Inicio para el jurado: qué es, links al chat y al panel, cómo probarlo y saldos |
-| `/chat` | `chat/page.tsx` | Chat web de Laura, la misma conversación que WhatsApp |
+| `/chat` | `chat/page.tsx` | Chat web de Francisco, la misma conversación que WhatsApp |
 | `/panel` | `panel/page.tsx`, `actions.ts`, `demo.ts`, `bitacora.ts`, `InvoiceForm.tsx` | Controles de la demo, lo que detecta el vigía, bitácora, movimientos y prueba de facturas |
 | `/aprobar/[ref]` | `aprobar/[ref]/page.tsx`, `actions.ts`, `countdown.tsx` | Pantalla que imita la aprobación de Belo: detalle, comparador, código y cuenta regresiva |
-| `/api/chat` | `api/chat/route.ts` | POST: mensaje de Laura → respuesta. GET: avisos del agente para el chat |
+| `/api/chat` | `api/chat/route.ts` | POST: mensaje de Francisco → respuesta. GET: avisos del agente para el chat |
 | `/api/whatsapp` | `api/whatsapp/route.ts` | Webhook de Twilio con firma validada; responde con TwiML |
 
 ### Módulos (`src/lib/`) y contratos
@@ -103,9 +103,9 @@ escribe en el chat.
 | `src/contratos/` | P1 | Tipos compartidos: dinero, regla, evento del vigía, propuesta, operación, mensaje, comando |
 | `lib/belo/` | P1 | `BeloClient` y `BeloMock`: saldos, movimientos, contactos, cotización, aprobación con código. Tasa fija 1 USDT = 4.000 COLt |
 | `lib/watcher/` | P1 | Reloj simulado y vigía: detecta gasto, ingreso, saldo quieto y lote de redondeo |
-| `lib/db/` | P1 | Cliente de Supabase, migraciones, datos de Laura y estado compartido (`withDemoState`) |
+| `lib/db/` | P1 | Cliente de Supabase, migraciones, datos de Francisco y estado compartido (`withDemoState`) |
 | `lib/engine/` | P2 | Reglas puras con Decimal: saldo ocioso, redondeo, quincena, topes, metas, transferencias, rendimiento |
-| `lib/orchestrator/` | P2 | Propuesta → preview → aprobación → resultado, máquina de estados, vencimientos y el pipeline del vigía a Laura |
+| `lib/orchestrator/` | P2 | Propuesta → preview → aprobación → resultado, máquina de estados, vencimientos y el pipeline del vigía a Francisco |
 | `lib/channels/` | P3 | Entrada común de mensajes, adaptador y envío de WhatsApp, validación de la firma de Twilio |
 | `lib/agent/` | P3 | Router de comandos, lectura de montos ("280 mil"), intérprete IA, explicador, notificador y conversación |
 | `lib/invoices/` | P4 | Lectura de cuentas de cobro (reglas fijas, IA validada) y alertas: sube más de 20%, otro belotag o varios belotags |
@@ -122,7 +122,7 @@ Principios que toda la interfaz debe cumplir:
 - **Control humano visible.** Ninguna pantalla mueve plata con un clic; mover plata exige "1" y el
   código en la pantalla de aprobación.
 - **Transparencia.** Cada monto propuesto se muestra con su regla, su cuenta y el saldo que queda.
-- **Una sola Laura.** No hay login: todas las pantallas muestran el mismo estado compartido.
+- **Un solo Francisco.** No hay login: todas las pantallas muestran el mismo estado compartido.
 - **Funciona en celular y en escritorio**, con etiquetas accesibles en campos y botones.
 - **Errores en lenguaje simple**, sin detalles técnicos, y siempre diciendo si se movió plata o no.
 
@@ -131,10 +131,10 @@ Principios que toda la interfaz debe cumplir:
 | Elemento | Propósito | Acción posible |
 |---|---|---|
 | Encabezado y descripción | Que el jurado entienda en 10 segundos qué es y para quién | Leer |
-| Botón **Chat de Laura** | Llevar a la conversación | Abrir `/chat` |
+| Botón **Chat de Francisco** | Llevar a la conversación | Abrir `/chat` |
 | Botón **Panel de demo** | Llevar a los controles de la demo | Abrir `/panel` |
 | **Cómo probarlo** (3 pasos) | Guiar una prueba completa sin ayuda | Seguir los links del panel y el chat |
-| Saldos de Laura | Mostrar el estado actual con formato de pesos y USDT | Leer |
+| Saldos de Francisco | Mostrar el estado actual con formato de pesos y USDT | Leer |
 | Link a GitHub | Llevar al código y la arquitectura | Abrir el repo |
 
 ### 5.2 Chat (`/chat`) y WhatsApp
@@ -147,7 +147,7 @@ Principios que toda la interfaz debe cumplir:
 | Indicador **Escribiendo…** | Avisar que el agente está respondiendo | Esperar |
 | Negritas tipo WhatsApp | Resaltar comandos y montos | Leer |
 
-Lo que Laura puede escribir (igual en web y en WhatsApp):
+Lo que Francisco puede escribir (igual en web y en WhatsApp):
 
 | Mensaje | Qué hace |
 |---|---|
@@ -167,7 +167,7 @@ Lo que Laura puede escribir (igual en web y en WhatsApp):
 | Elemento | Propósito | Acción posible |
 |---|---|---|
 | Marca "Belo · simulado para la demo" | Dejar claro que imita a Belo y no es Belo | Leer |
-| Monto, destino y "te quedarían" | Que Laura sepa exactamente qué aprueba | Leer |
+| Monto, destino y "te quedarían" | Que Francisco sepa exactamente qué aprueba | Leer |
 | Cuenta y estado | Transparencia y seguimiento (esperando, completada, vencida, falló) | Leer |
 | Comparador **Pesos o dólares** | Mostrar con honestidad cuánto rendiría en un año en COLt y en USDT (D12) | Leer |
 | Campo del **código de 6 dígitos** y botón **Aprobar** | Aprobación humana; el código solo se escribe aquí | Escribir el código y aprobar |
@@ -183,7 +183,7 @@ Lo que Laura puede escribir (igual en web y en WhatsApp):
 | Hora de la demo | Mostrar el reloj simulado que usan el vigía, el motor y los vencimientos | Leer |
 | **Simular movimiento** (gasto o ingreso, monto, descripción) | Crear movimientos falsos que mueven el saldo y disparan el vigía | Simular |
 | **Adelantar 1 h / 4 h** | Pasar el tiempo para que salte el saldo ocioso o venzan propuestas | Adelantar |
-| **Reiniciar demo** | Volver todo a los datos de Laura en menos de 3 s (saldos, reloj, propuestas, chat) | Reiniciar |
+| **Reiniciar demo** | Volver todo a los datos de Francisco en menos de 3 s (saldos, reloj, propuestas, chat) | Reiniciar |
 | Saldos | Ver el efecto de cada acción | Leer |
 | **Lo que detectó el vigía** | Mostrar cuándo y por qué salta una regla | Leer |
 | **Bitácora** | Revisar cada propuesta con regla, monto, cuenta, vencimiento, estado y referencia de Belo | Leer |

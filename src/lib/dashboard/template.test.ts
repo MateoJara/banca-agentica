@@ -1,11 +1,11 @@
-// La plantilla Resumen.xlsx llena con los datos de Laura, sus fórmulas calculadas y su conversión a PDF.
+// La plantilla Resumen.xlsx llena con los datos de Francisco, sus fórmulas calculadas y su conversión a PDF.
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CATEGORIES, type Category } from './categories';
 import { Evaluator, matchesCriterion, shiftFormula, tokenize } from './formula';
-import { lauraHistory2026 } from './history';
+import { franciscoHistory2026 } from './history';
 import { niceStep, textWidth, winAnsi } from './pdf';
 import { buildDashboard } from './summary';
 import { fillResumen, resumenXlsx, SHEETS, splitRef, templateWorkbook } from './template-fill';
@@ -17,7 +17,7 @@ import { crc32, zip } from './zip';
 
 const UNTIL = '2026-11-28T00:00:00-05:00';
 const opts = { year: 2026, now: '2026-11-29T10:00:00-05:00', budget: '3000000', savedByAgent: '0.00', exampleUntil: UNTIL };
-const d = buildDashboard(lauraHistory2026(UNTIL), opts);
+const d = buildDashboard(franciscoHistory2026(UNTIL), opts);
 const filled = fillResumen(d);
 const n = (s: string) => Number(s);
 
@@ -97,13 +97,13 @@ describe('fórmulas', () => {
   });
 });
 
-describe('plantilla llena con los datos de Laura', () => {
+describe('plantilla llena con los datos de Francisco', () => {
   const { book, evaluator } = filled;
   const mensual = book.sheet(SHEETS.mensual);
   const semanal = book.sheet(SHEETS.semanal);
   const ingresos = book.sheet(SHEETS.ingresos);
 
-  it('las categorías de Laura van en los encabezados de las tres hojas de categorías', () => {
+  it('las categorías de Francisco van en los encabezados de las tres hojas de categorías', () => {
     d.categories.forEach((c, i) => {
       expect(mensual.valueAt(1 + i, 1)).toBe(c.label);
       expect(semanal.valueAt(2 + i, 1)).toBe(c.label);
@@ -151,7 +151,7 @@ describe('plantilla llena con los datos de Laura', () => {
 
   it('"Esperado mensual": el presupuesto de la categoría o su promedio', () => {
     const cats: Category[] = DEFAULT_CATEGORIES.map((c) => (c.id === 'comida' ? { ...c, budget: '1200000' } : { ...c }));
-    const withBudget = fillResumen(buildDashboard(lauraHistory2026(UNTIL), { ...opts, categories: cats }));
+    const withBudget = fillResumen(buildDashboard(franciscoHistory2026(UNTIL), { ...opts, categories: cats }));
     const m = withBudget.book.sheet(SHEETS.mensual);
     expect(m.value('D17')).toBe(1_200_000); // Comida es la tercera
     expect(m.value('D18')).toBe(1_200_000 * 9); // la fórmula de la plantilla
@@ -164,7 +164,7 @@ describe('plantilla llena con los datos de Laura', () => {
       { id: 'todo', label: 'Todo', color: '#8b5cf6', keywords: ['mercado'] },
       { id: 'otros', label: 'Otros', color: '#9ca3af', keywords: [] },
     ];
-    const f = fillResumen(buildDashboard(lauraHistory2026(UNTIL), { ...opts, categories: few }));
+    const f = fillResumen(buildDashboard(franciscoHistory2026(UNTIL), { ...opts, categories: few }));
     const m = f.book.sheet(SHEETS.mensual);
     expect(m.value('B1')).toBe('Todo');
     expect(m.value('D1')).toBeNull();
@@ -210,7 +210,7 @@ describe('formato de las celdas (como se ve en Excel)', () => {
 });
 
 describe('PDF: el Excel convertido, con todas sus hojas', () => {
-  const pdf = workbookPdf(filled.book, filled.evaluator, 'Resumen 2026 · Laura');
+  const pdf = workbookPdf(filled.book, filled.evaluator, 'Resumen 2026 · Francisco');
   const text = pdf.toString('latin1');
   const all = [...text.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1')).join('\n');
   const hexOf = (s: string) => winAnsi(s).map((b) => b.toString(16).padStart(2, '0')).join('');

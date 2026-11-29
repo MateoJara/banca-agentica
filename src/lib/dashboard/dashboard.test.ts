@@ -2,7 +2,7 @@ import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 import { categorize, DEFAULT_CATEGORIES, hasKeyword, incomeSource, MAX_CATEGORIES, slugFor, type Category } from './categories';
 import { pesos, pesosShort, percent } from './format';
-import { lauraHistory2026 } from './history';
+import { franciscoHistory2026 } from './history';
 import { buildDashboard, mondayOf } from './summary';
 import type { DashTx } from './types';
 
@@ -71,10 +71,10 @@ describe('categorías del resumen', () => {
 });
 
 describe('historial de ejemplo', () => {
-  const h = lauraHistory2026(UNTIL);
+  const h = franciscoHistory2026(UNTIL);
 
   it('siempre es el mismo (no cambia entre cargas)', () => {
-    expect(lauraHistory2026(UNTIL)).toEqual(h);
+    expect(franciscoHistory2026(UNTIL)).toEqual(h);
   });
 
   it('va de enero hasta antes del inicio de la demo y todo está marcado como ejemplo', () => {
@@ -89,14 +89,14 @@ describe('historial de ejemplo', () => {
   });
 
   it('un historial más corto es el principio del largo', () => {
-    const june = lauraHistory2026('2026-06-01T00:00:00-05:00');
+    const june = franciscoHistory2026('2026-06-01T00:00:00-05:00');
     expect(june.length).toBeLessThan(h.length);
     expect(june.every((t) => Date.parse(t.date) < Date.parse('2026-06-01T00:00:00-05:00'))).toBe(true);
   });
 });
 
 describe('cuentas del resumen', () => {
-  const d = buildDashboard(lauraHistory2026(UNTIL), opts);
+  const d = buildDashboard(franciscoHistory2026(UNTIL), opts);
 
   it('meses de enero a hoy y semanas de lunes que cubren el año hasta hoy', () => {
     expect(d.months.map((m) => m.label)).toEqual(['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov']);
@@ -135,7 +135,7 @@ describe('cuentas del resumen', () => {
 
   it('la demo se suma a su mes y el futuro no cuenta', () => {
     const live = [tx('2026-11-28', 'Mercado Carulla', '100000.00'), tx('2026-12-15', 'Taxi', '50000.00')];
-    const plus = buildDashboard([...lauraHistory2026(UNTIL), ...live], opts);
+    const plus = buildDashboard([...franciscoHistory2026(UNTIL), ...live], opts);
     expect(new Decimal(plus.months[10].byCategory.comida).minus(d.months[10].byCategory.comida).toFixed(2)).toBe('100000.00');
     expect(plus.kpis.spent).toBe(new Decimal(d.kpis.spent).plus(100000).toFixed(2));
     expect(plus.movements[0].example).toBeUndefined(); // lo más nuevo va primero
@@ -150,7 +150,7 @@ describe('cuentas del resumen', () => {
   });
 
   it('cuenta los meses en que el gasto pasó el presupuesto', () => {
-    const tight = buildDashboard(lauraHistory2026(UNTIL), { ...opts, budget: '1' });
+    const tight = buildDashboard(franciscoHistory2026(UNTIL), { ...opts, budget: '1' });
     expect(tight.kpis.monthsOverBudget).toBe(11);
     expect(d.kpis.monthsOverBudget).toBe(d.months.filter((m) => Number(m.budgetLeft) < 0).length);
   });

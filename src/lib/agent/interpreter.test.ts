@@ -55,7 +55,7 @@ describe('interpret (H-34)', () => {
 describe('router + intérprete', () => {
   const saldos: Money[] = [{ amount: '1450000.00', currency: 'COLt' }];
   const base: RouterDeps = { getBalances: async () => saldos, getCushion: async () => '300000' };
-  const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'laura', text, at: '' });
+  const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'francisco', text, at: '' });
 
   it('las regex van primero: no se llama a la IA para "saldo"', async () => {
     const interpretFn = vi.fn();

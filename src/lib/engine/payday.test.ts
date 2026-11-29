@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { Rule } from '@/contratos';
 import { evaluatePayday, paydayIdemKey, type PaydayInput } from './payday';
 
-const rule: Rule = { id: 'rule-payday', userId: 'laura', type: 'payday', params: { percent: '10' }, active: true };
+const rule: Rule = { id: 'rule-payday', userId: 'francisco', type: 'payday', params: { percent: '10' }, active: true };
 
 function input(overrides: Partial<PaydayInput> = {}, income = '1800000.00'): PaydayInput {
   return {
-    userId: 'laura',
+    userId: 'francisco',
     rule,
     event: { kind: 'income_detected', txId: 'tx-001', amount: { amount: income, currency: 'COLt' }, at: '2026-11-28T15:00:00-05:00' },
     balance: { amount: '3250000.00', currency: 'COLt' },
@@ -23,12 +23,12 @@ describe('H-12 quincena', () => {
     expect(p.calculation).toBe('1.800.000 × 10% = 180.000');
     expect(p.balanceAfter.amount).toBe('3070000.00');
     expect(p.ruleType).toBe('payday');
-    expect(p.idemKey).toBe('laura:payday:tx-001');
+    expect(p.idemKey).toBe('francisco:payday:tx-001');
     expect(p.inputs).toMatchObject({ income: '1800000.00', incomeTxId: 'tx-001', percent: '10' });
   });
 
   it('una propuesta por ingreso', () => {
-    const existing = new Set([paydayIdemKey('laura', 'tx-001')]);
+    const existing = new Set([paydayIdemKey('francisco', 'tx-001')]);
     expect(evaluatePayday(input({ existingIdemKeys: existing }))).toBeNull();
     const other = input();
     other.event = { ...other.event, txId: 'tx-002' };

@@ -1,5 +1,5 @@
 'use server';
-// D24 Categorías de Laura desde /resumen: crear, cambiar, borrar y mover un movimiento. Corre dentro de
+// D24 Categorías de Francisco desde /resumen: crear, cambiar, borrar y mover un movimiento. Corre dentro de
 // withDemoState para que se guarden en su sesión (D16). El redirect va afuera: lanza una excepción y
 // adentro no se guardaría.
 import { revalidatePath } from 'next/cache';

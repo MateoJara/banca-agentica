@@ -1,10 +1,10 @@
-// Metas y sobres (Mockups estilo: "Sobres & Metas"): lo que Laura tiene apartado sobre su saldo, sin cuentas
+// Metas y sobres (Mockups estilo: "Sobres & Metas"): lo que Francisco tiene apartado sobre su saldo, sin cuentas
 // nuevas, y cómo crear una meta. Antes vivía dentro del panel; aparte, el panel queda para el saldo, los
 // topes y los controles de la demo. Los sobres son etiquetas sobre el saldo (D12): no mueven plata de Belo.
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
 import { formatMoney } from '@/lib/agent/router';
-import { getBelo, LAURA_ID } from '@/lib/belo';
+import { getBelo, FRANCISCO_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 import type { Currency } from '@/contratos';
 import { goalDeposits, goalEtaFromPace } from '@/lib/engine/goal-eta';
@@ -28,9 +28,9 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   const { goals, roundUp, pending, pace } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
-    const envelopes = orchestrator.envelopes(LAURA_ID);
-    const log = getBitacora(LAURA_ID);
-    const goals = orchestrator.getGoals(LAURA_ID, await getBelo().getBalances(LAURA_ID)); // #21: sin pasar del saldo
+    const envelopes = orchestrator.envelopes(FRANCISCO_ID);
+    const log = getBitacora(FRANCISCO_ID);
+    const goals = orchestrator.getGoals(FRANCISCO_ID, await getBelo().getBalances(FRANCISCO_ID)); // #21: sin pasar del saldo
     // "A tu ritmo": lo que cada meta recibió en los últimos 30 días (P2, engine/goal-eta)
     const pace = Object.fromEntries(
       goals.map((g) => [
@@ -41,7 +41,7 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
     return {
       goals,
       pace,
-      roundUp: orchestrator.envelopes(LAURA_ID).find((e) => e.kind === 'round_up'),
+      roundUp: orchestrator.envelopes(FRANCISCO_ID).find((e) => e.kind === 'round_up'),
       pending: countPending(getBitacora()),
     };
   });

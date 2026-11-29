@@ -1,4 +1,4 @@
-// Qué puede cambiar Laura de sus reglas y cómo se valida (H-71, más los campos de D19).
+// Qué puede cambiar Francisco de sus reglas y cómo se valida (H-71, más los campos de D19).
 import { describe, expect, it } from 'vitest';
 import { crossCheck, EDITABLE, EDITABLE_FIELDS, RulesEditSchema } from './edit';
 

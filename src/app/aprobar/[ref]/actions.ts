@@ -56,7 +56,7 @@ export async function resendCodeAction(ref: string): Promise<void> {
   redirect(`${path}?error=${encodeURIComponent(text)}`);
 }
 
-// "Cancelar operación": Laura se arrepiente antes de poner el código. No se mueve plata y el chat lo cuenta.
+// "Cancelar operación": Francisco se arrepiente antes de poner el código. No se mueve plata y el chat lo cuenta.
 export async function cancelAction(ref: string): Promise<void> {
   const safeRef = refSchema.safeParse(ref);
   if (!safeRef.success) redirect('/aprobar/no-existe');

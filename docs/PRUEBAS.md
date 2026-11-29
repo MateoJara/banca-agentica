@@ -43,7 +43,7 @@ quedar colgadas leyendo `node_modules`. Fuera de iCloud corren en unos 2 segundo
 | `e2e` | 1 | 30 | El guion del video de punta a punta, con las cifras de pantalla |
 | `app/api` | 4 | 28 | Webhooks de WhatsApp, `/api/chat` y `/api/historial` |
 | `lib/belo` | 4 | 26 | El Belo simulado y su servidor MCP |
-| `lib/db` | 4 | 20 | Estado compartido, una Laura por sesión y el cliente de Supabase |
+| `lib/db` | 4 | 20 | Estado compartido, un Francisco por sesión y el cliente de Supabase |
 | `lib/invoices` | 2 | 20 | Lectura de facturas y sus alertas |
 | `app/aprobar` | 3 | 19 | Código de 6 dígitos, reenviar, cancelar, cuenta regresiva y textos de la pantalla |
 | `lib/watcher` | 2 | 13 | Vigía y reloj simulado |

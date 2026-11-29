@@ -38,7 +38,7 @@ describe('parseTransfer / parseCommand (H-36, issue #15)', () => {
 
 describe('respuestas', () => {
   const deps: RouterDeps = { getBalances: async () => [], getCushion: async () => '300000' };
-  const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'laura', text, at: '' });
+  const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'francisco', text, at: '' });
 
   it('sin proposeTransfer (P2) dice lo que entendió y que no movió nada', async () => {
     const r = await handleMessage(msg('mándale 50 mil a mamá'), deps);
@@ -53,7 +53,7 @@ describe('respuestas', () => {
   it('con proposeTransfer le pasa el comando tal cual al orquestador', async () => {
     const proposeTransfer = vi.fn(async () => ({ kind: 'insufficient' as const }));
     const r = await handleMessage(msg('divide 180 mil entre 4, pagó @sofi'), { ...deps, proposeTransfer });
-    expect(proposeTransfer).toHaveBeenCalledWith('laura', {
+    expect(proposeTransfer).toHaveBeenCalledWith('francisco', {
       type: 'split',
       total: cop('180000.00'),
       people: 4,
@@ -65,7 +65,7 @@ describe('respuestas', () => {
   it('propuesta de envío: monto, destino, "pedido tuyo" y opciones', () => {
     const proposal: Proposal = {
       id: 'p1',
-      userId: 'laura',
+      userId: 'francisco',
       ruleType: 'manual_transfer', // contrato #14
       action: 'transfer_belotag',
       amount: cop('45000.00'),

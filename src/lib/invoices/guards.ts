@@ -1,4 +1,4 @@
-// H-41 Guardianes de factura: antes de proponer un pago, comparan con lo que Laura ya pagó.
+// H-41 Guardianes de factura: antes de proponer un pago, comparan con lo que Francisco ya pagó.
 // - Si el monto sube más de 20% frente a la última factura del mismo emisor.
 // - Si pide pagar a un belotag distinto del que se usó antes (posible fraude o cambio de cuenta).
 // - Si no trae belotag, o trae varios y no se puede saber a cuál pagar.

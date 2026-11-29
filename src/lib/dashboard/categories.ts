@@ -1,4 +1,4 @@
-// Categorías de gasto (las 12 columnas de la plantilla Resumen.xlsx) y fuentes de ingreso. Laura las puede
+// Categorías de gasto (las 12 columnas de la plantilla Resumen.xlsx) y fuentes de ingreso. Francisco las puede
 // cambiar (nombre, color, palabras clave, presupuesto) desde /resumen o desde el chat; estas son las de fábrica.
 // Se asignan con palabras clave sobre la descripción: sin IA, siempre igual. Sin dependencias de servidor:
 // la página del resumen también usa los nombres y colores.
@@ -13,7 +13,7 @@ export type Category = {
 
 /** La plantilla tiene 12 columnas de categorías: no caben más. */
 export const MAX_CATEGORIES = 12;
-/** Si ninguna palabra clave coincide, el gasto va aquí (o a la última categoría si Laura la borró). */
+/** Si ninguna palabra clave coincide, el gasto va aquí (o a la última categoría si Francisco la borró). */
 export const FALLBACK_ID = 'otros';
 
 /** Colores para categorías: se leen sobre fondo oscuro y sobre papel blanco. */

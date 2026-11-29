@@ -2,7 +2,7 @@
 // simulado reales; solo se reemplazan redirect y revalidatePath de Next.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getNotifier } from '@/lib/agent';
-import { getBelo, getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getBelo, getBeloMock, FRANCISCO_ID } from '@/lib/belo';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { resetDemo } from '@/app/panel/demo';
@@ -17,7 +17,7 @@ vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 const { approveAction, cancelAction, resendCodeAction } = await import('./actions');
 
 const draft: ProposalDraft = {
-  userId: LAURA_ID,
+  userId: FRANCISCO_ID,
   ruleType: 'idle_balance',
   action: 'convert',
   amount: { amount: '450000.00', currency: 'COLt' },
@@ -25,19 +25,19 @@ const draft: ProposalDraft = {
   inputs: {},
   calculation: 'prueba',
   balanceAfter: { amount: '1000000.00', currency: 'COLt' },
-  idemKey: 'laura:idle_balance:prueba-aprobar',
+  idemKey: 'francisco:idle_balance:prueba-aprobar',
 };
 
 /** Deja una operación esperando el código y devuelve su referencia. */
 async function awaiting(): Promise<string> {
   getOrchestrator().createProposal(draft);
-  const res = await getOrchestrator().answerProposal(LAURA_ID, 1);
+  const res = await getOrchestrator().answerProposal(FRANCISCO_ID, 1);
   if (res.kind !== 'awaiting_approval') throw new Error(`no quedó esperando: ${res.kind}`);
   return res.operation.beloRef;
 }
 const status = (ref: string) => getOrchestrator().findByRef(ref)?.operation.status;
-const colt = async () => (await getBelo().getBalances(LAURA_ID)).find((b) => b.currency === 'COLt')!.available;
-const lastChat = () => getNotifier().list(LAURA_ID).at(-1)?.text ?? '';
+const colt = async () => (await getBelo().getBalances(FRANCISCO_ID)).find((b) => b.currency === 'COLt')!.available;
+const lastChat = () => getNotifier().list(FRANCISCO_ID).at(-1)?.text ?? '';
 
 beforeEach(async () => {
   await resetDemo();

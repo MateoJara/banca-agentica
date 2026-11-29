@@ -1,6 +1,6 @@
 // Proyección a 3, 6 y 12 meses del comparador de perfiles (/perfiles, P2). Repite el mismo reparto del
 // pago cada mes (lo que propuso el motor en el día del guion) y suma lo apartado en dólares. Función pura.
-// Supone el mismo pago cada mes y que Laura aprueba cada reparto. Es una estimación, no una promesa.
+// Supone el mismo pago cada mes y que Francisco aprueba cada reparto. Es una estimación, no una promesa.
 import { goalEta, type GoalEta } from '@/lib/engine/goal-eta';
 import { toAmountText, toDecimal } from '@/lib/engine/money';
 

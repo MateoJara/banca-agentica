@@ -35,7 +35,7 @@ function parseUsd(raw: string): string | null {
   }
 }
 
-/** El trozo `found` (ya normalizado) tal como lo escribió Laura: "viaje a cartagena" → "viaje a Cartagena". */
+/** El trozo `found` (ya normalizado) tal como lo escribió Francisco: "viaje a cartagena" → "viaje a Cartagena". */
 function originalCase(text: string, found: string): string {
   const base = text.normalize('NFC');
   const plain = base.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

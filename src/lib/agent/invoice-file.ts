@@ -3,7 +3,7 @@
 // 2) Ese texto pasa por los mismos guardianes de P4 que una factura pegada (analyzeInvoice): el monto
 //    y el belotag tienen que estar escritos, avisa si subió o cambió el belotag, e ignora instrucciones.
 // 3) Solo se propone pagar si safeToPay, y el pago sigue necesitando la aprobación con código en Belo.
-// Sin IA no hay forma de leer un archivo: se le pide a Laura que pegue el texto.
+// Sin IA no hay forma de leer un archivo: se le pide a Francisco que pegue el texto.
 import type { InvoiceAnalysis } from '@/lib/invoices';
 import { MAX_INVOICE_CHARS } from '@/lib/invoices/extract';
 import { replyForAnalysis, type InvoiceDeps } from './invoice-chat';
@@ -87,7 +87,7 @@ export async function transcribeInvoiceFile(bytes: Uint8Array, mimeType: string,
 
 export type InvoiceFileDeps = InvoiceDeps & { llm: LlmClient | null };
 
-/** Lo que el agente le responde a Laura cuando manda una factura en archivo. Nunca lanza. */
+/** Lo que el agente le responde a Francisco cuando manda una factura en archivo. Nunca lanza. */
 export async function invoiceFileReply(userId: string, file: Attachment, deps: InvoiceFileDeps): Promise<string> {
   if (!isSupportedFile(file.mimeType)) return ARCHIVO_TIPO;
   if (!deps.llm) return ARCHIVO_SIN_IA;

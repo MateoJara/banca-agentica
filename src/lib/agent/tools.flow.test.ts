@@ -1,8 +1,8 @@
-// Cerebro v2 con los módulos reales (vigía, orquestador, BeloMock, reglas) y sin IA: lo que Laura escribe
+// Cerebro v2 con los módulos reales (vigía, orquestador, BeloMock, reglas) y sin IA: lo que Francisco escribe
 // con frases normales ya no cae en "no te entendí".
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getNotifier } from '@/lib/agent';
-import { getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getBeloMock, FRANCISCO_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
@@ -11,7 +11,7 @@ import { NO_ENTENDI } from './router';
 import { parseTool } from './tool-parse';
 
 const say = (text: string) =>
-  processInbound({ channel: 'web', from: LAURA_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
+  processInbound({ channel: 'web', from: FRANCISCO_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
 
 beforeEach(async () => {
   await resetDemo();
@@ -50,7 +50,7 @@ describe('herramientas de punta a punta', () => {
 
   it('con el dólar alto, sugiere cambiar una parte', async () => {
     await say('saldo');
-    await runPipeline(LAURA_ID, await setDollarRate('4200'));
+    await runPipeline(FRANCISCO_ID, await setDollarRate('4200'));
     expect(await say('a cómo está el dólar')).toContain('Está alto');
   });
 
@@ -83,7 +83,7 @@ describe('herramientas de punta a punta', () => {
 
   it('con el reparto del pago esperando, primero hay que responderlo', async () => {
     await say('saldo');
-    await runPipeline(LAURA_ID, await simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT' }));
+    await runPipeline(FRANCISCO_ID, await simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT' }));
     expect(await say('cambia 20 dólares a pesos')).toContain('Antes responde la propuesta de tu pago');
     expect(await say('aparta 100 mil para el viaje')).toContain('Antes responde la propuesta de tu pago');
   });
@@ -93,7 +93,7 @@ describe('herramientas de punta a punta', () => {
     expect(meta).toContain('Listo, creé tu meta *Viaje a Cartagena*: $2.000.000.');
     // 10% de un pago de USD 1.800 a $4.000 = $720.000 al mes → 3 meses
     expect(meta).toContain('unos $720.000 al mes), la logras en 3 meses');
-    expect(getOrchestrator().findGoal(LAURA_ID, 'viaje a cartagena')).toHaveLength(1);
+    expect(getOrchestrator().findGoal(FRANCISCO_ID, 'viaje a cartagena')).toHaveLength(1);
     const abono = await say('aparta 200 mil para el viaje a cartagena');
     expect(abono).toContain('Te propongo apartar $200.000 para tu meta Viaje a Cartagena.');
     expect(await say('dale')).toContain('aparté $200.000');
@@ -134,7 +134,7 @@ describe('parseTool: frases de la revisión', () => {
 
 describe('metas y ahorro (revisión)', () => {
   it('"Viajé" no crea una segunda meta con el mismo id que "Viaje"', () => {
-    const r = getOrchestrator().addGoal(LAURA_ID, 'Viajé', { amount: '1000000.00', currency: 'COLt' });
+    const r = getOrchestrator().addGoal(FRANCISCO_ID, 'Viajé', { amount: '1000000.00', currency: 'COLt' });
     expect(r).toMatchObject({ ok: false });
   });
   it('si la meta ya existe, dice cómo va y cómo abonarle (el botón "viaje de 2 millones" no queda sin salida)', async () => {
@@ -152,12 +152,12 @@ describe('metas y ahorro (revisión)', () => {
 
 describe('saludo y "sí, pero la mitad" (sin IA)', () => {
   it('"hola" saluda, no muestra el menú entero', async () => {
-    expect(await say('hola')).toContain('¡Hola, Laura! 👋');
+    expect(await say('hola')).toContain('¡Hola, Francisco! 👋');
   });
   it('"sí, pero mejor la mitad" con una propuesta esperando explica cómo pedir otro monto y no aprueba nada', async () => {
     await say('cambia 10 dólares a pesos');
     expect(await say('sí, pero mejor la mitad')).toContain('Para otro monto, pídemelo con la cifra');
-    expect(getOrchestrator().pendingProposal(LAURA_ID)).toBeDefined();
+    expect(getOrchestrator().pendingProposal(FRANCISCO_ID)).toBeDefined();
   });
 });
 

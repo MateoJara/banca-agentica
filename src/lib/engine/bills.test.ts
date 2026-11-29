@@ -4,11 +4,11 @@ import type { Rule } from '@/contratos';
 import { explainProposal, explainResult } from '@/lib/agent/explainer';
 import { billIdemKey, daysUntil, evaluateBillReminders, nextDueDate, type Bill } from './bills';
 
-const rule: Rule = { id: 'r-b', userId: 'laura', type: 'bill_reminder', params: { daysBefore: '1' }, active: true };
+const rule: Rule = { id: 'r-b', userId: 'francisco', type: 'bill_reminder', params: { daysBefore: '1' }, active: true };
 const internet: Bill = { id: 'bill-internet', name: 'Internet', belotag: '@conexion-hogar', amount: '89900.00', currency: 'COLt', dueDay: 30 };
 const arriendo: Bill = { id: 'bill-arriendo', name: 'Arriendo', belotag: '@daniel-apto', amount: '1100000.00', currency: 'COLt', dueDay: 1 };
 const base = {
-  userId: 'laura',
+  userId: 'francisco',
   rule,
   bills: [arriendo, internet],
   balance: { amount: '1450000.00', currency: 'COLt' as const },
@@ -37,7 +37,7 @@ describe('evaluateBillReminders', () => {
       amount: { amount: '89900.00', currency: 'COLt' },
       to: { belotag: '@conexion-hogar' },
       balanceAfter: { amount: '1360100.00', currency: 'COLt' },
-      idemKey: billIdemKey('laura', 'bill-internet', '2026-11-30'),
+      idemKey: billIdemKey('francisco', 'bill-internet', '2026-11-30'),
     });
   });
 
@@ -46,7 +46,7 @@ describe('evaluateBillReminders', () => {
   });
 
   it('una vez recordado pasa al siguiente que vence, y no propone si no alcanza', () => {
-    const yaInternet = new Set([billIdemKey('laura', 'bill-internet', '2026-11-30')]);
+    const yaInternet = new Set([billIdemKey('francisco', 'bill-internet', '2026-11-30')]);
     const lunes = '2026-11-30T09:00:00-05:00'; // internet hoy, arriendo mañana
     expect(evaluateBillReminders({ ...base, now: lunes, existingIdemKeys: yaInternet })?.to?.belotag).toBe('@daniel-apto');
     expect(evaluateBillReminders({ ...base, now: lunes, existingIdemKeys: yaInternet, balance: { amount: '50000.00', currency: 'COLt' } })).toBeNull();

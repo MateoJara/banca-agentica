@@ -36,8 +36,8 @@ export type DashboardInput = {
   budget: string; // presupuesto del mes en pesos
   savedByAgent: string; // lo que el agente apartó (operaciones aprobadas)
   exampleUntil: string;
-  categories?: readonly Category[]; // las de Laura; sin esto, las de fábrica
-  assignments?: Readonly<Record<string, string>>; // movimientos que Laura movió a mano
+  categories?: readonly Category[]; // las de Francisco; sin esto, las de fábrica
+  assignments?: Readonly<Record<string, string>>; // movimientos que Francisco movió a mano
 };
 
 export function buildDashboard(txs: readonly DashTx[], opts: DashboardInput): Dashboard {

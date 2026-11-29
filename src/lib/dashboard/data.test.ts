@@ -1,7 +1,7 @@
 // El resumen con el estado de la demo: historial de ejemplo + Belo simulado + presupuesto de las reglas.
 import Decimal from 'decimal.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getBeloMock, LAURA_ID, type Tx } from '@/lib/belo';
+import { getBeloMock, FRANCISCO_ID, type Tx } from '@/lib/belo';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import { updateRules } from '@/lib/rules/store';
 import { resetDemo } from '@/app/panel/demo';
@@ -43,28 +43,28 @@ describe('toDashTx', () => {
 
 describe('getDashboard', () => {
   it('suma los movimientos del Belo simulado al historial de ejemplo', async () => {
-    const before = await getDashboard(LAURA_ID);
+    const before = await getDashboard(FRANCISCO_ID);
     expect(before.movements.some((m) => !m.example)).toBe(true); // los dos movimientos iniciales del mock
-    getBeloMock().addTransaction(LAURA_ID, {
+    getBeloMock().addTransaction(FRANCISCO_ID, {
       direction: 'out',
       amount: { amount: '120000.00', currency: 'COLt' },
       description: 'Mercado Carulla',
       at: '2026-11-28T12:00:00-05:00',
     });
-    const after = await getDashboard(LAURA_ID);
+    const after = await getDashboard(FRANCISCO_ID);
     expect(new Decimal(after.kpis.spent).minus(before.kpis.spent).toFixed(2)).toBe('120000.00');
     const nov = (d: typeof after) => d.months.find((m) => m.key === '2026-11')!;
     expect(new Decimal(nov(after).byCategory.comida).minus(nov(before).byCategory.comida).toFixed(2)).toBe('120000.00');
     expect(after.movements[0]).toMatchObject({ description: 'Mercado Carulla', category: 'comida' });
   });
 
-  it('el presupuesto sale de la regla de reparto y sigue lo que Laura cambie en /reglas', async () => {
-    expect((await getDashboard(LAURA_ID)).budget).toBe('3000000.00');
-    expect(updateRules(LAURA_ID, { monthlyPesos: '3500000' })).toMatchObject({ ok: true });
-    expect((await getDashboard(LAURA_ID)).budget).toBe('3500000.00');
+  it('el presupuesto sale de la regla de reparto y sigue lo que Francisco cambie en /reglas', async () => {
+    expect((await getDashboard(FRANCISCO_ID)).budget).toBe('3000000.00');
+    expect(updateRules(FRANCISCO_ID, { monthlyPesos: '3500000' })).toMatchObject({ ok: true });
+    expect((await getDashboard(FRANCISCO_ID)).budget).toBe('3500000.00');
   });
 
   it('sin aprobaciones el agente no ha apartado nada', async () => {
-    expect((await getDashboard(LAURA_ID)).kpis.savedByAgent).toBe('0.00');
+    expect((await getDashboard(FRANCISCO_ID)).kpis.savedByAgent).toBe('0.00');
   });
 });

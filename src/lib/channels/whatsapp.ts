@@ -1,5 +1,5 @@
 // Adaptador de WhatsApp (Twilio sandbox), H-31. Convierte el formulario de Twilio en un
-// InboundMessage y arma la respuesta TwiML. Solo el número vinculado de Laura da órdenes.
+// InboundMessage y arma la respuesta TwiML. Solo el número vinculado de Francisco da órdenes.
 import type { InboundMessage } from '@/contratos';
 
 export const NO_VINCULADO =
@@ -16,7 +16,7 @@ export type ParsedWhatsApp =
 
 /**
  * Lee los parámetros que manda Twilio (From, Body, NumMedia, MediaUrl0, MediaContentType0).
- * Si From es el número de Laura, devuelve el mensaje con `from` = id de usuario.
+ * Si From es el número de Francisco, devuelve el mensaje con `from` = id de usuario.
  */
 export function parseTwilioMessage(
   params: Record<string, string>,

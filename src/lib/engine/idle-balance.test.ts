@@ -5,7 +5,7 @@ import { evaluateIdleBalance, idleBalanceIdemKey, type IdleBalanceInput } from '
 
 const rule: Rule = {
   id: 'rule-idle',
-  userId: 'laura',
+  userId: 'francisco',
   type: 'idle_balance',
   params: { cushion: '300000', idleHours: '4', percent: '50' },
   active: true,
@@ -16,7 +16,7 @@ const FOUR_HOURS_AGO = '2026-11-28T12:00:00-05:00';
 
 function input(overrides: Partial<IdleBalanceInput> = {}, amount = '1200000.00'): IdleBalanceInput {
   return {
-    userId: 'laura',
+    userId: 'francisco',
     event: {
       kind: 'idle_balance',
       available: { amount, currency: 'COLt' },
@@ -44,7 +44,7 @@ describe('H-10 saldo ocioso con colchón', () => {
       elapsedHours: '4',
       percent: '50',
     });
-    expect(p!.idemKey).toBe('laura:idle_balance:2026-11-28');
+    expect(p!.idemKey).toBe('francisco:idle_balance:2026-11-28');
   });
 
   it('no propone si no hay excedente', () => {
@@ -56,7 +56,7 @@ describe('H-10 saldo ocioso con colchón', () => {
   });
 
   it('no duplica propuestas con la misma llave de idempotencia', () => {
-    const existing = new Set([idleBalanceIdemKey('laura', NOW)]);
+    const existing = new Set([idleBalanceIdemKey('francisco', NOW)]);
     expect(evaluateIdleBalance(input({ existingIdemKeys: existing }))).toBeNull();
   });
 
@@ -97,11 +97,11 @@ describe('H-10 saldo ocioso con colchón', () => {
 
 describe('llave de idempotencia por día en Bogotá', () => {
   it('cambia al pasar la medianoche de Bogotá', () => {
-    expect(idleBalanceIdemKey('laura', '2026-11-28T23:30:00-05:00')).toBe('laura:idle_balance:2026-11-28');
-    expect(idleBalanceIdemKey('laura', '2026-11-29T00:30:00-05:00')).toBe('laura:idle_balance:2026-11-29');
+    expect(idleBalanceIdemKey('francisco', '2026-11-28T23:30:00-05:00')).toBe('francisco:idle_balance:2026-11-28');
+    expect(idleBalanceIdemKey('francisco', '2026-11-29T00:30:00-05:00')).toBe('francisco:idle_balance:2026-11-29');
   });
 
   it('usa la hora de Bogotá aunque la fecha venga en UTC', () => {
-    expect(idleBalanceIdemKey('laura', '2026-11-29T03:00:00Z')).toBe('laura:idle_balance:2026-11-28');
+    expect(idleBalanceIdemKey('francisco', '2026-11-29T03:00:00Z')).toBe('francisco:idle_balance:2026-11-28');
   });
 });

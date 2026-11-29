@@ -1,6 +1,6 @@
 // Facturas en el chat (issue #20, H-40 y H-41): pegadas como texto, en foto desde el chat web (D22) o en
 // archivo (PDF o foto) por WhatsApp, correo y chat web (invoice-file.ts). Aquí se reconoce una cuenta de cobro
-// pegada y se redacta la respuesta; la lectura y los guardianes son de P4 (lib/invoices) y el pago, si Laura lo
+// pegada y se redacta la respuesta; la lectura y los guardianes son de P4 (lib/invoices) y el pago, si Francisco lo
 // quiere, va por el flujo de siempre: propuesta → "sí, adelante" → aprobación en Belo con código.
 // Solo se propone pagar si `safeToPay` (mismo belotag que una factura ya pagada y sin subida): con alertas, con
 // un emisor nuevo, sin belotag claro o si es el comprobante de algo ya pagado, solo se avisa.
@@ -95,7 +95,7 @@ export const FOTO = {
     'Leí la foto, pero no encontré con claridad el total o a quién se paga. Tómala otra vez, más de cerca, o pega aquí el texto.',
 } as const;
 
-// Al leer de una foto la IA pudo confundir un número: se le pide a Laura que lo compare antes de aprobar
+// Al leer de una foto la IA pudo confundir un número: se le pide a Francisco que lo compare antes de aprobar
 export const REVISA_FOTO = 'Revisa que el monto y el belotag coincidan con tu foto antes de aprobar.';
 
 /**
@@ -115,7 +115,7 @@ export async function replyForAnalysis(
     deps.card?.(invoiceCard(r, source));
     return head;
   }
-  // Emisor nuevo: no se propone el pago hasta que Laura confirme a quién le paga (#20)
+  // Emisor nuevo: no se propone el pago hasta que Francisco confirme a quién le paga (#20)
   if (!r.safeToPay) {
     deps.card?.(invoiceCard(r, source));
     return `${head}\nSi es correcto, escríbeme: *mándale ${formatMoney(amount)} a ${belotag}*`;

@@ -2,20 +2,20 @@
 // Si un paso va fuera de orden no hace nada y devuelve una pista, para que la demo nunca parezca rota.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getNotifier } from '@/lib/agent';
-import { getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getBeloMock, FRANCISCO_ID } from '@/lib/belo';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { runDemoStep } from './demo-actions';
 import { EMPIEZA_POR_EL_PAGO, RESPONDE_PRIMERO } from './demo-steps-text';
 
 const chat = () =>
   getNotifier()
-    .list(LAURA_ID)
+    .list(FRANCISCO_ID)
     .map((m) => m.text)
     .join('\n---\n');
 
-// Laura dice "sí, adelante" y aprueba con el código del correo simulado
+// Francisco dice "sí, adelante" y aprueba con el código del correo simulado
 async function apruebaLoPendiente() {
-  const r = await getOrchestrator().answerProposal(LAURA_ID, 1);
+  const r = await getOrchestrator().answerProposal(FRANCISCO_ID, 1);
   if (r.kind !== 'awaiting_approval') throw new Error(`no quedó esperando aprobación: ${r.kind}`);
   const ref = r.operation.beloRef;
   const res = await getOrchestrator().approveOperation(ref, getBeloMock().getApprovalCode(ref)!);
@@ -44,7 +44,7 @@ describe('recorrido guiado', () => {
     expect(await runDemoStep('dia-siguiente')).toEqual({ ok: false, error: RESPONDE_PRIMERO });
     expect(await runDemoStep('pago')).toEqual({ ok: false, error: RESPONDE_PRIMERO });
     expect(chat()).not.toContain('Ojo: el dólar');
-    expect(getOrchestrator().pendingProposal(LAURA_ID)?.ruleType).toBe('income_split'); // no se venció
+    expect(getOrchestrator().pendingProposal(FRANCISCO_ID)?.ruleType).toBe('income_split'); // no se venció
   });
 
   it('② antes de ①: pide empezar por el pago', async () => {

@@ -1,12 +1,12 @@
 // Belo simulado expuesto como servidor MCP, con los mismos nombres de herramientas del MCP de Belo
 // (docs/belo-mcp.md). La app lo usa por MCP (BELO_MODE=mcp) igual que usaría https://b2b.belo.app/mcp:
-// pasar a Belo real es cambiar la dirección del MCP y el token. Los datos son los de Laura (ficticios).
+// pasar a Belo real es cambiar la dirección del MCP y el token. Los datos son los de Francisco (ficticios).
 // Como el MCP de Belo, actúa sobre una sola cuenta y no mueve plata sin aprobación: confirmar deja la
-// operación en awaiting_approval hasta que Laura apruebe en la pantalla tipo Belo (/aprobar).
+// operación en awaiting_approval hasta que Francisco apruebe en la pantalla tipo Belo (/aprobar).
 import { randomUUID } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { LAURA_ID } from './laura';
+import { FRANCISCO_ID } from './francisco';
 import type { BeloMock } from './mock';
 
 const DECIMAL = /^\d+(\.\d{1,2})?$/;
@@ -32,7 +32,7 @@ async function safe(fn: () => Promise<unknown>): Promise<ToolResult> {
 }
 
 // `mock` es una función porque en cada petición el estado se carga de nuevo (lib/db/demo-state)
-export function createBeloMcpServer(mock: () => BeloMock, userId: string = LAURA_ID): McpServer {
+export function createBeloMcpServer(mock: () => BeloMock, userId: string = FRANCISCO_ID): McpServer {
   const server = new McpServer({ name: 'belo-simulado', version: '0.1.0' });
   const readOnly = { readOnlyHint: true, openWorldHint: false };
 

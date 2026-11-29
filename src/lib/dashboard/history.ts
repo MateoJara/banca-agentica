@@ -1,4 +1,4 @@
-// Historial de ejemplo de Laura en 2026, de enero hasta el día antes de que empiece la demo. La demo solo
+// Historial de ejemplo de Francisco en 2026, de enero hasta el día antes de que empiece la demo. La demo solo
 // trae dos movimientos reales, y un resumen anual con uno o dos datos no muestra nada. Es ficticio y
 // determinístico (siempre el mismo), y la página lo dice. Lo que pasa en la demo va encima.
 import Decimal from 'decimal.js';
@@ -16,7 +16,7 @@ function seeded(seed: number) {
   };
 }
 
-// Laura cobra en dólares: lo que le pagan cada mes y la tasa a la que lo cambió (ficticio)
+// Francisco cobra en dólares: lo que le pagan cada mes y la tasa a la que lo cambió (ficticio)
 const USD_POR_MES = [1650, 1800, 1700, 1950, 1800, 2100, 1750, 1800, 2000, 1850, 1800];
 const TASA_POR_MES = [4380, 4290, 4150, 4100, 4050, 3980, 4020, 4110, 4060, 3990, 3950];
 
@@ -26,7 +26,7 @@ const at = (m: number, d: number, h = 12) => `2026-${pad(m)}-${pad(d)}T${pad(h)}
 const pesos = (n: number) => new Decimal(Math.round(n / 100) * 100).toFixed(2);
 
 /** Movimientos ficticios de 2026 hasta `until` (sin incluirlo), en pesos. */
-export function lauraHistory2026(until: string): DashTx[] {
+export function franciscoHistory2026(until: string): DashTx[] {
   const rnd = seeded(2026);
   const between = (lo: number, hi: number) => lo + rnd() * (hi - lo);
   const txs: DashTx[] = [];
@@ -44,8 +44,8 @@ export function lauraHistory2026(until: string): DashTx[] {
     add('ingreso', at(m, 28, 6), 'Rendimientos de pesos digitales', between(14_000, 26_000));
     if ([5, 9].includes(m)) add('ingreso', at(m, 21, 19), 'Devolución de una compra', between(40_000, 120_000));
 
-    // Gastos fijos (los mismos pagos que el seed de Laura: su parte del arriendo, internet)
-    add('gasto', at(m, 1, 8), 'Arriendo (parte de Laura)', 1_100_000);
+    // Gastos fijos (los mismos pagos que el seed de Francisco: su parte del arriendo, internet)
+    add('gasto', at(m, 1, 8), 'Arriendo (parte de Francisco)', 1_100_000);
     add('gasto', at(m, 18, 9), 'Luz y agua (Enel y Acueducto)', between(70_000, 125_000));
     add('gasto', at(m, 27, 9), 'Internet Conexión Hogar', 89_900);
     add('gasto', at(m, 12, 9), 'Plan de celular', 45_900);

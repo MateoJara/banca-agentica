@@ -5,9 +5,9 @@ import { invoiceTextFrom, looksLikeInvoice, looksLikeOneLineInvoice, splitInvoic
 import { handleMessage, NO_ENTENDI, type RouterDeps } from './router';
 import type { TransferCommand, TransferResult } from './transfers';
 
-const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'laura', text, at: '2026-11-28T15:00:00-05:00' });
+const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'francisco', text, at: '2026-11-28T15:00:00-05:00' });
 
-const proposal = { id: 'p1', userId: 'laura', ruleType: 'manual_transfer', action: 'transfer_belotag', amount: { amount: '89900.00', currency: 'COLt' },
+const proposal = { id: 'p1', userId: 'francisco', ruleType: 'manual_transfer', action: 'transfer_belotag', amount: { amount: '89900.00', currency: 'COLt' },
   to: { belotag: '@conexion-hogar' }, inputs: {}, calculation: '', balanceAfter: { amount: '1360100.00', currency: 'COLt' },
   idemKey: 'k', status: 'proposed', expiresAt: '2026-11-28T15:15:00-05:00' } as Proposal;
 
@@ -39,12 +39,12 @@ describe('facturas en el chat (issue #20)', () => {
     const { deps, proposeTransfer } = makeDeps();
     const r = await handleMessage(msg(SAMPLE_INVOICES.normal), deps);
     expect(r).toContain('Leí la cuenta de cobro de Conexión Hogar');
-    expect(proposeTransfer).toHaveBeenCalledWith('laura', {
+    expect(proposeTransfer).toHaveBeenCalledWith('francisco', {
       type: 'send',
       amount: { amount: '89900.00', currency: 'COLt' },
       contact: '@conexion-hogar',
     });
-    expect(r).toContain('Te propongo enviar $89.900 a @conexion-hogar'); // sigue el flujo de siempre: ella confirma
+    expect(r).toContain('Te propongo enviar $89.900 a @conexion-hogar'); // sigue el flujo de siempre: él confirma
   });
 
   it('el monto subió 35%: solo avisa y NO propone pagar', async () => {
@@ -123,7 +123,7 @@ describe('facturas que llegan en una sola línea', () => {
     const { deps, proposeTransfer } = makeDeps();
     const r = await handleMessage(msg(enUnaLinea(SAMPLE_INVOICES.normal)), deps);
     expect(r).toContain('Leí la cuenta de cobro de Conexión Hogar');
-    expect(proposeTransfer).toHaveBeenCalledWith('laura', { type: 'send', amount: { amount: '89900.00', currency: 'COLt' }, contact: '@conexion-hogar' });
+    expect(proposeTransfer).toHaveBeenCalledWith('francisco', { type: 'send', amount: { amount: '89900.00', currency: 'COLt' }, contact: '@conexion-hogar' });
   });
 
   it('subió 35%, en una línea: avisa y NO propone pagar', async () => {

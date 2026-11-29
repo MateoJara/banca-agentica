@@ -1,19 +1,19 @@
 // Arma el resumen con el historial de pagos (D26): las tablas de movimientos (Supabase o memoria) traen el
 // ejemplo de 2026 y lo del Belo simulado (lo que se simula en el panel aparece aquí); más el presupuesto de
-// las reglas de Laura y lo que apartó el agente. Debe llamarse dentro de withDemoState.
+// las reglas de Francisco y lo que apartó el agente. Debe llamarse dentro de withDemoState.
 import Decimal from 'decimal.js';
 import { getBelo, type Tx } from '@/lib/belo';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import { currentDemoKey } from '@/lib/db/demo-state';
 import { historyStore, type MovementRow } from '@/lib/db/history-store';
 import { nowIso } from '@/lib/watcher/clock';
-import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
+import { getOrchestrator, franciscoRules } from '@/lib/orchestrator';
 import { getAssignments, getCategories } from './category-store';
 import { buildDashboard } from './summary';
 import { EXAMPLE_UNTIL, syncHistory } from './sync';
 import type { Dashboard, DashTx } from './types';
 
-// Si la regla del reparto no dice cuánto es para el mes, se usa lo mismo que el seed de Laura
+// Si la regla del reparto no dice cuánto es para el mes, se usa lo mismo que el seed de Francisco
 const DEFAULT_BUDGET = '3000000';
 
 /** Movimiento de Belo → movimiento del resumen en pesos. Las operaciones del agente (ahorro) no son gastos. */
@@ -63,7 +63,7 @@ export async function getDashboard(userId: string): Promise<Dashboard> {
       return acc.plus(cop);
     }, new Decimal(0));
 
-  const split = lauraRules(userId).find((r) => r.type === 'income_split');
+  const split = franciscoRules(userId).find((r) => r.type === 'income_split');
   const budget = split?.params.monthlyPesos ?? DEFAULT_BUDGET;
 
   return buildDashboard(movements, {

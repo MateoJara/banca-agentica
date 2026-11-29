@@ -20,7 +20,7 @@ export interface OrchestratorStore {
   setEnvelopes(userId: string, envelopes: Envelope[]): void;
   // H-22: marca que ya se avisó; devuelve false si ya estaba marcada (un solo aviso por propuesta)
   markReminded(proposalId: string): boolean;
-  // D15: recordatorios que Laura creó desde el chat
+  // D15: recordatorios que Francisco creó desde el chat
   getBills(userId: string): Bill[];
   setBills(userId: string, bills: Bill[]): void;
   nextId(prefix: string): string;

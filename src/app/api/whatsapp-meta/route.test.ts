@@ -12,7 +12,7 @@ vi.mock('next/server', () => ({ after: (fn: () => Promise<unknown>) => void pend
 const { GET, POST } = await import('./route');
 
 const SECRET = 'secreto-de-la-app';
-const LAURA = '573001112233';
+const FRANCISCO = '573001112233';
 let seq = 0;
 const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
 
@@ -44,7 +44,7 @@ beforeEach(() => {
   vi.stubEnv('META_WA_PHONE_NUMBER_ID', '1234');
   vi.stubEnv('META_APP_SECRET', SECRET);
   vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'verifica');
-  vi.stubEnv('LAURA_PHONE', `+${LAURA}`);
+  vi.stubEnv('FRANCISCO_PHONE', `+${FRANCISCO}`);
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockClear();
   processInbound.mockReset();
@@ -71,11 +71,11 @@ describe('GET /api/whatsapp-meta (verificación del panel de Meta)', () => {
 describe('POST /api/whatsapp-meta', () => {
   it('sin configuración de Meta → 503', async () => {
     vi.stubEnv('META_APP_SECRET', '');
-    expect((await POST(post(payload(LAURA, 'saldo')))).status).toBe(503);
+    expect((await POST(post(payload(FRANCISCO, 'saldo')))).status).toBe(503);
   });
 
   it('firma ausente, falsa o con otro secreto → 403 y no se procesa', async () => {
-    const body = payload(LAURA, 'saldo');
+    const body = payload(FRANCISCO, 'saldo');
     for (const s of [null, 'sha256=abc', sign(JSON.stringify(body), 'otro')]) {
       expect((await POST(post(body, s))).status).toBe(403);
     }
@@ -89,20 +89,20 @@ describe('POST /api/whatsapp-meta', () => {
     expect(processInbound).not.toHaveBeenCalled();
   });
 
-  it('un mensaje de Laura se procesa y la respuesta sale por la Graph API', async () => {
-    const res = await POST(post(payload(LAURA, 'saldo')));
+  it('un mensaje de Francisco se procesa y la respuesta sale por la Graph API', async () => {
+    const res = await POST(post(payload(FRANCISCO, 'saldo')));
     expect(res.status).toBe(200);
     await settle();
     expect(processInbound).toHaveBeenCalledTimes(1);
-    expect(processInbound.mock.calls[0][0]).toMatchObject({ channel: 'whatsapp', from: 'laura', text: 'saldo' });
+    expect(processInbound.mock.calls[0][0]).toMatchObject({ channel: 'whatsapp', from: 'francisco', text: 'saldo' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain('/1234/messages');
-    expect(JSON.parse(String(init.body))).toMatchObject({ to: `+${LAURA}`, text: { body: 'Tu saldo disponible…' } });
+    expect(JSON.parse(String(init.body))).toMatchObject({ to: `+${FRANCISCO}`, text: { body: 'Tu saldo disponible…' } });
   });
 
   it('si Meta reintenta el mismo mensaje, se procesa una sola vez', async () => {
-    const body = payload(LAURA, 'saldo', 'wamid.repetido');
+    const body = payload(FRANCISCO, 'saldo', 'wamid.repetido');
     await POST(post(body));
     await POST(post(body));
     await settle();
@@ -116,10 +116,10 @@ describe('POST /api/whatsapp-meta', () => {
     expect(processInbound).not.toHaveBeenCalled();
   });
 
-  it('si el agente falla, a Laura le llega una disculpa', async () => {
+  it('si el agente falla, a Francisco le llega una disculpa', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     processInbound.mockRejectedValue(new Error('se cayó'));
-    await POST(post(payload(LAURA, 'saldo')));
+    await POST(post(payload(FRANCISCO, 'saldo')));
     await settle();
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body)).text.body).toContain('No pude responder ahora');

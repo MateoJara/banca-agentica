@@ -74,7 +74,7 @@ function goalsText(goals: GoalProgress[]): string {
     goals
       .map((g) => {
         const line = `• ${g.name}: ${money(g.saved, g.currency)} de ${money(g.target, g.currency)} (${g.percent}%)`;
-        // #21: si Laura gastó plata que tenía apartada, se lo decimos en vez de mostrar plata que no está
+        // #21: si Francisco gastó plata que tenía apartada, se lo decimos en vez de mostrar plata que no está
         return g.short ? `${line}. Gastaste ${money(g.short, g.currency)} de lo que tenías apartado aquí` : line;
       })
       .join('\n')
@@ -209,7 +209,7 @@ function canAffordText(balances: Money[], amount: Money, cushionText: string, se
 
 export { formatMoney };
 
-/** "Tus reglas": las frases de lo que el agente propone hoy, con los números de Laura, y dónde cambiarlas. */
+/** "Tus reglas": las frases de lo que el agente propone hoy, con los números de Francisco, y dónde cambiarlas. */
 export function rulesText(lines: readonly string[]): string {
   if (lines.length === 0) {
     return 'Ninguna regla propone nada ahora mismo. Puedes revisarlas y cambiarlas en la sección *Reglas* de la web (/reglas).';
@@ -254,7 +254,7 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
   if (deps.getRulesSummary && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRulesSummary(msg.from));
 
   // Un saludo solo merece un saludo, no el menú entero
-  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|que mas|quiubo)( parce| laura| agente)?$/.test(normalize(msg.text ?? ''))) {
+  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|que mas|quiubo)( parce| francisco| agente)?$/.test(normalize(msg.text ?? ''))) {
     return SALUDO;
   }
   // "sí, pero la mitad": cambiar el monto de una propuesta es pedir otra, no aprobar ni rechazar esta
@@ -314,10 +314,10 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
 }
 
 export const SALUDO =
-  '¡Hola, Laura! 👋 Soy Belita. ¿En qué te ayudo hoy? Puedo decirte *cómo está el dólar*, cómo van tus ' +
+  '¡Hola, Francisco! 👋 Soy Belita. ¿En qué te ayudo hoy? Puedo decirte *cómo está el dólar*, cómo van tus ' +
   '*metas*, si te *alcanza* para algo, ayudarte a *ahorrar más* o armarte un envío (*mándale 50 mil a mamá*).';
 export const ANIMO =
-  'Te entiendo, Laura. Vamos por partes: escribe *resumen* para ver cómo vas esta quincena o ' +
+  'Te entiendo, Francisco. Vamos por partes: escribe *resumen* para ver cómo vas esta quincena o ' +
   '*¿en qué he gastado?* para ver a dónde se fue la plata. Si quieres, ajustamos cuánto apartas con *quiero ahorrar más*.';
 export const CAMBIAR_MONTO =
   'Para otro monto, pídemelo con la cifra, por ejemplo *cambia 5 dólares a pesos* o *aparta 50 mil para el viaje*, ' +

@@ -41,11 +41,11 @@ describe('POST /api/chat', () => {
     expect((await post({ text: `a\n${'b'.repeat(4000)}` })).status).toBe(400);
   });
 
-  it('un texto válido llega como mensaje web de Laura y vuelve la respuesta con sus ids', async () => {
+  it('un texto válido llega como mensaje web de Francisco y vuelve la respuesta con sus ids', async () => {
     const res = await post({ text: '  saldo ' });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ reply: 'Tu saldo disponible…', ids: [1, 2] });
-    expect(processInbound.mock.calls[0][0]).toMatchObject({ channel: 'web', from: 'laura', text: 'saldo' });
+    expect(processInbound.mock.calls[0][0]).toMatchObject({ channel: 'web', from: 'francisco', text: 'saldo' });
   });
 
   it('si la respuesta trae tarjeta, la incluye', async () => {
@@ -68,9 +68,9 @@ describe('POST /api/chat', () => {
 describe('GET /api/chat', () => {
   beforeEach(() => {
     const n = getNotifier();
-    n.record('laura', 'laura', 'saldo');
-    n.record('laura', 'agente', 'Tu saldo disponible…');
-    n.record('laura', 'agente', 'Te propongo…');
+    n.record('francisco', 'francisco', 'saldo');
+    n.record('francisco', 'agente', 'Tu saldo disponible…');
+    n.record('francisco', 'agente', 'Te propongo…');
   });
 
   it('sin `after` devuelve toda la conversación y el último id, sin caché', async () => {

@@ -1,7 +1,7 @@
 // Cerebro v2 (D15): las herramientas que el agente usa para responder cosas útiles más allá de los
 // comandos fijos. Cada herramienta lee datos reales (Belo, orquestador, reglas) y arma el texto con las
 // cifras que calcula el motor; la IA solo elige cuál usar y acompaña con una frase sin cifras.
-// Lo que mueve plata sale como propuesta: Laura dice "sí, adelante" y aprueba en Belo, como siempre.
+// Lo que mueve plata sale como propuesta: Francisco dice "sí, adelante" y aprueba en Belo, como siempre.
 import Decimal from 'decimal.js';
 import type { Currency, Money, Proposal } from '@/contratos';
 import type { Balance, FxRate, Tx } from '@/lib/belo/types';
@@ -164,7 +164,7 @@ export async function runTool(userId: string, cmd: ToolCommand, deps: ToolDeps):
       const r = deps.addGoal(userId, cmd.name, cmd.target);
       if (!r.ok) {
         // Si la meta ya existe, se cuenta cómo va y cómo abonarle en vez de dejar la conversación sin salida
-        // (pasaba con el botón "Quiero ahorrar para un viaje de 2 millones", porque Laura ya tiene la meta Viaje)
+        // (pasaba con el botón "Quiero ahorrar para un viaje de 2 millones", porque Francisco ya tiene la meta Viaje)
         const same = deps.findGoal(userId, cmd.name).find((e) => e.kind === 'goal' && e.target);
         if (same) {
           const saved = money({ amount: same.balance, currency: same.currency });

@@ -4,20 +4,20 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { runDemoStep } from '@/app/chat/demo-actions';
 import { getBitacora } from '@/app/panel/bitacora';
 import { capsUsage } from '@/app/panel/overview';
-import { getBeloMock, LAURA_ID } from '@/lib/belo';
-import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
+import { getBeloMock, FRANCISCO_ID } from '@/lib/belo';
+import { getOrchestrator, franciscoRules } from '@/lib/orchestrator';
 import { nowIso } from '@/lib/watcher/clock';
 
 beforeEach(async () => {
   await runDemoStep('reiniciar');
 });
 
-const barra = () => capsUsage(lauraRules(LAURA_ID), getBitacora(LAURA_ID), nowIso());
+const barra = () => capsUsage(franciscoRules(FRANCISCO_ID), getBitacora(FRANCISCO_ID), nowIso());
 
 describe('barra de topes del panel', () => {
   it('cuenta el reparto del pago aprobado ($3.000.000 a pesos) en el tope del día y del mes', async () => {
     await runDemoStep('pago');
-    const r = await getOrchestrator().answerProposal(LAURA_ID, 1);
+    const r = await getOrchestrator().answerProposal(FRANCISCO_ID, 1);
     if (r.kind !== 'awaiting_approval') throw new Error(`no quedó esperando aprobación: ${r.kind}`);
     const ref = r.operation.beloRef;
     expect((await getOrchestrator().approveOperation(ref, getBeloMock().getApprovalCode(ref)!)).ok).toBe(true);
@@ -30,7 +30,7 @@ describe('barra de topes del panel', () => {
 
   it('también cuenta mientras espera la aprobación, como el orquestador', async () => {
     await runDemoStep('pago');
-    await getOrchestrator().answerProposal(LAURA_ID, 1);
+    await getOrchestrator().answerProposal(FRANCISCO_ID, 1);
     expect(barra().daily.used).toBe('3000000.00');
   });
 

@@ -1,11 +1,11 @@
 // Página de inicio (issue #19): lo primero que ve el jurado al abrir el link de la demo.
-// Dice qué es, lleva al chat y al panel, y muestra los saldos actuales de Laura.
+// Dice qué es, lleva al chat y al panel, y muestra los saldos actuales de Francisco.
 // Estilo: hero oscuro con rótulo grande y botones en píldora, como belo.app/co.
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
 import { formatMoney } from '@/lib/agent/router';
-import { getBelo, LAURA_ID } from '@/lib/belo';
+import { getBelo, FRANCISCO_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 
 // Se calcula en cada petición, porque el saldo cambia durante la demo
@@ -18,7 +18,7 @@ const MOMENTOS = [
   {
     label: 'Llega el pago',
     title: '“¡Te llegó tu pago de USD 1.800!”',
-    text: 'En un solo mensaje lo reparte: impuestos y ahorro se quedan en dólares, lo del mes pasa a pesos y el resto queda libre. Laura dice “sí, adelante” y aprueba en Belo con su código.',
+    text: 'En un solo mensaje lo reparte: impuestos y ahorro se quedan en dólares, lo del mes pasa a pesos y el resto queda libre. Francisco dice “sí, adelante” y aprueba en Belo con su código.',
   },
   {
     label: 'Sube el dólar',
@@ -28,7 +28,7 @@ const MOMENTOS = [
   {
     label: 'Habla como un amigo',
     title: '“Ando antojada de unos tenis”',
-    text: 'Entiende frases normales y responde con la cuenta del motor: la IA nunca dice una cifra ni pide contraseñas, y nada se mueve sin la aprobación de Laura.',
+    text: 'Entiende frases normales y responde con la cuenta del motor: la IA nunca dice una cifra ni pide contraseñas, y nada se mueve sin la aprobación de Francisco.',
   },
 ];
 
@@ -65,7 +65,7 @@ const PASOS = [
 
 export default async function Home() {
   // Lee el estado compartido de la demo (Supabase), no solo la memoria de esta instancia
-  const balances = await withDemoState(() => getBelo().getBalances(LAURA_ID));
+  const balances = await withDemoState(() => getBelo().getBalances(FRANCISCO_ID));
 
   return (
     <div className="min-h-dvh bg-belo-canvas font-sans">
@@ -84,7 +84,7 @@ export default async function Home() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/chat" className="belo-btn belo-btn-white !px-7 !py-3 !text-base">
-              Abrir el chat de Laura
+              Abrir el chat de Francisco
             </Link>
             <Link href="/panel" className="belo-btn belo-btn-on-dark !px-7 !py-3 !text-base">
               Ver el panel
@@ -101,7 +101,7 @@ export default async function Home() {
           <span className="text-belo-mint">Vive en pesos.</span>
         </p>
         <p className="mt-4 max-w-md text-sm text-belo-faint">
-          Laura es diseñadora freelance en Bogotá y le pagan unos USD 1.800 al mes. Esta demo es su día: el agente propone, ella decide y
+          Francisco es diseñador freelance en Bogotá y le pagan unos USD 1.800 al mes. Esta demo es su día: el agente propone, él decide y
           aprueba en Belo.
         </p>
       </section>
@@ -147,14 +147,14 @@ export default async function Home() {
             <Link href="/perfiles" className="belo-card block p-6 no-underline hover:border-belo-violet">
               <h2 className="text-lg font-bold">Tres maneras de poner las reglas →</h2>
               <p className="mt-1 text-sm text-belo-muted">
-                El mismo día de Laura con tres perfiles, lado a lado. Solo para ver.
+                El mismo día de Francisco con tres perfiles, lado a lado. Solo para ver.
               </p>
             </Link>
           </section>
 
-          <section aria-label="Saldos de Laura" className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
+          <section aria-label="Saldos de Francisco" className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
             <article className="belo-feature rounded-3xl p-6">
-              <p className="belo-label text-white/70">Saldos de Laura ahora</p>
+              <p className="belo-label text-white/70">Saldos de Francisco ahora</p>
               <ul className="mt-4 grid gap-4 sm:grid-cols-2">
                 {balances.map((b) => (
                   <li key={b.currency}>

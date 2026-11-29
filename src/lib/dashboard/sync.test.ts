@@ -1,7 +1,7 @@
 // D26: historial de pagos, bitácora y metas en sus tablas (aquí con el almacén en memoria, misma interfaz).
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Tx } from '@/lib/belo';
-import { getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getBeloMock, FRANCISCO_ID } from '@/lib/belo';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import { currentDemoKey, memoryStorage, withDemoState } from '@/lib/db/demo-state';
 import { memoryHistoryStore } from '@/lib/db/history-store';
@@ -28,12 +28,12 @@ describe('filas del historial de pagos', () => {
   });
 
   it('un gasto lleva categoría y las operaciones del agente quedan como origen "agente"', () => {
-    const gasto = movementFromTx('laura', { ...tx, id: `${AGENT_OP_PREFIX}1`, direction: 'out', description: 'Mercado Carulla', amount: { amount: '85000.00', currency: 'COLt' } }, '4000');
+    const gasto = movementFromTx('francisco', { ...tx, id: `${AGENT_OP_PREFIX}1`, direction: 'out', description: 'Mercado Carulla', amount: { amount: '85000.00', currency: 'COLt' } }, '4000');
     expect(gasto).toMatchObject({ tipo: 'gasto', categoria: 'comida', fuente: null, origen: 'agente', monto_cop: '85000.00' });
   });
 
   it('el historial de ejemplo son filas en pesos marcadas como ejemplo', () => {
-    const rows = exampleMovements('laura');
+    const rows = exampleMovements('francisco');
     expect(rows.length).toBeGreaterThan(200);
     expect(rows.every((r) => r.origen === 'ejemplo' && r.moneda === 'COLt' && r.estado === 'success')).toBe(true);
   });
@@ -52,7 +52,7 @@ describe('sincronizar la demo con sus tablas', () => {
 
   it('un gasto nuevo aparece y, al reiniciar la demo, lo que ya no existe se borra', async () => {
     const store = memoryHistoryStore();
-    getBeloMock().addTransaction(LAURA_ID, { direction: 'out', amount: { amount: '85000.00', currency: 'COLt' }, description: 'Mercado Carulla', at: '2026-11-28T12:00:00-05:00' });
+    getBeloMock().addTransaction(FRANCISCO_ID, { direction: 'out', amount: { amount: '85000.00', currency: 'COLt' }, description: 'Mercado Carulla', at: '2026-11-28T12:00:00-05:00' });
     await syncLive('s:b', store);
     expect((await store.listMovements('s:b')).some((r) => r.descripcion === 'Mercado Carulla')).toBe(true);
     await resetDemo();
@@ -71,8 +71,8 @@ describe('sincronizar la demo con sus tablas', () => {
   it('la bitácora y las metas también quedan en sus tablas', async () => {
     const store = memoryHistoryStore();
     getOrchestrator().createProposal({
-      userId: LAURA_ID, ruleType: 'manual_transfer', action: 'transfer_belotag', amount: { amount: '20000.00', currency: 'COLt' },
-      to: { belotag: '@sofi' }, inputs: {}, calculation: 'envío', balanceAfter: { amount: '1430000.00', currency: 'COLt' }, idemKey: 'laura:sync-test',
+      userId: FRANCISCO_ID, ruleType: 'manual_transfer', action: 'transfer_belotag', amount: { amount: '20000.00', currency: 'COLt' },
+      to: { belotag: '@sofi' }, inputs: {}, calculation: 'envío', balanceAfter: { amount: '1430000.00', currency: 'COLt' }, idemKey: 'francisco:sync-test',
     });
     await syncLive('s:c', store);
     const ops = await store.listOperations('s:c');
@@ -85,14 +85,14 @@ describe('sincronizar la demo con sus tablas', () => {
 
 describe('fila de la demo dentro de withDemoState', () => {
   it('currentDemoKey dice qué fila está cargada', async () => {
-    expect(await withDemoState(async () => currentDemoKey(), memoryStorage())).toBe('laura');
-    expect(currentDemoKey()).toBe('laura');
+    expect(await withDemoState(async () => currentDemoKey(), memoryStorage())).toBe('francisco');
+    expect(currentDemoKey()).toBe('francisco');
   });
 });
 
 describe('CSV del historial de pagos', () => {
   it('trae encabezado, una fila por pago y escapa lo que Excel tomaría como fórmula', () => {
-    const csv = paymentsCsv([movementFromTx('laura', { ...tx, description: '=HYPERLINK("x")' }, '4000')]);
+    const csv = paymentsCsv([movementFromTx('francisco', { ...tx, description: '=HYPERLINK("x")' }, '4000')]);
     const [head, row] = csv.trim().split('\r\n');
     expect(head).toBe('fecha,descripcion,tipo,monto,moneda,monto_en_pesos,categoria_o_fuente,contraparte,estado,origen');
     expect(row).toContain(`"'=HYPERLINK(""x"")"`);

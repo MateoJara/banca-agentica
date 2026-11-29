@@ -1,4 +1,4 @@
-// Una Laura por sesión (D16): dos navegadores no comparten saldos, chat, propuestas ni Reiniciar.
+// Un Francisco por sesión (D16): dos navegadores no comparten saldos, chat, propuestas ni Reiniciar.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
@@ -13,7 +13,7 @@ vi.mock('next/headers', () => ({
 const { withDemoState } = await import('./demo-state');
 const { demoKeyFor, isDemoSessionId, DEMO_SESSION_COOKIE } = await import('./demo-session');
 const { middleware } = await import('@/middleware');
-const { getBeloMock, LAURA_ID } = await import('@/lib/belo');
+const { getBeloMock, FRANCISCO_ID } = await import('@/lib/belo');
 const { getNotifier } = await import('@/lib/agent');
 const { simulateTransaction } = await import('@/lib/watcher');
 const { resetDemo } = await import('@/app/panel/demo');
@@ -25,9 +25,9 @@ const as = <T>(session: string | undefined, fn: () => Promise<T>) => {
   currentCookie = session;
   return withDemoState(fn);
 };
-const colt = async () => (await getBeloMock().getBalances(LAURA_ID)).find((b) => b.currency === 'COLt')!.available;
+const colt = async () => (await getBeloMock().getBalances(FRANCISCO_ID)).find((b) => b.currency === 'COLt')!.available;
 
-describe('una Laura por sesión (D16)', () => {
+describe('un Francisco por sesión (D16)', () => {
   beforeEach(() => {
     delete (globalThis as Record<string, unknown>).localDemoStorage;
     delete process.env.DEMO_PER_SESSION;
@@ -40,9 +40,9 @@ describe('una Laura por sesión (D16)', () => {
   });
 
   it('cada sesión tiene su propio chat', async () => {
-    await as(A, () => getNotifier().notify(LAURA_ID, 'Mensaje de la sesión A'));
-    expect((await as(A, async () => getNotifier().list(LAURA_ID))).map((m) => m.text)).toContain('Mensaje de la sesión A');
-    expect(await as(B, async () => getNotifier().list(LAURA_ID))).toHaveLength(0);
+    await as(A, () => getNotifier().notify(FRANCISCO_ID, 'Mensaje de la sesión A'));
+    expect((await as(A, async () => getNotifier().list(FRANCISCO_ID))).map((m) => m.text)).toContain('Mensaje de la sesión A');
+    expect(await as(B, async () => getNotifier().list(FRANCISCO_ID))).toHaveLength(0);
   });
 
   it('Reiniciar en una sesión no toca la otra', async () => {
@@ -68,23 +68,23 @@ describe('middleware de sesión', () => {
     expect(set?.httpOnly).toBe(true);
   });
 
-  it('?modo=grabacion pone el navegador en la Laura de WhatsApp, y ?modo=propia lo saca', () => {
+  it('?modo=grabacion pone el navegador en el Francisco de WhatsApp, y ?modo=propia lo saca', () => {
     const toRecording = middleware(
       new NextRequest('http://localhost/panel?modo=grabacion', { headers: { cookie: `${DEMO_SESSION_COOKIE}=${A}` } }),
     );
-    expect(toRecording.cookies.get(DEMO_SESSION_COOKIE)?.value).toBe('laura');
-    expect(demoKeyFor('laura')).toBe('laura');
+    expect(toRecording.cookies.get(DEMO_SESSION_COOKIE)?.value).toBe('francisco');
+    expect(demoKeyFor('francisco')).toBe('francisco');
 
     const back = middleware(
-      new NextRequest('http://localhost/panel?modo=propia', { headers: { cookie: `${DEMO_SESSION_COOKIE}=laura` } }),
+      new NextRequest('http://localhost/panel?modo=propia', { headers: { cookie: `${DEMO_SESSION_COOKIE}=francisco` } }),
     );
     const id = back.cookies.get(DEMO_SESSION_COOKIE)?.value;
-    expect(isDemoSessionId(id) && id !== 'laura').toBe(true);
+    expect(isDemoSessionId(id) && id !== 'francisco').toBe(true);
   });
 
   it('en modo grabación comparte estado con la fila de siempre', async () => {
-    await as('laura', () => simulateTransaction({ kind: 'expense', amount: '45000' }));
-    expect(await as('laura', colt)).toBe('1405000.00');
+    await as('francisco', () => simulateTransaction({ kind: 'expense', amount: '45000' }));
+    expect(await as('francisco', colt)).toBe('1405000.00');
     expect(await as(B, colt)).toBe('1450000.00');
   });
 

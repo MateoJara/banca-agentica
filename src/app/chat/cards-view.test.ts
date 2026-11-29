@@ -12,7 +12,7 @@ describe('rateLabel', () => {
 
 describe('proposalDestination', () => {
   it('según la acción y la moneda', () => {
-    expect(proposalDestination({ action: 'transfer_belotag', belotag: '@mama-laura' })).toBe('Enviar a @mama-laura');
+    expect(proposalDestination({ action: 'transfer_belotag', belotag: '@mama-francisco' })).toBe('Enviar a @mama-francisco');
     expect(proposalDestination({ action: 'transfer_belotag' })).toBe('Enviar a tu contacto');
     expect(proposalDestination({ action: 'convert', toCurrency: 'USDT' })).toBe('Pasar a dólares digitales (USDT)');
     expect(proposalDestination({ action: 'convert', toCurrency: 'COLt' })).toBe('Pasar a pesos digitales (COLt)');

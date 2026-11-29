@@ -13,12 +13,12 @@ function moneyFromChat(value: string): Decimal {
   return toDecimal(value);
 }
 
-// Pedido directo de Laura, no una regla automática: ruleType 'manual_transfer' (contrato, issue #14)
+// Pedido directo de Francisco, no una regla automática: ruleType 'manual_transfer' (contrato, issue #14)
 export type TransferDraft = ProposalDraft & { ruleType: 'manual_transfer' };
 
 export const MAX_SPLIT_PEOPLE = 20;
 
-// "Mamá", "mama", "@mama-laura" → "mama", "mama-laura"
+// "Mamá", "mama", "@mama-francisco" → "mama", "mama-francisco"
 function normalize(text: string): string {
   return text
     .normalize('NFD')
@@ -99,7 +99,7 @@ export function buildSendDraft(input: BaseInput & { amount: Money }): TransferDr
   });
 }
 
-// "divide 180 mil entre 4, pagó @sofi": Laura le paga su parte a quien pagó
+// "divide 180 mil entre 4, pagó @sofi": Francisco le paga su parte a quien pagó
 export function buildSplitDraft(input: BaseInput & { total: Money; people: number }): TransferDraft | null {
   if (input.total.currency !== 'COLt') return null;
   const total = moneyFromChat(input.total.amount);

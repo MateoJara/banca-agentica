@@ -1,4 +1,4 @@
-// Una foto de factura que Laura manda desde el chat web: se guarda en la conversación (sin la imagen:
+// Una foto de factura que Francisco manda desde el chat web: se guarda en la conversación (sin la imagen:
 // solo el aviso, la foto no se guarda en ninguna parte), la lee el agente y se guarda la respuesta con
 // su tarjeta. Debe llamarse dentro de withDemoState.
 import { getNotifier, replyToInvoicePhoto } from '@/lib/agent';
@@ -12,7 +12,7 @@ export { FOTO_RECIBIDA };
 
 export type PhotoInboundDeps = {
   reply: (userId: string, photo: Photo) => Promise<string>;
-  record: (userId: string, from: 'laura' | 'agente', text: string, card?: ChatCard) => number;
+  record: (userId: string, from: 'francisco' | 'agente', text: string, card?: ChatCard) => number;
 };
 
 const realDeps: PhotoInboundDeps = {
@@ -25,7 +25,7 @@ export async function processInvoicePhoto(
   photo: Photo,
   deps: PhotoInboundDeps = realDeps,
 ): Promise<InboundResult> {
-  const ids = [deps.record(userId, 'laura', FOTO_RECIBIDA)];
+  const ids = [deps.record(userId, 'francisco', FOTO_RECIBIDA)];
   const { result: reply, card } = await withReplyCard(() => deps.reply(userId, photo));
   ids.push(deps.record(userId, 'agente', reply, card));
   return { reply, ids, ...(card ? { card } : {}) };

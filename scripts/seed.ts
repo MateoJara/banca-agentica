@@ -1,6 +1,6 @@
-// npm run seed: carga los datos de Laura en Supabase (lee SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY de .env.local).
+// npm run seed: carga los datos de Francisco en Supabase (lee SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY de .env.local).
 import { getDb } from '../src/lib/db/client';
-import { seedLaura } from '../src/lib/db/seed';
+import { seedFrancisco } from '../src/lib/db/seed';
 
 async function main() {
   const db = getDb();
@@ -8,8 +8,8 @@ async function main() {
     console.log('Sin SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY: nada que cargar (la app usa el estado en memoria).');
     return;
   }
-  await seedLaura(db);
-  console.log('Laura cargada en Supabase.');
+  await seedFrancisco(db);
+  console.log('Francisco cargada en Supabase.');
 }
 
 main().catch((e) => {

@@ -7,7 +7,7 @@ import { evaluateIncomeSplit, incomeSplitIdemKey } from './income-split';
 
 const rule: Rule = {
   id: 'r1',
-  userId: 'laura',
+  userId: 'francisco',
   type: 'income_split',
   params: { taxPercent: '15', savePercent: '20', taxEnvelopeId: 'env-impuestos', saveEnvelopeId: 'env-ahorro' },
   active: true,
@@ -19,7 +19,7 @@ const pago = (amount = '1800.00', currency: 'USDT' | 'COLt' = 'USDT'): Extract<W
   at: '2026-11-28T10:00:00-05:00',
 });
 const base = {
-  userId: 'laura',
+  userId: 'francisco',
   rule,
   event: pago(),
   usdtBalance: { amount: '1920.50', currency: 'USDT' as const },
@@ -39,7 +39,7 @@ describe('evaluateIncomeSplit', () => {
     ]);
     expect(d.inputs.copEquivalent).toBe('4914000.00');
     expect(d.balanceAfter).toEqual({ amount: '750.50', currency: 'USDT' });
-    expect(d.idemKey).toBe(incomeSplitIdemKey('laura', 'tx-pago'));
+    expect(d.idemKey).toBe(incomeSplitIdemKey('francisco', 'tx-pago'));
   });
 
   it('nunca aparta centavos de más: USD 1.000,99', () => {
@@ -52,7 +52,7 @@ describe('evaluateIncomeSplit', () => {
   it('no propone con pagos en pesos, reglas apagadas, pagos repetidos ni si la plata ya no está', () => {
     expect(evaluateIncomeSplit({ ...base, event: pago('1800.00', 'COLt') })).toBeNull();
     expect(evaluateIncomeSplit({ ...base, rule: { ...rule, active: false } })).toBeNull();
-    expect(evaluateIncomeSplit({ ...base, existingIdemKeys: new Set([incomeSplitIdemKey('laura', 'tx-pago')]) })).toBeNull();
+    expect(evaluateIncomeSplit({ ...base, existingIdemKeys: new Set([incomeSplitIdemKey('francisco', 'tx-pago')]) })).toBeNull();
     expect(evaluateIncomeSplit({ ...base, usdtBalance: { amount: '100.00', currency: 'USDT' } })).toBeNull();
   });
 

@@ -1,13 +1,13 @@
 // Tus reglas (H-70, H-71, P2): qué revisa, qué propone, qué siempre pregunta y qué no hace el agente,
-// con los números reales de Laura, y el formulario para cambiarlos. Layout de Mockups estilo ("Reglas IA")
+// con los números reales de Francisco, y el formulario para cambiarlos. Layout de Mockups estilo ("Reglas IA")
 // con la identidad de belo.app (D18). Lee de lo que ya está en main (reglas, pagos fijos y tasa de Belo)
-// dentro de withDemoState, así cada sesión ve su propia Laura (D16).
+// dentro de withDemoState, así cada sesión ve su propio Francisco (D16).
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
-import { getBelo, LAURA_ID } from '@/lib/belo';
+import { getBelo, FRANCISCO_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
-import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
+import { getOrchestrator, franciscoBills, franciscoRules } from '@/lib/orchestrator';
 import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
 import { canUndo, currentValues, rulesHistory } from '@/lib/rules/store';
@@ -77,13 +77,13 @@ export default async function ReglasPage({
     const belo = getBelo();
     // Si Belo no responde la tasa o los movimientos, la pantalla sigue sin esa parte
     const [fx, txs] = await Promise.all([
-      belo.getFxRate(LAURA_ID).catch(() => null),
-      belo.listTransactions(LAURA_ID).catch(() => null),
+      belo.getFxRate(FRANCISCO_ID).catch(() => null),
+      belo.listTransactions(FRANCISCO_ID).catch(() => null),
     ]);
     // La meta a la que va el ahorro del pago (income_split), si está activa y en dólares
-    const split = lauraRules(LAURA_ID).find((r) => r.type === 'income_split' && r.active);
+    const split = franciscoRules(FRANCISCO_ID).find((r) => r.type === 'income_split' && r.active);
     const goal = orchestrator
-      .envelopes(LAURA_ID)
+      .envelopes(FRANCISCO_ID)
       .find((e) => e.id === split?.params.saveEnvelopeId && e.kind === 'goal' && e.target !== null && e.currency === 'USDT');
     const eta: GoalEtaProps | null =
       goal && split && txs
@@ -102,15 +102,15 @@ export default async function ReglasPage({
     return {
       eta,
       preview,
-      changes: rulesHistory(LAURA_ID).slice(0, HISTORY_SHOWN),
-      undoable: canUndo(LAURA_ID),
-      // Pagos fijos del seed más los que Laura creó desde el chat ("recuérdame pagar…", D15)
+      changes: rulesHistory(FRANCISCO_ID).slice(0, HISTORY_SHOWN),
+      undoable: canUndo(FRANCISCO_ID),
+      // Pagos fijos del seed más los que Francisco creó desde el chat ("recuérdame pagar…", D15)
       view: describeRules({
-        rules: lauraRules(LAURA_ID),
-        bills: [...lauraBills(LAURA_ID), ...orchestrator.customBills(LAURA_ID)],
+        rules: franciscoRules(FRANCISCO_ID),
+        bills: [...franciscoBills(FRANCISCO_ID), ...orchestrator.customBills(FRANCISCO_ID)],
         fx,
       }),
-      values: currentValues(LAURA_ID),
+      values: currentValues(FRANCISCO_ID),
       pending: countPending(getBitacora()),
     };
   });
@@ -140,7 +140,7 @@ export default async function ReglasPage({
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
         <SiteNav active="reglas" pending={pending} />
         <div className="mx-auto mt-8 max-w-[1280px]">
-          <p className="belo-eyebrow">Laura · tú fijas las reglas</p>
+          <p className="belo-eyebrow">Francisco · tú fijas las reglas</p>
           <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
             Tus <span className="text-belo-violet-text">reglas</span>
           </h1>

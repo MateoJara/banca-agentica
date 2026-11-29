@@ -1,5 +1,5 @@
-// El link de aprobación que manda WhatsApp abre en el navegador del celular, que tiene su propia Laura:
-// si la operación no está en esa sesión, se busca en la de WhatsApp (fila "laura").
+// El link de aprobación que manda WhatsApp abre en el navegador del celular, que tiene su propio Francisco:
+// si la operación no está en esa sesión, se busca en la de WhatsApp (fila "francisco").
 import { describe, expect, it, vi } from 'vitest';
 import { withApprovalState } from './state';
 
@@ -24,14 +24,14 @@ function setup(where: 'session' | 'whatsapp' | 'none') {
 }
 
 describe('withApprovalState', () => {
-  it('si la operación está en este navegador, no toca la Laura de WhatsApp', async () => {
+  it('si la operación está en este navegador, no toca el Francisco de WhatsApp', async () => {
     const { deps, fn, calls } = setup('session');
     expect(await withApprovalState('op-1', fn, deps)).toBe('encontrada en session');
     expect(calls.whatsapp).toBe(0);
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
-  it('el link de WhatsApp abierto en otro navegador encuentra la operación en la Laura de WhatsApp', async () => {
+  it('el link de WhatsApp abierto en otro navegador encuentra la operación en el Francisco de WhatsApp', async () => {
     const { deps, fn } = setup('whatsapp');
     expect(await withApprovalState('op-1', fn, deps)).toBe('encontrada en whatsapp');
     // En la sesión del navegador no se corre la acción (no aprueba ni cancela nada ahí)

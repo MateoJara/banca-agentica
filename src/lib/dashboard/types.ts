@@ -60,6 +60,6 @@ export type Dashboard = {
   };
   budget: string;
   movements: (DashTx & { category?: string; source?: SourceId; manual?: boolean })[];
-  categories: Category[]; // las de Laura, en el orden de las columnas
+  categories: Category[]; // las de Francisco, en el orden de las columnas
   exampleUntil: string; // hasta cuándo va el historial de ejemplo
 };

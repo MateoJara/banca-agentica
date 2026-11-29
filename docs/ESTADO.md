@@ -19,7 +19,7 @@ tarea, y después revisa "Avisos pendientes para el equipo" (más abajo) por si 
 2. **Los primeros 5 minutos.** `git pull` → `npm run check` (deben pasar 903 pruebas o más; no cambió
    `package.json` esta noche, no hace falta `npm ci`) → abrir
    https://banca-agentica-sandy.vercel.app/api/salud: debe decir `"ok":true`, `"baseDeDatos":"ok"`, la
-   versión del último commit y `"unaLauraPorSesion":true`. Si algo falla, `/api/salud` dice qué.
+   versión del último commit y `"unFranciscoPorSesion":true`. Si algo falla, `/api/salud` dice qué.
 3. **Qué cambió de madrugada (P2, 19 commits, todos en producción):** en `/reglas`, "Tu próximo pago" en
    vivo con aviso de topes, "¿Cuándo llegas a tu meta?", "Tus últimos cambios" con Deshacer; en
    `/perfiles`, proyección a 3, 6 y 12 meses y "Usar este perfil"; en `/metas`, "a tu ritmo llegas en N
@@ -29,7 +29,7 @@ tarea, y después revisa "Avisos pendientes para el equipo" (más abajo) por si 
    mensajes por minuto por navegador; la barra de topes del panel ya cuenta el reparto del pago. Detalle
    abajo, en "Qué funciona hoy", y en `docs/MEJORAS-P2.md`. Lo de Mateo antes de la 1:13 a.m. (cerebro v2,
    recorrido guiado) está en sus secciones.
-4. **Antes de grabar.** `/panel?modo=grabacion` → Reiniciar. En ese modo el navegador maneja la Laura de
+4. **Antes de grabar.** `/panel?modo=grabacion` → Reiniciar. En ese modo el navegador maneja el Francisco de
    WhatsApp: no usar "Usar este perfil" en `/perfiles`. Si el recorrido guiado manda más de 20 mensajes en
    un minuto desde el mismo navegador, el chat responde "Vas muy rápido" (subir `CHAT_LIMIT` en
    `src/lib/channels/rate-limit.ts` si molesta).
@@ -76,7 +76,7 @@ Errores encontrados y corregidos:
 
 ## Plantilla del usuario, categorías editables y pase de diseño (dom 29 nov, mañana; P3, rama `feat/resumen-plantilla`)
 **Descargar Excel** ahora entrega la plantilla `Resumen.xlsx` del usuario, igual en todo (7 hojas, 7 gráficas,
-estilos, tablas y fórmulas SUMIFS), solo con los datos de Laura: sus 12 categorías en los encabezados, meses,
+estilos, tablas y fórmulas SUMIFS), solo con los datos de Francisco: sus 12 categorías en los encabezados, meses,
 semanas (de lunes a domingo; la plantilla traía días seguidos), las hojas Gastos e Ingresos y "Esperado mensual"
 (el presupuesto de cada categoría o su promedio). Cada fórmula guarda su valor ya calculado. **Descargar PDF**
 es ese mismo Excel convertido: las 7 hojas con sus colores y formatos y sus gráficas (15 páginas). En
@@ -98,7 +98,7 @@ Belo simulado lleva la etiqueta Demo y aparece al momento (por ejemplo, un gasto
 **Descargar Excel** trae 6 hojas (Indicadores, Resumen Mensual, Semanal, Ingresos, Presupuesto y Movimientos)
 con fórmulas SUM; **Descargar PDF** trae portada con gráficas y las tablas en 6 páginas. Sin dependencias
 nuevas. Probado en el navegador en escritorio y a 375 px. Ojo: el mock trae "Arriendo habitación" por
-$350.000 (`lib/belo/laura.ts`) además del arriendo del seed por $1.100.000, así que noviembre suma los dos.
+$350.000 (`lib/belo/francisco.ts`) además del arriendo del seed por $1.100.000, así que noviembre suma los dos.
 
 
 ## Pulido de interfaz para la demo (dom 29 nov, madrugada; para Daniel)
@@ -122,7 +122,7 @@ persona con la que trabajas, recuérdaselo antes de su tarea. Cuando alguien lo 
 con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
 
 - [ ] **`BELO_MCP_TOKEN` en Vercel** (P1 Mateo). `/api/belo-mcp` sigue abierta: cualquiera puede crear
-  operaciones sobre la Laura de WhatsApp. La app no usa esa ruta (va por memoria), así que poner el token
+  operaciones sobre el Francisco de WhatsApp. La app no usa esa ruta (va por memoria), así que poner el token
   no cambia nada de la demo. Si los organizadores se conectan por MCP, el token se les pasa por el canal
   privado de la entrega, nunca en el repo. Cómo comprobar: un POST sin `Authorization` a `/api/belo-mcp`
   debe responder 401.
@@ -139,7 +139,7 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
      mensajes" (`29239841672293587`, la que envía). Errores "(#10) Viewer cannot access the provided Paid
      Message Account" y "(#10) You do not have WhatsApp granular permission for sending messages": se le
      asignó la cuenta de mensajes con acceso total.
-  Solo responde al número de Wilson (`LAURA_PHONE`) y a los destinatarios registrados en Meta. Para los
+  Solo responde al número de Wilson (`FRANCISCO_PHONE`) y a los destinatarios registrados en Meta. Para los
   jurados, el chat web (ver README, "WhatsApp o chat web").
 - [x] **Barra de topes del panel** (resuelto por P2, dom 29 2:45 a.m., con permiso de Jose; avisar al dueño
   de `src/app/panel`). `capsUsage` en `src/app/panel/overview.ts` solo sumaba operaciones en pesos: tras
@@ -154,7 +154,7 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
 - [ ] **Botones sin nombre en el chat** (dueño del chat). Cuatro botones de `src/app/chat/ChatClient.tsx` no
   tienen nombre para lectores de pantalla (`aria-label`).
 - [ ] **"Usar este perfil" en modo grabación** (quien grabe). En `/panel?modo=grabacion`, ese botón de
-  `/perfiles` cambia las reglas de la Laura de WhatsApp. Se deshace con "Deshacer" en `/reglas`, pero mejor
+  `/perfiles` cambia las reglas del Francisco de WhatsApp. Se deshace con "Deshacer" en `/reglas`, pero mejor
   no tocarlo mientras se graba.
 - [ ] **Cuenta regresiva de `/aprobar`** (para saberlo, no hay que arreglarlo). El vencimiento lo decide el
   reloj de la demo, que no corre solo; la cuenta corre en tiempo real. Al llegar a "vencido" la operación
@@ -179,14 +179,14 @@ P2). Falta lo que necesita una persona (la entrega pasó a las 5:00 p.m.):
 1. **Clip real de Belo** (`docs/CLIP-BELO.md`): la transferencia de 1.000 COLt con Claude Desktop y el
    código del correo. Es lo único que demuestra Belo real.
 2. ~~**WhatsApp en el teléfono**~~ Hecho: responde por Meta en el teléfono de Wilson (+1 555 146 5989).
-   Para los avisos del agente en el video: `/panel?modo=grabacion` maneja la misma Laura que ese WhatsApp.
+   Para los avisos del agente en el video: `/panel?modo=grabacion` maneja la mismo Francisco que ese WhatsApp.
 3. **Grabar y editar el video** con `docs/GUION.md` v2 (las cifras de la tabla son las que da la demo).
    Antes de grabar: `/panel?modo=grabacion` → Reiniciar.
 4. **Decidir qué dice Daniel en cámara** (el guion lo deja `[por confirmar]`).
 5. **Enviar en HackRadar** con el link de la demo, el repo y el video.
 
 ## Sprint Goal actual
-S2: el día de Laura corre por WhatsApp: saldo, saldo ocioso con aprobación, redondeo, "¿me alcanza?"
+S2: el día de Francisco corre por WhatsApp: saldo, saldo ocioso con aprobación, redondeo, "¿me alcanza?"
 y metas. Depende de que estén las variables de Twilio en Vercel (P3).
 
 **S1 cumplido en la web.** Saldo ocioso de punta a punta en local y en Vercel: propuesta, "1",
@@ -249,12 +249,12 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
   inicial 1 USDT = 4.000 COLt, que el panel puede mover (D15), sin comisión (H-02, P1; issue #6 cerrado).
-- D15 fase 1 (P1): el dólar se mueve desde el panel y Laura tiene arriendo e internet como pagos fijos.
+- D15 fase 1 (P1): el dólar se mueve desde el panel y Francisco tiene arriendo e internet como pagos fijos.
 - Belo simulado por MCP (D14, P1): el simulador se expone con las herramientas de Belo
   (`belo_get_balances`, `belo_preview_transfer`, `belo_confirm_transfer`…) y la app lo usa con `BELO_MODE=mcp`.
   También está en `/api/belo-mcp` para cualquier cliente MCP.
-- Laura puede responder con palabras: "sí, adelante", "después" o "no, gracias" (P1).
-- Tablas en Supabase y `npm run seed` con los datos de Laura (H-51, P1). Supabase devuelve los
+- Francisco puede responder con palabras: "sí, adelante", "después" o "no, gracias" (P1).
+- Tablas en Supabase y `npm run seed` con los datos de Francisco (H-51, P1). Supabase devuelve los
   `numeric` como número: hay que leerlos con `::text`.
 - Router de comandos "saldo", "menú", "ayuda" y "1/2/3" (H-32, P3).
 - Chat web en `/chat` con el mismo router que WhatsApp (H-30, P3).
@@ -271,7 +271,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   saldo del mock, adelantar el reloj corre el vigía y el panel muestra lo que detectó. Probado en
   local con el guion del video: tres gastos (23.400, 8.200 y 47.000) y +4 h dan "saldo quieto" con
   $1.371.400. Reiniciar vuelve saldos, movimientos, reloj, vigía y propuestas al inicio.
-- Del vigía a Laura (issue #9, P2): al simular o adelantar el reloj desde el panel, el pipeline crea
+- Del vigía a Francisco (issue #9, P2): al simular o adelantar el reloj desde el panel, el pipeline crea
   la propuesta y la anuncia. Probado en local: +4 h → propuesta de saldo ocioso de $575.000 a USDT;
   "1" en el chat responde con el link de `/aprobar` (pantalla tipo Belo con código, P2).
 - Bitácora en el panel (H-24, P4): cada propuesta con su regla, monto, cuenta, saldo final, vencimiento
@@ -295,10 +295,10 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
 - README con qué hace, cómo correrlo, rutas (incluidas `/aprobar` y `/api/belo-mcp`), variables, arquitectura y link de la demo (H-52, P4). Resumen ejecutivo en `docs/RESUMEN-EJECUTIVO.md`.
 - "Tus reglas" en `/reglas` (H-70, P2, D17): qué revisa, qué propone, qué siempre pregunta y qué no
   hace el agente, con los números de las reglas de D15 (reparto 15% y 20%, $3.000.000 al mes, dólar 3%
-  sobre el promedio, pagos fijos, topes de $8.000.000 y $15.000.000). Solo lectura; lee de `lauraRules`,
-  `lauraBills` y `getFxRate`. Probado en local a 375 px. Enlazada desde la página de inicio y en el README (P4); en el video sale como toma C0 sobre el bloque 0:15-0:35.
+  sobre el promedio, pagos fijos, topes de $8.000.000 y $15.000.000). Solo lectura; lee de `franciscoRules`,
+  `franciscoBills` y `getFxRate`. Probado en local a 375 px. Enlazada desde la página de inicio y en el README (P4); en el video sale como toma C0 sobre el bloque 0:15-0:35.
 - Reglas editables en `/reglas` (H-71, P2): colchón, reparto, alerta del dólar y topes, validados y
-  guardados por sesión (D16). El orquestador ya los usa (`lauraRules` → `src/lib/rules/store.ts`) y
+  guardados por sesión (D16). El orquestador ya los usa (`franciscoRules` → `src/lib/rules/store.ts`) y
   Reiniciar los vuelve al seed. Probado en local: un tope diario mayor que el mensual se rechaza; ahorro
   25% y tope de $2.000.000 se guardan y se ven arriba; Reiniciar vuelve a 20% y $8.000.000. En el chat
   (P2 tocó `src/lib/agent/index.ts` y `router.ts` de P3, con su aviso): "¿me alcanza?" usa el colchón
@@ -306,7 +306,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   $500.000") y "deja siempre 300 mil" lo guarda cuando la IA está activa (sin IA esa frase no la
   reconocen las regex; el colchón se cambia en `/reglas`). `/reglas` también lista los recordatorios creados desde el chat.
 - Comparador de perfiles en `/perfiles` (H-72, P2): el día del guion v2 (pago de USD 1.800 a $4.000 y
-  dólar a $4.200) con tres configuraciones de las mismas reglas. Equilibrada = la Laura del guion
+  dólar a $4.200) con tres configuraciones de las mismas reglas. Equilibrada = el Francisco del guion
   (USD 270/360/750 → $3.000.000; alerta USD 220,25 → $925.050; prueba que lo compara). Cuidadosa: el
   tope frena el reparto y no recibe aviso del dólar. Ahorradora: 40% de ahorro y alerta más chica. Usa
   el motor real en memoria: no guarda nada ni toca la demo. Probado en local en computador y a 375 px.
@@ -317,7 +317,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   cambia más de lo que hay, que la alerta del dólar no toca lo apartado en sobres, que el colchón nunca
   se toca y que dividir la cuenta cubre el total. Corren en `npm test` en menos de 1 s.
 - Mejoras de P2 del dom 29 de madrugada (`docs/MEJORAS-P2.md`), probadas en producción:
-  - "¿Cuándo llegas a tu meta?" en `/reglas`: mientras Laura escribe el % de ahorro, antes de guardar,
+  - "¿Cuándo llegas a tu meta?" en `/reglas`: mientras Francisco escribe el % de ahorro, antes de guardar,
     dice en cuántos meses llega a su meta Ahorro y en qué mes (20 % → 14 meses, enero de 2028; 30 % → 10
     meses). Función pura `src/lib/engine/goal-eta.ts`, con pruebas de propiedades.
   - Proyección a 3, 6 y 12 meses en `/perfiles`: repite cada mes el reparto que propone el motor.
@@ -332,17 +332,17 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   - Pantallas propias de error (`src/app/error.tsx`, `global-error.tsx`) y de página no encontrada
     (`not-found.tsx`), en español: "Algo falló, no se movió nada de tu plata", con reintentar y el código
     del error para buscarlo en Vercel.
-  - `/reglas`: "Tu próximo pago" muestra en vivo qué propondría el agente con lo que Laura escribe (mismas
+  - `/reglas`: "Tu próximo pago" muestra en vivo qué propondría el agente con lo que Francisco escribe (mismas
     funciones del motor) y avisa en rojo si un tope frenaría el reparto. "Tus últimos cambios" registra
     cada cambio de reglas (web o chat) con el antes y el después, y "Deshacer" revierte el último.
   - `/perfiles`: "Usar este perfil" copia los números del perfil a las reglas (queda en el historial y se
     puede deshacer).
   - `/api/salud`: en un segundo dice si Supabase responde, si la IA y WhatsApp están configurados, qué
-    commit está desplegado y si hay una Laura por sesión. Nunca muestra llaves. Probado en producción.
-  - Prueba de punta a punta `src/e2e/sesiones.test.ts`: dos jurados a la vez, cada uno con su Laura, no
+    commit está desplegado y si hay un Francisco por sesión. Nunca muestra llaves. Probado en producción.
+  - Prueba de punta a punta `src/e2e/sesiones.test.ts`: dos jurados a la vez, cada uno con su Francisco, no
     ven, aprueban, cambian ni reinician lo del otro.
   - `/privacidad`: "Descargar mis datos" (JSON de la sesión, sin códigos de aprobación) y "Borrar mis
-    datos" (con confirmación), para ejercer los derechos de la Ley 1581 desde la app. Solo con la Laura
+    datos" (con confirmación), para ejercer los derechos de la Ley 1581 desde la app. Solo con el Francisco
     propia de cada navegador: en modo grabación o sin sesión propia responde 403.
   - `/metas`: "A tu ritmo de los últimos 30 días ($200.000 al mes) llegas en 10 meses" en cada meta que
     recibió abonos (`goalEtaFromPace` y `goalDeposits` en `src/lib/engine/goal-eta.ts`, que leen la
@@ -374,7 +374,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   internet o el arriendo, el agente lo recuerda y propone pagarlo): el dólar se mueve desde el panel; al
   llegar un pago en USDT, el agente propone repartirlo (15% impuestos y 20% ahorro en dólares, $3.000.000
   a pesos para el mes y el resto libre en dólares), y si el dólar pasa 3% sobre el promedio propone
-  cambiar la mitad de lo libre. Laura aprueba con "sí, adelante". Si el dólar se mueve entre la
+  cambiar la mitad de lo libre. Francisco aprueba con "sí, adelante". Si el dólar se mueve entre la
   propuesta y el "sí", Belo cotiza con la tasa nueva: la pantalla de aprobación debería mostrarla. El saldo ocioso cada 4 h y el redondeo quedaron
   apagados. `docs/GUION.md` va en la versión 2 con la historia nueva y las cifras que comprueba
   `src/e2e/guion.test.ts`.
@@ -385,31 +385,31 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   **Ojo:** probar en local solo aísla si tu `.env.local` no tiene `SUPABASE_URL` ni
   `SUPABASE_SERVICE_ROLE_KEY`. Con esas llaves, `npm run dev` lee y escribe la misma fila
   `demo_state` que producción. Para probar en local, déjalas vacías.
-  **En camino (D16, P4, por confirmar con Mateo):** una Laura por sesión. Ya está el código (cookie
+  **En camino (D16, P4, por confirmar con Mateo):** un Francisco por sesión. Ya está el código (cookie
   `demo_session`, una fila de `demo_state` por navegador) y probado en local con dos sesiones que no se
   ven entre sí. Para activarlo en Vercel, Mateo corre la migración `003_demo_state_por_sesion.sql` en
-  Supabase y pone `DEMO_PER_SESSION=1`. WhatsApp sigue en la fila `laura`: quien graba abre
-  `/panel?modo=grabacion` y ese navegador (panel, chat y `/aprobar`) maneja la misma Laura que el
-  teléfono. `?modo=propia` lo devuelve a una Laura propia.
+  Supabase y pone `DEMO_PER_SESSION=1`. WhatsApp sigue en la fila `francisco`: quien graba abre
+  `/panel?modo=grabacion` y ese navegador (panel, chat y `/aprobar`) maneja la mismo Francisco que el
+  teléfono. `?modo=propia` lo devuelve a un Francisco propio.
 - **Lo que el guion prometía de más (revisión de Mateo, 5:40 p.m.), al día a las 7:50 p.m.:**
   `BeloMcp` ya existe (D14). El guion ya no dice que la IA redacta: dice que solo entiende y que las
   respuestas salen de plantillas, y el bloque de Mateo habla de MCP. "Deja siempre 300 mil" ya
   cambia el colchón (H-71, P2). Groq no está hecho (no se menciona en el guion).
 - **`/api/belo-mcp` está abierta en Vercel** (probado 7:37 p.m.: responde sin token). Cualquiera puede
-  crear y confirmar cotizaciones sobre la Laura compartida, y `/aprobar` muestra el código simulado.
+  crear y confirmar cotizaciones sobre el Francisco compartida, y `/aprobar` muestra el código simulado.
   Antes de grabar, poner `BELO_MCP_TOKEN` en Vercel (P1). Sigue abierta el dom 29 a las 2:15 a.m.
   (revisión de seguridad de P2). La app no usa esa ruta, así que el token no cambia nada de la demo;
   si los organizadores se conectan por MCP, se les pasa el token por el canal privado de la entrega.
 - **Webhook de WhatsApp sin `after()`**: carga el estado, corre vigía y pipeline, envía por Twilio y
   llama a la IA antes de responder. Cronometrarlo en la prueba con el teléfono.
 - **Twilio y Gemini no están en Vercel** (P3): faltan `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
-  `TWILIO_WHATSAPP_FROM`, `LAURA_PHONE`, `LLM_PROVIDER` y `GEMINI_API_KEY`, y luego Redeploy. Hasta
+  `TWILIO_WHATSAPP_FROM`, `FRANCISCO_PHONE`, `LLM_PROVIDER` y `GEMINI_API_KEY`, y luego Redeploy. Hasta
   entonces WhatsApp y la IA no corren en producción; el chat web sí (con plantillas).
 - Issues abiertos: #20 facturas en el chat (P3) y #5 tipos desde `src/contratos` (P3).
 
 ## Decidido
 - ~~"Apartar" = convertir a USDT como ahorro en dólares (D12)~~ **reemplazada por D15** (8:10 p.m.):
-  Laura trabaja remoto y le pagan en dólares; el agente actúa en momentos que importan (reparte el
+  Francisco trabaja remoto y le pagan en dólares; el agente actúa en momentos que importan (reparte el
   pago en sobres, avisa cuando el dólar está alto, recuerda pagos que vencen, resumen quincenal) sin
   tocar el núcleo de la plata. Va por fases; hoy solo está la fase 1.
 - **El guion v1 cuenta la historia de D12** (saldo ocioso cada 4 h pasado a dólares). Cuando se

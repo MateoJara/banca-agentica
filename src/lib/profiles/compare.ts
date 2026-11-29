@@ -1,10 +1,10 @@
-// H-72 Corre el mismo día de Laura (guion v2) con cada perfil, usando las funciones del motor que ya
+// H-72 Corre el mismo día de Francisco (guion v2) con cada perfil, usando las funciones del motor que ya
 // están en main: evaluateIncomeSplit, applyCaps y evaluateFxAlert. Todo en memoria: no guarda nada, no
-// crea propuestas y no toca el estado de la demo. Supone que Laura aprueba cada propuesta.
+// crea propuestas y no toca el estado de la demo. Supone que Francisco aprueba cada propuesta.
 import Decimal from 'decimal.js';
 import type { Rule } from '@/contratos';
-import { INITIAL_FX, LAURA_ID, lauraInitialState } from '@/lib/belo/laura';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { INITIAL_FX, FRANCISCO_ID, franciscoInitialState } from '@/lib/belo/francisco';
+import { franciscoSeed } from '@/lib/db/seed-data';
 import { applyCaps, capLimitsFromRules, capRoom, copValue, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import { evaluateFxAlert } from '@/lib/engine/fx-alert';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
@@ -31,7 +31,7 @@ export type ProfileResult = {
   rules: Rule[];
   split: Step;
   fx: Step;
-  end: { colt: string; usdt: string; reservedUsdt: string }; // si Laura aprueba todo
+  end: { colt: string; usdt: string; reservedUsdt: string }; // si Francisco aprueba todo
   projection: Projection; // 3, 6 y 12 meses repitiendo el reparto del pago
 };
 
@@ -40,11 +40,11 @@ const active = (rules: Rule[], type: Rule['type']) => rules.find((r) => r.type =
 export function runProfile(profile: Profile): ProfileResult {
   const rules = profileRules(profile);
   const limits = capLimitsFromRules(rules);
-  const start = lauraInitialState().balances;
+  const start = franciscoInitialState().balances;
   let colt = toDecimal(start.find((b) => b.currency === 'COLt')!.available);
   let usdt = toDecimal(start.find((b) => b.currency === 'USDT')!.available);
   // Lo que ya está marcado en sobres en dólares (seed): el agente no lo toca
-  let reserved = lauraSeed()
+  let reserved = franciscoSeed()
     .envelopes.filter((e) => e.currency === 'USDT')
     .reduce((sum, e) => sum.plus(toDecimal(e.balance)), new Decimal(0));
   const moved: MovedItem[] = [];
@@ -56,7 +56,7 @@ export function runProfile(profile: Profile): ProfileResult {
   const splitRule = active(rules, 'income_split');
   const splitDraft = splitRule
     ? evaluateIncomeSplit({
-        userId: LAURA_ID,
+        userId: FRANCISCO_ID,
         rule: splitRule,
         event: { kind: 'income_detected', txId: 'pago-guion', amount: { amount: SCENARIO.incomeUsdt, currency: 'USDT' }, at: SCENARIO.incomeAt },
         usdtBalance: { amount: toAmountText(usdt), currency: 'USDT' },
@@ -88,7 +88,7 @@ export function runProfile(profile: Profile): ProfileResult {
   const fxRule = active(rules, 'fx_alert');
   const fxDraft = fxRule
     ? evaluateFxAlert({
-        userId: LAURA_ID,
+        userId: FRANCISCO_ID,
         rule: fxRule,
         event: { kind: 'fx_rate', copPerUsdt: SCENARIO.highRate, avg30d: INITIAL_FX.avg30d, at: SCENARIO.highAt },
         usdtBalance: { amount: toAmountText(usdt), currency: 'USDT' },
@@ -116,7 +116,7 @@ export function runProfile(profile: Profile): ProfileResult {
   }
 
   // 3. Si cada mes pasa lo mismo: lo que el reparto aparta para ahorro e impuestos (0 si un tope lo frena)
-  const saveEnvelope = lauraSeed().envelopes.find((e) => `env-${e.name.toLowerCase()}` === splitRule?.params.saveEnvelopeId);
+  const saveEnvelope = franciscoSeed().envelopes.find((e) => `env-${e.name.toLowerCase()}` === splitRule?.params.saveEnvelopeId);
   const projection = projectSavings({
     savePerMonth: split.status === 'propuesta' ? split.draft.inputs.save : '0.00',
     taxPerMonth: split.status === 'propuesta' ? split.draft.inputs.tax : '0.00',

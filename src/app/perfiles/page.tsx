@@ -1,11 +1,11 @@
-// H-72 Comparador de perfiles: el mismo día de Laura (guion v2) con tres configuraciones de sus reglas,
+// H-72 Comparador de perfiles: el mismo día de Francisco (guion v2) con tres configuraciones de sus reglas,
 // lado a lado. Corre el motor real en memoria; no guarda nada ni toca la demo de nadie.
 import Decimal from 'decimal.js';
 import Link from 'next/link';
 import { formatMoney } from '@/lib/agent';
 import type { Rule } from '@/contratos';
-import { INITIAL_FX } from '@/lib/belo/laura';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { INITIAL_FX } from '@/lib/belo/francisco';
+import { franciscoSeed } from '@/lib/db/seed-data';
 import { capLimitsFromRules } from '@/lib/engine/caps';
 import { compareProfiles, SCENARIO, type Step } from '@/lib/profiles/compare';
 import { applyProfileAction } from './actions';
@@ -18,7 +18,7 @@ const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 // "2028-01" → "enero de 2028"
 const monthName = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} de ${ym.slice(0, 4)}`;
 // Meta del sobre de ahorro del seed (USD 5.000)
-const goalTarget = lauraSeed().envelopes.find((e) => e.name === 'Ahorro')?.target ?? '0';
+const goalTarget = franciscoSeed().envelopes.find((e) => e.name === 'Ahorro')?.target ?? '0';
 
 const BADGE: Record<Step['status'], { text: string; cls: string }> = {
   propuesta: { text: 'Te lo propone', cls: 'bg-green-600/10 text-green-800 dark:text-green-300' },
@@ -46,12 +46,12 @@ export default async function PerfilesPage({ searchParams }: { searchParams: Pro
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-5 font-sans">
       <header className="space-y-1">
-        <p className="text-xs uppercase tracking-wide opacity-60">Laura · agente de ahorro</p>
+        <p className="text-xs uppercase tracking-wide opacity-60">Francisco · agente de ahorro</p>
         <h1 className="text-2xl font-semibold">Mismo día, tres maneras de poner las reglas</h1>
         <p className="max-w-3xl text-sm opacity-80">
-          A Laura le llega un pago de {usd(SCENARIO.incomeUsdt)} con el dólar a {cop(INITIAL_FX.copPerUsdt)}. Más tarde el dólar
+          A Francisco le llega un pago de {usd(SCENARIO.incomeUsdt)} con el dólar a {cop(INITIAL_FX.copPerUsdt)}. Más tarde el dólar
           sube a {cop(SCENARIO.highRate)}, contra un promedio de {cop(INITIAL_FX.avg30d)}. Mismo motor, mismas reglas; solo
-          cambian sus números. Cada cifra sale del motor real, y nada se mueve sin que Laura apruebe en Belo.
+          cambian sus números. Cada cifra sale del motor real, y nada se mueve sin que Francisco apruebe en Belo.
           Ver los perfiles no cambia nada; &ldquo;Usar este perfil&rdquo; copia sus números a tus reglas y lo puedes deshacer.
         </p>
       </header>
@@ -164,8 +164,8 @@ export default async function PerfilesPage({ searchParams }: { searchParams: Pro
       </div>
 
       <p className="text-xs opacity-70">
-        Ejemplo con los datos de la demo; las tasas cambian. La proyección supone el mismo pago cada mes y que Laura
-        aprueba cada reparto: es una estimación, no una promesa. Laura elige sus números en{' '}
+        Ejemplo con los datos de la demo; las tasas cambian. La proyección supone el mismo pago cada mes y que Francisco
+        aprueba cada reparto: es una estimación, no una promesa. Francisco elige sus números en{' '}
         <Link href="/reglas" className="underline">
           Tus reglas
         </Link>

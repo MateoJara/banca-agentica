@@ -44,16 +44,16 @@ BTC, ETH, USDT, USDC, SOL y tokens de moneda local: ARGt, BRAt, MEXt, CHLt, **CO
 
 ## El Belo simulado de la app habla MCP (D14)
 
-Con `BELO_MODE=mcp`, la app no llama al simulador directamente: usa un cliente MCP (`src/lib/belo/mcp-client.ts`) contra un servidor MCP (`src/lib/belo/mcp-server.ts`) que expone los datos ficticios de Laura con los nombres de herramientas de Belo:
+Con `BELO_MODE=mcp`, la app no llama al simulador directamente: usa un cliente MCP (`src/lib/belo/mcp-client.ts`) contra un servidor MCP (`src/lib/belo/mcp-server.ts`) que expone los datos ficticios de Francisco con los nombres de herramientas de Belo:
 
 | Herramienta | Qué hace en el simulado |
 |---|---|
-| `belo_get_balances` | Saldos de Laura por moneda, con `yield.rate` y `earned` |
+| `belo_get_balances` | Saldos de Francisco por moneda, con `yield.rate` y `earned` |
 | `belo_list_transactions` / `belo_get_transaction` | Movimientos y estado de una operación (`awaiting_approval`, `pending`, `success`, `failed`) |
 | `belo_list_contacts` | Contactos con su belotag |
 | `belo_get_transfer_networks` | BELOTAG sin comisión ni mínimo |
 | `belo_preview_transfer` / `belo_preview_swap` | Cotización por belotag o conversión. No mueve plata |
-| `belo_confirm_transfer` / `belo_confirm_swap` | Confirma la cotización (mismos nombres que en Belo real); queda esperando la aprobación de Laura en la pantalla tipo Belo (`/aprobar`) |
+| `belo_confirm_transfer` / `belo_confirm_swap` | Confirma la cotización (mismos nombres que en Belo real); queda esperando la aprobación de Francisco en la pantalla tipo Belo (`/aprobar`) |
 
 - Dentro de la app, el cliente y el servidor se conectan en el mismo proceso, para compartir el estado que carga `withDemoState`.
 - El mismo servidor está publicado en `https://banca-agentica-sandy.vercel.app/api/belo-mcp` (Streamable HTTP, sin sesión). Cualquier cliente MCP, incluido Claude Desktop, puede conectarse. Si existe `BELO_MCP_TOKEN`, pide `Authorization: Bearer <clave>`.

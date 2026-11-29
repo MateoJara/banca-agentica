@@ -1,4 +1,4 @@
-// Llena la plantilla Resumen.xlsx de Laura con sus datos (D24): solo se reemplazan datos. Encabezados de
+// Llena la plantilla Resumen.xlsx de Francisco con sus datos (D24): solo se reemplazan datos. Encabezados de
 // categorías y fuentes, meses, semanas, filas de Gastos e Ingresos y las cifras "Esperado". Las fórmulas,
 // gráficas, estilos y tablas de la plantilla quedan iguales; cada fórmula guarda su valor ya calculado.
 import Decimal from 'decimal.js';
@@ -48,7 +48,7 @@ export function fillResumen(d: Dashboard): FilledResumen {
   const gastos = book.sheet(SHEETS.gastos);
   const ingresosDatos = book.sheet(SHEETS.ingresosDatos);
 
-  // 1. Categorías de Laura en las 12 columnas (las que sobren, vacías)
+  // 1. Categorías de Francisco en las 12 columnas (las que sobren, vacías)
   const cats = d.categories.slice(0, MAX_CATEGORIES);
   for (let i = 0; i < MAX_CATEGORIES; i++) {
     const label = cats[i]?.label ?? '';
@@ -122,7 +122,7 @@ export function fillResumen(d: Dashboard): FilledResumen {
   return { book, evaluator };
 }
 
-/** El .xlsx descargable: la plantilla de Laura con sus datos. */
+/** El .xlsx descargable: la plantilla de Francisco con sus datos. */
 export function resumenXlsx(d: Dashboard): Buffer {
   return fillResumen(d).book.toBuffer();
 }

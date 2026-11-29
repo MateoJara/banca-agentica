@@ -16,7 +16,7 @@ export type HealthReport = {
   ia: 'configurada' | 'sin configurar';
   whatsapp: 'meta' | 'twilio' | 'sin configurar';
   belo: 'simulado' | 'simulado por MCP';
-  unaLauraPorSesion: boolean;
+  unFranciscoPorSesion: boolean;
 };
 
 export function healthReport(env: Env, db: DbStatus): HealthReport {
@@ -35,8 +35,8 @@ export function healthReport(env: Env, db: DbStatus): HealthReport {
     ia: llmFromEnv(env) ? 'configurada' : 'sin configurar',
     whatsapp,
     belo: env.BELO_MODE === 'mcp' ? 'simulado por MCP' : 'simulado',
-    // Igual que demo-state: sin Supabase (local) siempre hay una Laura por sesión
-    unaLauraPorSesion: db === 'sin configurar' || env.DEMO_PER_SESSION === '1',
+    // Igual que demo-state: sin Supabase (local) siempre hay un Francisco por sesión
+    unFranciscoPorSesion: db === 'sin configurar' || env.DEMO_PER_SESSION === '1',
   };
 }
 

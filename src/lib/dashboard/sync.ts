@@ -3,14 +3,14 @@
 // dentro de withDemoState: lee el Belo simulado y el orquestador de la demo que está cargada.
 import Decimal from 'decimal.js';
 import type { Proposal } from '@/contratos';
-import { getBelo, LAURA_ID, type Tx } from '@/lib/belo';
+import { getBelo, FRANCISCO_ID, type Tx } from '@/lib/belo';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import { registerAfterSave } from '@/lib/db/demo-state';
 import { historyStore, type GoalRow, type HistoryStore, type MovementRow, type OperationRow } from '@/lib/db/history-store';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { DEMO_START } from '@/lib/watcher/clock';
 import { categorize, incomeSource } from './categories';
-import { lauraHistory2026 } from './history';
+import { franciscoHistory2026 } from './history';
 
 // El historial de ejemplo llega hasta el día antes de que empiece la demo
 export const EXAMPLE_UNTIL = `${DEMO_START.slice(0, 10)}T00:00:00-05:00`;
@@ -42,7 +42,7 @@ export function movementFromTx(key: string, t: Tx, copPerUsdt: string): Movement
 
 /** El historial de ejemplo de 2026 como filas (siempre las mismas: el generador tiene semilla). */
 export function exampleMovements(key: string): MovementRow[] {
-  return lauraHistory2026(EXAMPLE_UNTIL).map((t) => ({
+  return franciscoHistory2026(EXAMPLE_UNTIL).map((t) => ({
     demo_key: key,
     id: t.id,
     fecha: t.date,
@@ -67,12 +67,12 @@ function destination(p: Proposal): string | null {
 /** Lo que cambia en cada petición: movimientos de Belo y del agente, bitácora y metas. */
 export async function syncLive(key: string, store: HistoryStore): Promise<void> {
   const belo = getBelo();
-  const [txs, fx] = await Promise.all([belo.listTransactions(LAURA_ID), belo.getFxRate(LAURA_ID).catch(() => null)]);
+  const [txs, fx] = await Promise.all([belo.listTransactions(FRANCISCO_ID), belo.getFxRate(FRANCISCO_ID).catch(() => null)]);
   const rate = fx?.copPerUsdt ?? FALLBACK_RATE;
   await store.replaceLiveMovements(key, txs.map((t) => movementFromTx(key, t, rate)));
 
   const orchestrator = getOrchestrator();
-  const operations: OperationRow[] = orchestrator.listLog(LAURA_ID).map(({ proposal: p, operation: op }) => ({
+  const operations: OperationRow[] = orchestrator.listLog(FRANCISCO_ID).map(({ proposal: p, operation: op }) => ({
     demo_key: key,
     propuesta_id: p.id,
     regla: p.ruleType,
@@ -87,7 +87,7 @@ export async function syncLive(key: string, store: HistoryStore): Promise<void> 
   }));
   await store.replaceOperations(key, operations);
 
-  const goals: GoalRow[] = orchestrator.envelopes(LAURA_ID).map((e) => ({
+  const goals: GoalRow[] = orchestrator.envelopes(FRANCISCO_ID).map((e) => ({
     demo_key: key,
     id: e.id,
     nombre: e.name,

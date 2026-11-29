@@ -16,12 +16,12 @@ describe('GET /api/resumen/excel y /api/resumen/pdf', () => {
     const res = await excel();
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    expect(res.headers.get('content-disposition')).toBe('attachment; filename="resumen-2026-laura.xlsx"');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="resumen-2026-francisco.xlsx"');
     expect(res.headers.get('cache-control')).toBe('no-store');
     const buf = Buffer.from(await res.arrayBuffer());
     expect(res.headers.get('content-length')).toBe(String(buf.length));
     expect(buf.subarray(0, 2).toString()).toBe('PK');
-    // Es la plantilla Resumen.xlsx: sus 7 hojas, con los datos de Laura
+    // Es la plantilla Resumen.xlsx: sus 7 hojas, con los datos de Francisco
     const files = new Map(unzip(buf).map((f) => [f.name, f.data.toString('utf8')]));
     expect(files.get('[Content_Types].xml')).toContain('spreadsheetml');
     const sheets = [...files.get('xl/workbook.xml')!.matchAll(/<sheet [^>]*name="([^"]+)"/g)].map((m) => m[1]);
@@ -33,7 +33,7 @@ describe('GET /api/resumen/excel y /api/resumen/pdf', () => {
     const res = await pdf();
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/pdf');
-    expect(res.headers.get('content-disposition')).toBe('attachment; filename="resumen-2026-laura.pdf"');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="resumen-2026-francisco.pdf"');
     const text = Buffer.from(await res.arrayBuffer()).toString('latin1');
     expect(text.startsWith('%PDF-1.4')).toBe(true);
     expect(text.trimEnd().endsWith('%%EOF')).toBe(true);

@@ -15,7 +15,7 @@ export function secondsLeft(expiresAt: string, now: string): number {
 
 /**
  * ¿La plata de esta operación queda marcada en un sobre? Un envío a otra persona no, y un cambio de moneda
- * que pide Laura o que propone la alerta del dólar tampoco: solo cambia de moneda.
+ * que pide Francisco o que propone la alerta del dólar tampoco: solo cambia de moneda.
  */
 export function showsEnvelope(p: Pick<Proposal, 'action'> & Partial<Pick<Proposal, 'ruleType' | 'envelopes'>>): boolean {
   if (p.action === 'transfer_belotag') return false;

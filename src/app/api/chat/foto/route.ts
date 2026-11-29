@@ -2,7 +2,7 @@
 // (campo "photo"), revisa por sus bytes que de verdad sea una imagen y que no pase del tamaño, y la lee
 // el agente dentro de withDemoState (D11). La foto no se guarda: solo viaja a la IA para leerla.
 import { NextResponse } from 'next/server';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { processInvoicePhoto } from '@/lib/channels/photo-inbound';
 import { withDemoState } from '@/lib/db/demo-state';
 import { checkPhoto, MAX_PHOTO_BYTES } from '@/lib/invoices/photo';
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await withDemoState(() => processInvoicePhoto(LAURA_ID, checked.photo));
+    const result = await withDemoState(() => processInvoicePhoto(FRANCISCO_ID, checked.photo));
     return json(result);
   } catch (err) {
     console.error('[api/chat/foto]', err);

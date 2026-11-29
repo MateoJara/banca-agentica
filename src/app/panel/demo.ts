@@ -1,7 +1,7 @@
 // Controles del panel de demo (H-50). Usa el vigía y el reloj reales de P1 (lib/watcher, H-03):
 // un movimiento simulado mueve el saldo del BeloMock y adelantar el reloj corre el vigía.
 // Lo único que agrega el panel es que Reiniciar también borre las propuestas del orquestador y los
-// avisos que el agente le mandó a Laura en el chat.
+// avisos que el agente le mandó a Francisco en el chat.
 import { resetNotifier } from '@/lib/agent';
 import { resetCategories } from '@/lib/dashboard/category-store';
 import { resetOrchestrator } from '@/lib/orchestrator';

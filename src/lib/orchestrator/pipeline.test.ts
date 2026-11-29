@@ -1,4 +1,4 @@
-// Issue #9: eventos del vigía → reglas → propuesta en el orquestador → anuncio a Laura.
+// Issue #9: eventos del vigía → reglas → propuesta en el orquestador → anuncio a Francisco.
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Proposal, Rule, WatchEvent } from '@/contratos';
 import type { Balance, BeloClient, Contact, Preview, Tx } from '@/lib/belo';
@@ -7,9 +7,9 @@ import { processWatchEvents, type PipelineDeps } from './pipeline';
 import { MemoryStore } from './store';
 
 const rules: Rule[] = [
-  { id: 'r1', userId: 'laura', type: 'idle_balance', params: { cushion: '300000', idleHours: '4', percent: '50' }, active: true },
-  { id: 'r2', userId: 'laura', type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: true },
-  { id: 'r3', userId: 'laura', type: 'payday', params: { percent: '10' }, active: true },
+  { id: 'r1', userId: 'francisco', type: 'idle_balance', params: { cushion: '300000', idleHours: '4', percent: '50' }, active: true },
+  { id: 'r2', userId: 'francisco', type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: true },
+  { id: 'r3', userId: 'francisco', type: 'payday', params: { percent: '10' }, active: true },
 ];
 
 const tx = (id: string, amount: string, over: Partial<Tx> = {}): Tx => ({
@@ -69,28 +69,28 @@ const idle: WatchEvent = { kind: 'idle_balance', available: { amount: '1200000.0
 
 describe('issue #9 vigía → propuesta', () => {
   it('saldo ocioso: crea la propuesta y la anuncia', async () => {
-    const r = await processWatchEvents('laura', [idle], deps);
+    const r = await processWatchEvents('francisco', [idle], deps);
     expect(r.created).toHaveLength(1);
     expect(r.created[0]).toMatchObject({ ruleType: 'idle_balance', status: 'proposed', amount: { amount: '450000.00' } });
     expect(announced).toEqual(r.created);
   });
 
   it('el mismo evento dos veces no duplica ni vuelve a anunciar', async () => {
-    await processWatchEvents('laura', [idle], deps);
-    const again = await processWatchEvents('laura', [idle, idle], deps);
+    await processWatchEvents('francisco', [idle], deps);
+    const again = await processWatchEvents('francisco', [idle, idle], deps);
     expect(again.created).toHaveLength(0);
     expect(announced).toHaveLength(1);
   });
 
   it('lote de redondeo: suma los gastos del día y no cuenta las conversiones del agente', async () => {
     clock = '2026-11-28T20:00:00-05:00';
-    const r = await processWatchEvents('laura', [{ kind: 'round_up_batch', at: clock }], deps);
+    const r = await processWatchEvents('francisco', [{ kind: 'round_up_batch', at: clock }], deps);
     expect(r.created[0]).toMatchObject({ ruleType: 'round_up', amount: { amount: '11400.00' } });
   });
 
   it('ingreso: propone apartar el % de la quincena', async () => {
     const r = await processWatchEvents(
-      'laura',
+      'francisco',
       [{ kind: 'income_detected', txId: 'in-1', amount: { amount: '1800000.00', currency: 'COLt' }, at: clock }],
       deps,
     );
@@ -99,7 +99,7 @@ describe('issue #9 vigía → propuesta', () => {
 
   it('un gasto suelto no crea propuesta', async () => {
     const r = await processWatchEvents(
-      'laura',
+      'francisco',
       [{ kind: 'expense_detected', txId: 'g9', amount: { amount: '5000.00', currency: 'COLt' }, at: clock }],
       deps,
     );
@@ -108,7 +108,7 @@ describe('issue #9 vigía → propuesta', () => {
 
   it('sin la regla activa no propone', async () => {
     deps.rules = () => rules.map((r) => ({ ...r, active: false }));
-    expect((await processWatchEvents('laura', [idle], deps)).created).toEqual([]);
+    expect((await processWatchEvents('francisco', [idle], deps)).created).toEqual([]);
   });
 
   it('una regla inválida no frena los demás eventos ni los vencimientos', async () => {
@@ -117,7 +117,7 @@ describe('issue #9 vigía → propuesta', () => {
       rules[2],
     ];
     const r = await processWatchEvents(
-      'laura',
+      'francisco',
       [idle, { kind: 'income_detected', txId: 'in-1', amount: { amount: '1800000.00', currency: 'COLt' }, at: clock }],
       deps,
     );
@@ -130,19 +130,19 @@ describe('issue #9 vigía → propuesta', () => {
     deps.announce = async () => {
       throw new Error('sin red');
     };
-    const r = await processWatchEvents('laura', [idle], deps);
+    const r = await processWatchEvents('francisco', [idle], deps);
     expect(r.created).toHaveLength(1);
     expect(r.errors[0]).toContain('sin red');
   });
 
   it('avisa a los 10 min y avisa cuando vence', async () => {
-    await processWatchEvents('laura', [idle], deps);
+    await processWatchEvents('francisco', [idle], deps);
     clock = '2026-11-28T16:10:00-05:00';
-    const r1 = await processWatchEvents('laura', [], deps);
+    const r1 = await processWatchEvents('francisco', [], deps);
     expect(r1.reminded).toHaveLength(1);
     expect(notes[0]).toContain('Te quedan 5 min');
     clock = '2026-11-28T16:15:00-05:00';
-    const r2 = await processWatchEvents('laura', [], deps);
+    const r2 = await processWatchEvents('francisco', [], deps);
     expect(r2.expired).toHaveLength(1);
     expect(notes).toHaveLength(2);
   });

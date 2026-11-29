@@ -1,4 +1,4 @@
-// Issue #9: del vigía a Laura. Recibe los eventos del vigía, evalúa las reglas activas con el motor,
+// Issue #9: del vigía a Francisco. Recibe los eventos del vigía, evalúa las reglas activas con el motor,
 // crea las propuestas en el orquestador (sin duplicar) y las anuncia por el agente (P3).
 // También corre tick() (H-22) y avisa lo que está por vencer o venció.
 // No va en index.ts para no crear un ciclo: agent → orchestrator/index, y pipeline → agent.
@@ -16,7 +16,7 @@ import { isSummaryDay, periodOf } from '@/lib/engine/summary';
 import { evaluatePayday } from '@/lib/engine/payday';
 import { evaluateRoundUpBatch, type Expense } from '@/lib/engine/round-up';
 import { nowIso } from '@/lib/watcher/clock';
-import { getOrchestrator, lauraBills, lauraRules } from './index';
+import { getOrchestrator, franciscoBills, franciscoRules } from './index';
 import type { Orchestrator } from './orchestrator';
 
 export type PipelineDeps = {
@@ -150,7 +150,7 @@ export async function processWatchEvents(
     }
   }
 
-  // D15: recordatorio de pago. Corre siempre (no necesita un evento) pero solo si Laura no tiene otra
+  // D15: recordatorio de pago. Corre siempre (no necesita un evento) pero solo si Francisco no tiene otra
   // propuesta esperando respuesta: así un "sí, adelante" nunca queda ambiguo y no se le amontonan mensajes.
   const billRule = ruleOf('bill_reminder');
   if (billRule && deps.bills && !orchestrator.pendingProposal(userId)) {
@@ -206,17 +206,17 @@ export async function processWatchEvents(
   return result;
 }
 
-// Versión con todo lo real (orquestador compartido, Belo, seed de Laura, agente de P3).
+// Versión con todo lo real (orquestador compartido, Belo, seed de Francisco, agente de P3).
 // La llaman el panel después de adelantar el reloj o simular un movimiento, y el canal al entrar un mensaje.
 export function runPipeline(userId: string, events: readonly WatchEvent[]): Promise<PipelineResult> {
   return processWatchEvents(userId, events, {
     orchestrator: getOrchestrator(),
     belo: getBelo(),
-    rules: lauraRules,
+    rules: franciscoRules,
     now: nowIso,
     announce: announceProposal,
     notify: (uid, text, card) => getNotifier().notify(uid, text, card),
-    bills: (uid) => [...lauraBills(uid), ...getOrchestrator().customBills(uid)],
+    bills: (uid) => [...franciscoBills(uid), ...getOrchestrator().customBills(uid)],
     summary: summaryFor,
   });
 }

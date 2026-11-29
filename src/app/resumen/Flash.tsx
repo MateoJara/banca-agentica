@@ -1,5 +1,5 @@
 'use client';
-// Aviso después de guardar en /resumen: vuelve a la sección donde estaba Laura (el redirect pierde el #ancla)
+// Aviso después de guardar en /resumen: vuelve a la sección donde estaba Francisco (el redirect pierde el #ancla)
 // y muestra el resultado flotando abajo. Los errores se quedan hasta cerrarlos.
 import { useEffect, useState } from 'react';
 

@@ -1,6 +1,6 @@
 -- Historial de pagos y detalles del negocio en tablas propias (D26). El estado completo de cada demo sigue en
 -- demo_state (D11/D16); estas tablas lo reflejan por movimiento para consultarlo y exportarlo, y de aquí
--- leen /resumen y /historial. demo_key es la fila de demo_state: 'laura' (WhatsApp, MCP) o 's:<uuid>'.
+-- leen /resumen y /historial. demo_key es la fila de demo_state: 'francisco' (WhatsApp, MCP) o 's:<uuid>'.
 -- Montos como numeric (nunca float). Solo el servidor (service_role) lee y escribe: RLS sin políticas públicas.
 
 -- Movimientos de plata: el historial de pagos. origen = 'ejemplo' (historial ficticio de 2026 para el

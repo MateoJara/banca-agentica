@@ -6,7 +6,7 @@ qué hacemos hoy, quién y a qué hora. Lo que ya está bien no se toca: despué
 ## Los 3 momentos wow (lo que el jurado debe recordar)
 
 1. **"¡Te llegó tu pago!"** En un solo mensaje el agente reparte USD 1.800 entre impuestos y ahorro (se quedan
-   en dólares), lo del mes (a pesos) y lo libre. Laura responde "sí, adelante" y aprueba en Belo con su código.
+   en dólares), lo del mes (a pesos) y lo libre. Francisco responde "sí, adelante" y aprueba en Belo con su código.
 2. **"Ojo: el dólar está alto"** El agente compara con el promedio del mes, dice cuánto más recibiría y admite
    "no sé si va a seguir subiendo, por eso solo una parte". Honesto, no vende humo.
 3. **"Le escribe como a un amigo y no se deja engañar"** "Ando antojada de unos tenis de 280 lucas" responde con

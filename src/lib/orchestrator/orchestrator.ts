@@ -50,7 +50,7 @@ export type OrchestratorDeps = {
   store: OrchestratorStore;
   now: () => string; // reloj simulado, ISO 8601
   getCapRules?: (userId: string) => Rule[]; // reglas daily_cap / monthly_cap; sin ellas, topes por defecto
-  initialEnvelopes?: (userId: string) => Envelope[]; // sobres y metas al arrancar (seed de Laura)
+  initialEnvelopes?: (userId: string) => Envelope[]; // sobres y metas al arrancar (seed de Francisco)
 };
 
 // Lo que ya cuenta contra los topes: lo aprobado y lo que está en camino de aprobarse
@@ -167,7 +167,7 @@ export class Orchestrator {
     return store.insertProposal(proposal) ? proposal : null;
   }
 
-  // H-36 Pedido de Laura por el chat: resuelve el contacto, arma la transferencia por belotag y la
+  // H-36 Pedido de Francisco por el chat: resuelve el contacto, arma la transferencia por belotag y la
   // deja como propuesta. Sigue el flujo de siempre: "1" → /aprobar → código, con topes.
   async proposeTransfer(userId: string, cmd: TransferCommand): Promise<TransferResult> {
     const { belo, store } = this.deps;
@@ -191,7 +191,7 @@ export class Orchestrator {
           ? buildSplitDraft({ ...base, total: cmd.total, people: cmd.people })
           : buildSendDraft({ ...base, amount: cmd.amount });
     } catch (e) {
-      // Lo que Laura escribió no tiene sentido como pago: se le explica, no se cae el chat
+      // Lo que Francisco escribió no tiene sentido como pago: se le explica, no se cae el chat
       return { kind: 'invalid', reason: e instanceof Error ? e.message : String(e) };
     }
     if (!draft) return { kind: 'insufficient' };
@@ -406,7 +406,7 @@ export class Orchestrator {
   }
 
   // Panel: "Transferir al viaje". Mueve plata virtual entre sobres (D12): no toca Belo, no pasa por
-  // /aprobar ni cuenta contra los topes. Queda en la bitácora como un pedido de Laura ya hecho.
+  // /aprobar ni cuenta contra los topes. Queda en la bitácora como un pedido de Francisco ya hecho.
   async moveBetweenEnvelopes(
     userId: string,
     move: { fromId: string; toId: string; amount?: string },
@@ -509,7 +509,7 @@ export class Orchestrator {
     }
     // Un envío por belotag (pago, "mándale…") no es ahorro: no suma a ninguna meta
     if (p.action === 'transfer_belotag') return;
-    // Un cambio de moneda pedido por Laura o por la alerta del dólar tampoco: solo cambia de moneda
+    // Un cambio de moneda pedido por Francisco o por la alerta del dólar tampoco: solo cambia de moneda
     // (sin esto, cambiar dólares a pesos le sumaba esos dólares al sobre Ahorro)
     if (p.action === 'convert' && !p.to?.envelopeId && (p.ruleType === 'manual_transfer' || p.ruleType === 'fx_alert')) return;
     const target = envelopeFor(p, list);
@@ -536,7 +536,7 @@ export class Orchestrator {
     return out;
   }
 
-  // D15: recordatorio creado por Laura desde el chat. Si ya existe uno con el mismo nombre, se reemplaza.
+  // D15: recordatorio creado por Francisco desde el chat. Si ya existe uno con el mismo nombre, se reemplaza.
   addBill(userId: string, input: unknown): Bill {
     const data = parseNewBill(input);
     const { store } = this.deps;
@@ -621,7 +621,7 @@ export class Orchestrator {
     return p;
   }
 
-  // Respuesta de Laura a la propuesta pendiente: 1 = sí, 2 = ahora no, 3 = no
+  // Respuesta de Francisco a la propuesta pendiente: 1 = sí, 2 = ahora no, 3 = no
   async answerProposal(userId: string, option: 1 | 2 | 3): Promise<AnswerResult> {
     const { store, belo } = this.deps;
     const latest = store.listProposals(userId).find((x) => x.status === 'proposed');
@@ -640,7 +640,7 @@ export class Orchestrator {
     // "2" = más tarde (así lo muestra el menú de P3): sigue pendiente hasta que venza
     if (option === 2) return { kind: 'postponed', proposal: latest };
 
-    // D12: un sobre virtual no mueve plata, así que no pasa por Belo. El "1" de Laura es la
+    // D12: un sobre virtual no mueve plata, así que no pasa por Belo. El "1" de Francisco es la
     // aprobación. Sigue los mismos estados (solo hacia adelante) y suma al sobre en success.
     if (latest.action === 'envelope_only') {
       const internal: Operation = {
@@ -699,7 +699,7 @@ export class Orchestrator {
     return { kind: 'awaiting_approval', proposal, operation };
   }
 
-  // Lo llama la pantalla /aprobar del mock con el código que Laura recibió
+  // Lo llama la pantalla /aprobar del mock con el código que Francisco recibió
   async approveOperation(beloRef: string, code: string): Promise<ApprovalResult> {
     const { store, approver, belo } = this.deps;
     const op = store.getOperationByRef(beloRef);

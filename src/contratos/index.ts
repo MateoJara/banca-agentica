@@ -5,7 +5,7 @@
 export type Currency = 'COLt' | 'USDT';
 export type Money = { amount: string; currency: Currency };
 
-// Regla que define Laura
+// Regla que define Francisco
 export type RuleType =
   | 'idle_balance'
   | 'round_up'
@@ -21,7 +21,7 @@ export type RuleType =
 // fx_alert (D15): si el dólar está sobre el promedio del mes, propone cambiar parte de los dólares libres.
 // Params: { minAboveAvgPercent: "3", convertPercent: "50", minFreeUsdt: "50" }
 // bill_reminder (D15): recuerda un pago fijo antes de que venza y propone pagarlo. Params: { daysBefore: "1" }
-// manual_transfer: pedido directo de Laura por el chat ("mándale…", "divide…", H-36). No es una regla
+// manual_transfer: pedido directo de Francisco por el chat ("mándale…", "divide…", H-36). No es una regla
 // configurable: nunca va en la tabla rules, solo en proposals.rule_type (issue #14).
 export type Rule = {
   id: string;
@@ -56,7 +56,7 @@ export type OpStatus =
 // Transiciones permitidas. Cualquier otra se ignora.
 export const ALLOWED_TRANSITIONS: Record<OpStatus, readonly OpStatus[]> = {
   proposed: ['awaiting_approval', 'rejected', 'expired', 'blocked'],
-  // 'rejected' desde aquí = Laura cancela la operación antes de poner el código (/aprobar)
+  // 'rejected' desde aquí = Francisco cancela la operación antes de poner el código (/aprobar)
   awaiting_approval: ['pending', 'expired', 'rejected'],
   pending: ['success', 'failed'],
   success: [],

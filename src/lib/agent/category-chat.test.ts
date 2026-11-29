@@ -1,6 +1,6 @@
 // Categorías por el chat (D24): lo que entiende, lo que responde y lo que deja pasar al router.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import {
   addCategory,
   addKeywords,
@@ -23,7 +23,7 @@ const deps: CategoryChatDeps = {
     return { monthLabel: 'noviembre', month: { comida: '1017300.00', casa: '1450000.00' }, year: { comida: '12266100.00' } };
   },
 };
-const say = (text: string) => categoryReply(LAURA_ID, text, deps);
+const say = (text: string) => categoryReply(FRANCISCO_ID, text, deps);
 
 beforeEach(() => resetCategories());
 
@@ -98,19 +98,19 @@ describe('en el agente de verdad', () => {
   });
 
   it('el chat responde de categorías con los datos del resumen', async () => {
-    const r = await replyTo({ channel: 'web', from: LAURA_ID, text: '¿cuánto gasté en casa?', at: '2026-11-28T10:00:00-05:00' });
+    const r = await replyTo({ channel: 'web', from: FRANCISCO_ID, text: '¿cuánto gasté en casa?', at: '2026-11-28T10:00:00-05:00' });
     expect(r).toMatch(/^En Casa llevas \$[\d.]+ en noviembre\. En lo que va del año: \$[\d.]+\.$/);
   });
 
   it('"Reiniciar" devuelve las categorías de fábrica', async () => {
-    await replyTo({ channel: 'web', from: LAURA_ID, text: 'renombra Comida a Mercado', at: '2026-11-28T10:00:00-05:00' });
+    await replyTo({ channel: 'web', from: FRANCISCO_ID, text: 'renombra Comida a Mercado', at: '2026-11-28T10:00:00-05:00' });
     expect(getCategories().find((c) => c.id === 'comida')!.label).toBe('Mercado');
     await resetDemo();
     expect(getCategories().find((c) => c.id === 'comida')!.label).toBe('Comida');
   });
 
   it('lo que no es de categorías sigue igual ("saldo")', async () => {
-    const r = await replyTo({ channel: 'web', from: LAURA_ID, text: 'saldo', at: '2026-11-28T10:00:00-05:00' });
+    const r = await replyTo({ channel: 'web', from: FRANCISCO_ID, text: 'saldo', at: '2026-11-28T10:00:00-05:00' });
     expect(r).toContain('Tu saldo disponible');
   });
 });

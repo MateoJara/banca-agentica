@@ -1,6 +1,6 @@
-// Categorías de Laura (D24): las de fábrica más lo que ella cambie en /resumen o por el chat. Se guardan en
+// Categorías de Francisco (D24): las de fábrica más lo que él cambie en /resumen o por el chat. Se guardan en
 // el estado de la demo, así cada sesión tiene las suyas (D16) y "Reiniciar" las devuelve a las de fábrica.
-// También guarda los movimientos que Laura movió a mano a otra categoría.
+// También guarda los movimientos que Francisco movió a mano a otra categoría.
 import { z } from 'zod';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import {
@@ -25,12 +25,12 @@ function state(): State {
 
 const clone = (cats: readonly Category[]): Category[] => cats.map((c) => ({ ...c, keywords: [...c.keywords] }));
 
-/** Las categorías vigentes (las de fábrica si Laura no ha cambiado nada). */
+/** Las categorías vigentes (las de fábrica si Francisco no ha cambiado nada). */
 export function getCategories(): Category[] {
   return clone(state().categories ?? DEFAULT_CATEGORIES);
 }
 
-/** Movimientos que Laura pasó a mano a otra categoría: id del movimiento → id de la categoría. */
+/** Movimientos que Francisco pasó a mano a otra categoría: id del movimiento → id de la categoría. */
 export function getAssignments(): Record<string, string> {
   return { ...state().assignments };
 }

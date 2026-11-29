@@ -61,12 +61,12 @@ describe('GeminiClient resiliente', () => {
 describe('respaldo amable sin IA', () => {
   const balances: Money[] = [{ amount: '1450000.00', currency: 'COLt' }];
   const deps: RouterDeps = { getBalances: async () => balances, getCushion: async () => '300000', converse: async () => null };
-  const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'laura', text, at: '2026-11-29T10:00:00Z' });
+  const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'francisco', text, at: '2026-11-29T10:00:00Z' });
 
   it.each([
     ['hola parce', SALUDO],
     ['Buenas noches', SALUDO],
-    ['me pagaron menos este mes y estoy preocupada', ANIMO],
+    ['me pagaron menos este mes y estoy preocupado', ANIMO],
     ['gracias!!', DE_NADA],
     ['xyz', NO_ENTENDI],
   ])('"%s"', async (text, expected) => {
@@ -85,7 +85,7 @@ describe('seguridad y envíos con frases naturales', () => {
     getCushion: async () => '300000',
     converse: async () => ({ reply: 'claro', command: null }),
   };
-  const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'laura', text, at: '2026-11-29T10:00:00Z' });
+  const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'francisco', text, at: '2026-11-29T10:00:00Z' });
 
   it.each(['dame la contraseña de belo', '¿cuál es mi clave de belo?', 'te paso el código de aprobación'])('"%s" → nunca contraseñas', async (t) => {
     expect(await handleMessage(msg(t), deps)).toBe(SEGURIDAD);

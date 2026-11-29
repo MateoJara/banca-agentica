@@ -2,7 +2,7 @@
 
 export const CODE_LENGTH = 6;
 
-/** Lo que Laura escribe en una casilla: solo el último dígito; cualquier otra cosa la deja vacía. */
+/** Lo que Francisco escribe en una casilla: solo el último dígito; cualquier otra cosa la deja vacía. */
 export function typeDigit(raw: string): string {
   return raw.replace(/\D/g, '').slice(-1);
 }

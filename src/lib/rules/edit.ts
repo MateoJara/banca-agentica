@@ -1,4 +1,4 @@
-// H-71 Qué puede cambiar Laura de sus reglas y cómo se valida. Solo parámetros de reglas que ya
+// H-71 Qué puede cambiar Francisco de sus reglas y cómo se valida. Solo parámetros de reglas que ya
 // existen en main: no crea reglas, no las prende ni las apaga y no cambia lógica del motor.
 import Decimal from 'decimal.js';
 import { z } from 'zod';
@@ -12,7 +12,7 @@ export const EDITABLE = {
   monthlyPesos: { rule: 'income_split', param: 'monthlyPesos', kind: 'money', label: 'Pesos para el mes' },
   minAboveAvgPercent: { rule: 'fx_alert', param: 'minAboveAvgPercent', kind: 'percent', label: 'Avisarme si el dólar sube sobre el promedio (%)' },
   convertPercent: { rule: 'fx_alert', param: 'convertPercent', kind: 'percent', label: 'Cuánto de lo libre cambiar (%)' },
-  // Saldo ocioso y redondeo: hoy apagados (D15), pero Laura puede dejarlos listos para cuando los prenda
+  // Saldo ocioso y redondeo: hoy apagados (D15), pero Francisco puede dejarlos listos para cuando los prenda
   idleHours: { rule: 'idle_balance', param: 'idleHours', kind: 'hours', label: 'Saldo ocioso: horas sin movimiento' },
   idlePercent: { rule: 'idle_balance', param: 'percent', kind: 'percent', label: 'Saldo ocioso: % del excedente que propone ahorrar' },
   roundMultiple: { rule: 'round_up', param: 'multiple', kind: 'money', label: 'Redondeo: múltiplo al que redondea' },

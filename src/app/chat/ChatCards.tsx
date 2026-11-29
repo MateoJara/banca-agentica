@@ -1,6 +1,6 @@
 'use client';
 // Tarjetas del chat (Mockups estilo/chat_*): resumen de cuenta, propuesta con botones, aprobación y aviso
-// de vencimiento. Son solo presentación: los botones mandan las mismas frases que Laura escribiría
+// de vencimiento. Son solo presentación: los botones mandan las mismas frases que Francisco escribiría
 // ("sí, adelante", "después", "no, gracias"), así que todo pasa por el router y el orquestador de siempre.
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
@@ -23,7 +23,7 @@ function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | '
   );
 }
 
-/** Respuestas rápidas: mandan exactamente lo que Laura escribiría. Se usan en tarjetas y en mensajes de texto. */
+/** Respuestas rápidas: mandan exactamente lo que Francisco escribiría. Se usan en tarjetas y en mensajes de texto. */
 export function Actions({ onSend }: { onSend: SendFn }) {
   return (
     <div className="mt-1 grid grid-cols-2 gap-2 border-t pt-3" role="group" aria-label="Responder">

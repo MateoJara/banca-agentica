@@ -24,7 +24,7 @@ Extra Condensed y Fragment Mono.
 
 1. **Un ícono propio en vez del destello.** Una burbuja de chat (el producto es un agente que habla) en el
    logo, el botón Chat y el botón flotante. Un solo set de íconos, de trazo.
-2. **Voz humana.** Saludo según la hora de Bogotá del reloj de la demo ("Buenas noches, Laura") en el
+2. **Voz humana.** Saludo según la hora de Bogotá del reloj de la demo ("Buenas noches, Francisco") en el
    resumen; el inicio le habla a quien cobra en dólares, no al jurado; el crédito del equipo queda en el pie.
 3. **Un momento llamativo, al estilo de las campañas de belo.app** ("GIRA SIN ROLLOS"): una franja en Sofia
    Sans Extra Condensed en mayúsculas, "COBRA EN DÓLARES. VIVE EN PESOS.", con la menta como acento. Una sola

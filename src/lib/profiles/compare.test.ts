@@ -1,17 +1,17 @@
 // H-72: el comparador usa el motor real. "Equilibrada" tiene que dar exactamente las cifras del guion v2
 // (las mismas que comprueba src/e2e/guion.test.ts) y los otros perfiles, resultados distintos.
 import { describe, expect, it } from 'vitest';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { franciscoSeed } from '@/lib/db/seed-data';
 import { compareProfiles, runProfile } from './compare';
 import { PROFILES, profileRules, type Profile } from './profiles';
 
 const byId = (id: string) => compareProfiles().find((r) => r.profile.id === id)!;
 
-describe('H-72 Equilibrada = la Laura del guion', () => {
+describe('H-72 Equilibrada = el Francisco del guion', () => {
   const r = byId('equilibrada');
 
   it('usa las reglas del seed sin cambios', () => {
-    expect(r.rules.map(({ id: _id, ...x }) => x)).toEqual(lauraSeed().rules);
+    expect(r.rules.map(({ id: _id, ...x }) => x)).toEqual(franciscoSeed().rules);
   });
 
   it('reparto: USD 270 impuestos, 360 ahorro, 750 a pesos ($3.000.000), 420 libres', () => {
