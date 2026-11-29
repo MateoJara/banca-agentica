@@ -72,6 +72,8 @@ Abre http://localhost:3000.
 | `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp), con la firma validada |
 | `/api/chat` | API del chat web. Máximo 20 mensajes por minuto por navegador, para cuidar la cuota de la IA |
 | `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido (comparado en tiempo constante) |
+| `/privacidad` | Política de privacidad de la prueba (Ley 1581), con "Descargar mis datos" y "Borrar mis datos" para la Laura propia de cada navegador |
+| `/api/mis-datos` | Descarga en JSON de lo que la demo guarda de tu sesión (sin códigos de aprobación). No responde en modo grabación |
 | `/api/salud` | Diagnóstico: si la base de datos responde, si la IA y WhatsApp están configurados y qué versión está desplegada. Nunca muestra llaves |
 
 Comandos para revisar el código:

@@ -18,9 +18,9 @@ mostrar la línea de "recibes $925.050". En `/aprobar` las seis casillas caben e
 simulado va antes del código, el código pegado o escrito rápido se reparte solo y al aprobar el título
 cambia a "Operación aprobada" con Volver al chat como botón principal. En el celular hay una fila con
 Panel, Metas, Reglas e Historial debajo de la barra, y el botón flotante del chat queda solo con el ícono.
-Foco visible con teclado en enlaces y botones. Pendiente que vio el recorrido y no es de interfaz: en la
-alerta del dólar `/aprobar` muestra "Sobre: Ahorro" aunque lo que se cambia son dólares libres (sale de
-`envelopeFor` en `lib/engine/goals`).
+Foco visible con teclado en enlaces y botones. ~~Pendiente que vio el recorrido y no es de interfaz: en la
+alerta del dólar `/aprobar` muestra "Sobre: Ahorro" aunque lo que se cambia son dólares libres.~~ Resuelto
+(Mateo, dom 29 00:45, `showsEnvelope` en `src/app/aprobar/[ref]/view.ts`; verificado por P2 a las 2:40 a.m.).
 
 ## Avisos pendientes para el equipo (revisión de P2, dom 29 madrugada)
 
@@ -215,6 +215,12 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
     commit está desplegado y si hay una Laura por sesión. Nunca muestra llaves. Probado en producción.
   - Prueba de punta a punta `src/e2e/sesiones.test.ts`: dos jurados a la vez, cada uno con su Laura, no
     ven, aprueban, cambian ni reinician lo del otro.
+  - `/privacidad`: "Descargar mis datos" (JSON de la sesión, sin códigos de aprobación) y "Borrar mis
+    datos" (con confirmación), para ejercer los derechos de la Ley 1581 desde la app. Solo con la Laura
+    propia de cada navegador: en modo grabación o sin sesión propia responde 403.
+  - Motor: `goalEtaFromPace` (`src/lib/engine/goal-eta.ts`) estima cuándo llega una meta que se llena a
+    mano (Viaje) según lo abonado en los últimos 30 días. Lista con pruebas; todavía no la usa ninguna
+    pantalla (sería para el chat o `/metas`).
 
 ## En curso
 | Quién | Qué |

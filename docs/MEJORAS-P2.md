@@ -98,6 +98,8 @@ cuatro filas, `/api/salud` y el código legible de `/aprobar` están probados en
 | "Tu próximo pago" y aviso de topes | `src/lib/rules/preview.ts`, `src/app/reglas/split-preview.tsx` | Usa `evaluateIncomeSplit` y `applyCaps`; coincide con `/perfiles` (Cuidadosa frenada) |
 | "Usar este perfil" | `src/lib/profiles/apply.ts`, `src/app/perfiles/actions.ts` | Pasa por `updateRules`: misma validación, historial y deshacer; no prende ni apaga reglas |
 | Diagnóstico `/api/salud` | `src/lib/health.ts`, `src/app/api/salud/route.ts` | Probado en producción; nunca muestra llaves ni si `/api/belo-mcp` tiene token |
+| Descargar y borrar mis datos (Ley 1581) | `src/lib/privacy/my-data.ts`, `src/app/api/mis-datos/route.ts`, `/privacidad` | Solo la Laura propia (403 en modo grabación); la descarga nunca trae el código de aprobación |
+| Fecha de llegada de metas que se llenan a mano | `goalEtaFromPace` en `src/lib/engine/goal-eta.ts` | Ritmo de los abonos de los últimos 30 días; sin pantalla todavía |
 | Aviso de vencimiento en `/aprobar` | `src/app/aprobar/[ref]/countdown-alert.ts` | Rojo en los últimos 2 min; anuncia a 2 min, 1 min y 0 (estado rojo no visto en el navegador) |
 
 Lo que esto dejó pendiente para otros está en `docs/ESTADO.md`, "Avisos pendientes para el equipo".

@@ -1,7 +1,7 @@
 // "¿Cuándo llego a mi meta?": meses y mes de llegada según el % de ahorro del pago.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { addMonths, goalEta, MAX_MONTHS } from './goal-eta';
+import { addMonths, goalEta, goalEtaFromPace, MAX_MONTHS } from './goal-eta';
 
 const NOW = '2026-11-28T09:00:00-05:00'; // reloj de la demo (seed)
 const laura = { target: '5000.00', balance: '100.00', income: '1800.00', now: NOW };
@@ -87,5 +87,43 @@ describe('goalEta, propiedades', () => {
         expect(per * (eta.months - 1)).toBeLessThan(Number(target));
       }),
     );
+  });
+});
+
+describe('goalEtaFromPace (metas que se llenan a mano)', () => {
+  // Viaje: $3.000.000, lleva $930.000
+  const viaje = { target: '3000000.00', balance: '930000.00', now: NOW };
+
+  it('con $200.000 abonados en los últimos 30 días: faltan $2.070.000, 11 meses', () => {
+    const r = goalEtaFromPace({ ...viaje, deposits: [{ amount: '150000', at: '2026-11-10T10:00:00-05:00' }, { amount: '50000', at: '2026-11-27T10:00:00-05:00' }] });
+    expect(r).toEqual({ perMonth: '200000.00', missing: '2070000.00', months: 11, arrives: '2027-10', windowDays: 30 });
+  });
+
+  it('solo cuenta lo que cae dentro de la ventana (ni antes ni en el futuro)', () => {
+    const r = goalEtaFromPace({
+      ...viaje,
+      deposits: [
+        { amount: '999999', at: '2026-10-01T10:00:00-05:00' }, // hace más de 30 días
+        { amount: '999999', at: '2026-12-01T10:00:00-05:00' }, // después de "ahora"
+        { amount: '100000', at: '2026-11-20T10:00:00-05:00' },
+      ],
+    });
+    expect(r?.perMonth).toBe('100000.00');
+  });
+
+  it('una ventana de 7 días lleva el ritmo a 30 días', () => {
+    const r = goalEtaFromPace({ ...viaje, windowDays: 7, deposits: [{ amount: '70000', at: '2026-11-25T10:00:00-05:00' }] });
+    expect(r).toMatchObject({ perMonth: '300000.00', months: 7, windowDays: 7 });
+  });
+
+  it.each([
+    ['sin abonos', { deposits: [] }],
+    ['meta cumplida', { balance: '3000000.00', deposits: [{ amount: '1000', at: '2026-11-27T10:00:00-05:00' }] }],
+    ['abono mal escrito o negativo', { deposits: [{ amount: 'x', at: '2026-11-27T10:00:00-05:00' }, { amount: '-500000', at: '2026-11-27T10:00:00-05:00' }] }],
+    ['abono con fecha inválida', { deposits: [{ amount: '500000', at: 'ayer' }] }],
+    ['más de 50 años', { deposits: [{ amount: '1', at: '2026-11-27T10:00:00-05:00' }] }],
+    ['fecha de ahora inválida', { now: 'hoy', deposits: [{ amount: '1000', at: '2026-11-27T10:00:00-05:00' }] }],
+  ])('%s → null', (_name, patch) => {
+    expect(goalEtaFromPace({ ...viaje, ...patch } as Parameters<typeof goalEtaFromPace>[0])).toBeNull();
   });
 });
