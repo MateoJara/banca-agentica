@@ -18,6 +18,7 @@ import { nowIso } from '@/lib/watcher/clock';
 import { saveRulesAction, undoRulesAction } from './actions';
 import { GoalEta, type GoalEtaProps } from './goal-eta';
 import { SaveButton } from './save-button';
+import { SplitPreview, type SplitPreviewProps } from './split-preview';
 
 // El último pago en dólares que entró (no una operación del agente), o USD 1.800 si aún no hay (como el chat)
 function lastIncomeUsdt(txs: Tx[]): string {
@@ -68,7 +69,7 @@ export default async function ReglasPage({
   searchParams: Promise<{ ok?: string; error?: string; deshecho?: string }>;
 }) {
   const { ok, error, deshecho } = await searchParams;
-  const { view, values, pending, eta, changes } = await withDemoState(async () => {
+  const { view, values, pending, eta, changes, preview } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
     const belo = getBelo();
     // Si Belo no responde la tasa o los movimientos, la pantalla sigue sin esa parte
@@ -92,8 +93,12 @@ export default async function ReglasPage({
             now: nowIso(),
           }
         : null;
+    // Vista previa del próximo pago: necesita la tasa de Belo y el reparto del pago activo
+    const preview: Omit<SplitPreviewProps, 'saved'> | null =
+      split && fx && txs ? { income: lastIncomeUsdt(txs), rate: fx.copPerUsdt, now: nowIso() } : null;
     return {
       eta,
+      preview,
       changes: rulesHistory(LAURA_ID).slice(0, HISTORY_SHOWN),
       // Pagos fijos del seed más los que Laura creó desde el chat ("recuérdame pagar…", D15)
       view: describeRules({
@@ -203,6 +208,7 @@ export default async function ReglasPage({
                 ellos; si no, los campos conservan lo que se escribió antes */}
             <form key={JSON.stringify(values)} action={saveRulesAction} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">{main.map(field)}</div>
+              {preview && <SplitPreview {...preview} saved={values} />}
               {eta && <GoalEta {...eta} />}
               {advanced.length > 0 && (
                 <details className="rounded-2xl border p-4">
