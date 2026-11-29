@@ -22,6 +22,7 @@ Somos cinco y tenemos unas 43 horas. El flujo es lo más simple posible: todos t
 - Antes de cambiar algo que toca la plata, la conexión con Belo o los contratos de `docs/`, avísale al equipo en el chat.
 - Los contratos entre partes (formato de una regla, de una operación, de una explicación) se acuerdan por escrito en `docs/` antes de programar contra ellos.
 - Las llamadas a Belo van detrás de una sola interfaz con una versión simulada. Así nadie se queda bloqueado si el acceso al MCP se demora.
+- El personaje de la demo es **Francisco** (antes Laura, D27). Todo cambio nuevo se escribe para él y en masculino; el agente se llama Belita.
 - Nunca se suben llaves ni tokens. Van en `.env`, que está en el `.gitignore`. El repositorio es público.
 
 ## Cómo se coordinan los Claude

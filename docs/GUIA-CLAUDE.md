@@ -13,6 +13,11 @@ junto con `CONTRIBUTING.md` y `docs/DOCUMENTO-MAESTRO.md` del repo, que mandan s
 - Mateo estudia Ciencia de Datos, trabaja en Windows (PowerShell y Git Bash) y quiere respuestas en
   español, cortas: qué cambió, qué falta y qué tiene que decidir él.
 
+- **El personaje es Francisco (D27, dom 29), no Laura.** Hombre, 24 años, diseñador freelance en
+  Bogotá, le pagan en dólares en Belo. Todo texto, prueba, dato o doc nuevo se escribe para él y en
+  masculino ("él", "un Francisco por sesión", "Hola, Francisco"). El agente se llama Belita. Si ves
+  "Laura" en algo nuevo, es un error: cámbialo. Solo `src/lib/channels/linked.ts` la nombra a propósito.
+
 ## 1. Lo más importante (si solo lees esto)
 1. **Una demo que funcione vale más que diez funciones a medias.** Primero el flujo de punta a punta
    con datos simulados, aunque sea feo. Después se pule.

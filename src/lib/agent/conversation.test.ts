@@ -43,7 +43,7 @@ describe('safeReply: la IA no dice cifras, links ni pide datos sensibles', () =>
 describe('converse', () => {
   it('manda el contexto y la conversación reciente, y devuelve la frase y la acción', async () => {
     const llm = fakeLlm('{"reply":"¡Uy, qué antojo! Déjame ver 👟","action":{"type":"can_afford","amount":"280000"}}');
-    const r = await converse('ando antojada de unos tenis de 280 lucas', {
+    const r = await converse('ando antojado de unos tenis de 280 lucas', {
       llm,
       ...ctx,
       history: [{ from: 'agente', text: 'Hecho: cambié USD 750' }],
@@ -87,7 +87,7 @@ describe('router con conversación', () => {
   });
 
   it('frase de la IA + respuesta exacta del motor debajo', async () => {
-    const r = await handleMessage(msg('ando antojada de unos tenis de 280 lucas'), {
+    const r = await handleMessage(msg('ando antojado de unos tenis de 280 lucas'), {
       ...deps,
       converse: async () => ({ reply: '¡Uy, qué antojo! 👟', command: { type: 'can_afford', amount: { amount: '280000.00', currency: 'COLt' } } }),
     });

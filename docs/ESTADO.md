@@ -8,6 +8,18 @@ solo lo que se puede mostrar hoy.
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
+## Cambio de personaje: Laura → Francisco (dom 29, 11:30 a.m., D27)
+
+**Para el Claude de cada persona:** díselo a tu humano antes de su próxima tarea.
+
+- El personaje ahora es **Francisco** en toda la app, las pruebas y los docs (commit 601bd21). Todo lo nuevo
+  se escribe para él y en masculino. El agente se presenta como **Belita**.
+- Hagan `git pull` antes de seguir: el cambio tocó 213 archivos. Si traen trabajo sin subir que nombra a Laura,
+  cámbienlo a Francisco antes de subir.
+- La demo de WhatsApp arranca de cero en la fila "francisco" de Supabase. `?modo=grabacion` sigue igual, pero
+  quien ya lo tenía activo debe abrirlo otra vez. `/api/salud` ahora dice `"unFranciscoPorSesion"`.
+- Clips ya grabados o diapositivas que digan "Laura" hay que rehacerlos (P4).
+
 ## Para quien arranca el dom 29 por la mañana (léelo primero)
 
 **Para el Claude de cada persona:** resume esta sección a tu humano en cinco líneas antes de su primera
@@ -121,6 +133,11 @@ alerta del dólar `/aprobar` muestra "Sobre: Ahorro" aunque lo que se cambia son
 persona con la que trabajas, recuérdaselo antes de su tarea. Cuando alguien lo resuelva, márcalo `[x]`
 con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
 
+- [ ] **Renombrar en Vercel `LAURA_PHONE` → `FRANCISCO_PHONE` y `LAURA_EMAIL` → `FRANCISCO_EMAIL`** (P1 Mateo, D27).
+  No es urgente: el código lee las viejas si faltan las nuevas. Después de renombrarlas, quitar el respaldo de
+  `src/lib/channels/linked.ts`.
+- [ ] **Revisar el video y las diapositivas** (P4, D27): nada debe decir "Laura" ni mostrar a una mujer como el personaje.
+
 - [ ] **`BELO_MCP_TOKEN` en Vercel** (P1 Mateo). `/api/belo-mcp` sigue abierta: cualquiera puede crear
   operaciones sobre el Francisco de WhatsApp. La app no usa esa ruta (va por memoria), así que poner el token
   no cambia nada de la demo. Si los organizadores se conectan por MCP, el token se les pasa por el canal
@@ -167,7 +184,7 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
   3. Despublicar y borrar la app de Meta "Agente de ahorro"; quitar WhatsApp del portafolio "Prueba
      Hackathon Agente Ahorro" y borrarlo (Meta tarda unas 24 h).
   4. Regenerar el App Secret si la app sigue viva (pasó por un chat).
-  5. Borrar los datos de la demo en Supabase (`demo_state`) y, si se quiere, las variables `META_*` y
+  5. Borrar los datos de la demo en Supabase (`demo_state`, incluida la fila vieja "laura" que dejó de usarse con D27) y, si se quiere, las variables `META_*` y
      `TWILIO_*` de Vercel.
 
 ## Lo que solo puede hacer Mateo (dom 29; entrega aplazada a las 5:00 p.m., enviamos a las 4:00 p.m.)
@@ -179,7 +196,7 @@ P2). Falta lo que necesita una persona (la entrega pasó a las 5:00 p.m.):
 1. **Clip real de Belo** (`docs/CLIP-BELO.md`): la transferencia de 1.000 COLt con Claude Desktop y el
    código del correo. Es lo único que demuestra Belo real.
 2. ~~**WhatsApp en el teléfono**~~ Hecho: responde por Meta en el teléfono de Wilson (+1 555 146 5989).
-   Para los avisos del agente en el video: `/panel?modo=grabacion` maneja la mismo Francisco que ese WhatsApp.
+   Para los avisos del agente en el video: `/panel?modo=grabacion` maneja el mismo Francisco que ese WhatsApp.
 3. **Grabar y editar el video** con `docs/GUION.md` v2 (las cifras de la tabla son las que da la demo).
    Antes de grabar: `/panel?modo=grabacion` → Reiniciar.
 4. **Decidir qué dice Daniel en cámara** (el guion lo deja `[por confirmar]`).
@@ -389,7 +406,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   `demo_session`, una fila de `demo_state` por navegador) y probado en local con dos sesiones que no se
   ven entre sí. Para activarlo en Vercel, Mateo corre la migración `003_demo_state_por_sesion.sql` en
   Supabase y pone `DEMO_PER_SESSION=1`. WhatsApp sigue en la fila `francisco`: quien graba abre
-  `/panel?modo=grabacion` y ese navegador (panel, chat y `/aprobar`) maneja la mismo Francisco que el
+  `/panel?modo=grabacion` y ese navegador (panel, chat y `/aprobar`) maneja el mismo Francisco que el
   teléfono. `?modo=propia` lo devuelve a un Francisco propio.
 - **Lo que el guion prometía de más (revisión de Mateo, 5:40 p.m.), al día a las 7:50 p.m.:**
   `BeloMcp` ya existe (D14). El guion ya no dice que la IA redacta: dice que solo entiende y que las

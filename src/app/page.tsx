@@ -27,7 +27,7 @@ const MOMENTOS = [
   },
   {
     label: 'Habla como un amigo',
-    title: '“Ando antojada de unos tenis”',
+    title: '“Ando antojado de unos tenis”',
     text: 'Entiende frases normales y responde con la cuenta del motor: la IA nunca dice una cifra ni pide contraseñas, y nada se mueve sin la aprobación de Francisco.',
   },
 ];

@@ -1,4 +1,4 @@
-// "Descargar mis datos" y "Borrar mis datos": solo con la propio Francisco, nunca la fila de WhatsApp.
+// "Descargar mis datos" y "Borrar mis datos": solo con el propio Francisco, nunca la fila de WhatsApp.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { runDemoStep } from '@/app/chat/demo-actions';
 import { resetDemo } from '@/app/panel/demo';

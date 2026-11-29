@@ -42,7 +42,7 @@ describe('healthReport', () => {
     expect(healthReport(prod, 'error').ok).toBe(false);
   });
 
-  it('con Supabase y sin DEMO_PER_SESSION todos comparten la mismo Francisco', () => {
+  it('con Supabase y sin DEMO_PER_SESSION todos comparten el mismo Francisco', () => {
     expect(healthReport({ ...prod, DEMO_PER_SESSION: undefined }, 'ok').unFranciscoPorSesion).toBe(false);
   });
 

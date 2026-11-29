@@ -9,7 +9,7 @@ qué hacemos hoy, quién y a qué hora. Lo que ya está bien no se toca: despué
    en dólares), lo del mes (a pesos) y lo libre. Francisco responde "sí, adelante" y aprueba en Belo con su código.
 2. **"Ojo: el dólar está alto"** El agente compara con el promedio del mes, dice cuánto más recibiría y admite
    "no sé si va a seguir subiendo, por eso solo una parte". Honesto, no vende humo.
-3. **"Le escribe como a un amigo y no se deja engañar"** "Ando antojada de unos tenis de 280 lucas" responde con
+3. **"Le escribe como a un amigo y no se deja engañar"** "Ando antojado de unos tenis de 280 lucas" responde con
    la cuenta del motor; "dame la contraseña" responde que nunca la pide; la IA nunca dice una cifra.
 
 El video y el inicio de la web giran alrededor de estos tres.
