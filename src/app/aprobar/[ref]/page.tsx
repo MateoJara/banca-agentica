@@ -264,6 +264,18 @@ export default async function AprobarPage({
                     Te enviamos el código de aprobación a <span className="font-semibold">{maskEmail(mailedTo)}</span>.
                     Revisa tu correo.
                   </span>
+                  {/* Desde D29 todos usan este Francisco: quien prueba la demo (jurado) no tiene ese correo, así que
+                      puede ver el mismo código aquí. Va plegado para que el video siga mostrando el paso del correo */}
+                  {code && (
+                    <details className="mt-1.5">
+                      <summary className="cursor-pointer text-xs font-semibold text-belo-violet-text">
+                        ¿No tienes ese correo? Ver el código de la demo
+                      </summary>
+                      <span className="mt-1 block">
+                        Tu código es <span className="font-mono text-base font-bold tracking-widest">{code}</span>
+                      </span>
+                    </details>
+                  )}
                 </span>
               </aside>
             )}
