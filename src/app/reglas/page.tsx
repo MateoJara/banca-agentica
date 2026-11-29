@@ -12,7 +12,19 @@ import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
 import { currentValues } from '@/lib/rules/store';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
+import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
+import type { Tx } from '@/lib/belo/types';
+import { nowIso } from '@/lib/watcher/clock';
 import { saveRulesAction } from './actions';
+import { GoalEta, type GoalEtaProps } from './goal-eta';
+
+// El último pago en dólares que entró (no una operación del agente), o USD 1.800 si aún no hay (como el chat)
+function lastIncomeUsdt(txs: Tx[]): string {
+  const last = txs
+    .filter((t) => t.direction === 'in' && t.amount.currency === 'USDT' && t.status === 'success' && !t.id.startsWith(AGENT_OP_PREFIX))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  return last?.amount.amount ?? '1800.00';
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -28,13 +40,32 @@ const ADVANCED: readonly EditableField[] = ['idleHours', 'idlePercent', 'roundMu
 
 export default async function ReglasPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { view, values, pending } = await withDemoState(async () => {
+  const { view, values, pending, eta } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
-    // Si Belo no responde la tasa, la pantalla sigue sin esa línea
-    const fx = await getBelo()
-      .getFxRate(LAURA_ID)
-      .catch(() => null);
+    const belo = getBelo();
+    // Si Belo no responde la tasa o los movimientos, la pantalla sigue sin esa parte
+    const [fx, txs] = await Promise.all([
+      belo.getFxRate(LAURA_ID).catch(() => null),
+      belo.listTransactions(LAURA_ID).catch(() => null),
+    ]);
+    // La meta a la que va el ahorro del pago (income_split), si está activa y en dólares
+    const split = lauraRules(LAURA_ID).find((r) => r.type === 'income_split' && r.active);
+    const goal = orchestrator
+      .envelopes(LAURA_ID)
+      .find((e) => e.id === split?.params.saveEnvelopeId && e.kind === 'goal' && e.target !== null && e.currency === 'USDT');
+    const eta: GoalEtaProps | null =
+      goal && split && txs
+        ? {
+            name: goal.name,
+            target: goal.target!,
+            balance: goal.balance,
+            income: lastIncomeUsdt(txs),
+            savedPercent: split.params.savePercent,
+            now: nowIso(),
+          }
+        : null;
     return {
+      eta,
       // Pagos fijos del seed más los que Laura creó desde el chat ("recuérdame pagar…", D15)
       view: describeRules({
         rules: lauraRules(LAURA_ID),
@@ -128,6 +159,7 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
             )}
             <form action={saveRulesAction} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">{main.map(field)}</div>
+              {eta && <GoalEta {...eta} />}
               {advanced.length > 0 && (
                 <details className="rounded-2xl border p-4">
                   <summary className="cursor-pointer text-sm font-semibold">
