@@ -26,6 +26,8 @@ export function parseTransfer(text: string): TransferCommand | 'split_no_payer' 
       .replace(/^(mi|mis|a mi|la|el)\s+/i, '')
       .replace(/\s+(por|para|que|porque|de regalo|como)\b.*$/i, '')
       .trim();
+    // "pasa 500 mil a dólares" es un cambio de moneda, no un envío (lo entiende tool-parse)
+    if (/^(d[oó]lares?|usd|usdt|pesos|colt)$/i.test(contact)) return null;
     if (amount && contact) return { type: 'send', amount: { amount, currency: 'COLt' }, contact };
     return null;
   }

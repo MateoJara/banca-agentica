@@ -6,7 +6,7 @@ import { getBeloMock, LAURA_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
-import { resetDemo, setDollarRate } from '@/lib/watcher';
+import { resetDemo, setDollarRate, simulateTransaction } from '@/lib/watcher';
 import { NO_ENTENDI } from './router';
 import { parseTool } from './tool-parse';
 
@@ -62,18 +62,30 @@ describe('herramientas de punta a punta', () => {
     expect(await say('quiero ahorrar más')).toContain('Hoy apartas el 25%');
   });
 
-  it('"cambia 100 dólares a pesos" propone con la tasa de hoy y se aprueba en Belo', async () => {
-    const r = await say('cambia 100 dólares a pesos');
-    expect(r).toContain('Te propongo cambiar USD 100 a pesos: con el dólar a $4.000 recibes $400.000.');
+  it('"cambia 20 dólares a pesos" propone con la tasa de hoy, se aprueba en Belo y no toca el sobre Ahorro', async () => {
+    const r = await say('cambia 20 dólares a pesos');
+    expect(r).toContain('Te propongo cambiar USD 20 a pesos: con el dólar a $4.000 recibes $80.000.');
     const link = await say('sí, adelante');
     const ref = link.match(/aprobar\/([^\s/?]+)/)![1];
     const res = await getOrchestrator().approveOperation(ref, getBeloMock().getApprovalCode(ref)!);
     expect(res.ok).toBe(true);
-    expect(await say('saldo')).toContain('$1.850.000'); // 1.450.000 + 400.000
+    expect(await say('saldo')).toContain('$1.530.000'); // 1.450.000 + 80.000
+    // Cambiar de moneda no es ahorrar: el sobre Ahorro sigue en 100 USDT
+    expect(await say('metas')).toContain('Ahorro: 100,00 USDT de 5.000,00 USDT');
   });
 
-  it('no deja cambiar más de lo que tiene', async () => {
-    expect(await say('cambia 5000 dólares a pesos')).toContain('No te alcanza');
+  it('solo cambia lo libre: no toca los sobres en dólares ni el colchón en pesos', async () => {
+    // 120,50 USDT - 100 del sobre Ahorro = 20,50 libres
+    expect(await say('cambia 100 dólares a pesos')).toContain('libres tienes USD 20,50');
+    // $1.450.000 - $930.000 del sobre Viaje - $300.000 de colchón = $220.000 libres
+    expect(await say('pasa 500 mil a dólares')).toContain('libres tienes $220.000');
+  });
+
+  it('con el reparto del pago esperando, primero hay que responderlo', async () => {
+    await say('saldo');
+    await runPipeline(LAURA_ID, await simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT' }));
+    expect(await say('cambia 20 dólares a pesos')).toContain('Antes responde la propuesta de tu pago');
+    expect(await say('aparta 100 mil para el viaje')).toContain('Antes responde la propuesta de tu pago');
   });
 
   it('meta nueva con plan, abono con "sí" y la meta avanza', async () => {

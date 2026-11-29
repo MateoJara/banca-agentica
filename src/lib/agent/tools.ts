@@ -37,8 +37,9 @@ const FIELD_TEXT: Record<EditableRuleField, (v: string) => string> = {
 };
 
 export type ManualResultLike =
-  | { kind: 'proposed'; proposal: Proposal }
-  | { kind: 'insufficient' }
+  | { kind: 'proposed'; proposal: Proposal; superseded?: Proposal[] }
+  | { kind: 'insufficient'; free?: Money }
+  | { kind: 'wait_split' }
   | { kind: 'duplicate' }
   | { kind: 'capped'; room: string }
   | { kind: 'invalid'; reason: string };
@@ -86,12 +87,18 @@ function lastIncomeUsdt(txs: Tx[], prefix: string): string {
 
 function manualText(r: ManualResultLike, deps: ToolDeps, what: string): string {
   switch (r.kind) {
-    case 'proposed':
-      return deps.proposalText(r.proposal);
+    case 'proposed': {
+      const before = (r.superseded ?? []).map((p) => `Dejé de lado la propuesta de ${money(p.amount)}; no se movió nada.`);
+      return [...before, deps.proposalText(r.proposal)].join('\n');
+    }
     case 'insufficient':
-      return `No te alcanza para ${what}, así que no te propongo nada. Escribe *saldo* para ver cuánto tienes.`;
+      return r.free
+        ? `No te alcanza para ${what}: libres tienes ${money(r.free)} (no cuento lo que está en tus sobres ni tu colchón). No te propongo nada.`
+        : `No te alcanza para ${what}, así que no te propongo nada. Escribe *saldo* para ver cuánto tienes.`;
+    case 'wait_split':
+      return 'Antes responde la propuesta de tu pago: *sí, adelante*, *después* o *no, gracias*.';
     case 'duplicate':
-      return 'Ya te propuse eso hace un momento. Dime *sí, adelante* para hacerlo.';
+      return 'Ese mismo pedido ya lo hiciste hace un momento. Si te sirve, dime *sí, adelante* sobre la propuesta que te mandé.';
     case 'capped':
       return `Eso pasaría tus topes. Hoy te quedan ${cop(r.room)} disponibles; puedes subirlos en *Reglas* de la web.`;
     case 'invalid':

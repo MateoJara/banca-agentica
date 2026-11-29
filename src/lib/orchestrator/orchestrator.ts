@@ -15,6 +15,7 @@ import {
   type GoalProgress,
 } from '@/lib/engine/goals';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
+import Decimal from 'decimal.js';
 import { buildConvertDraft, buildGoalDepositDraft } from '@/lib/engine/manual';
 import { toAmountText, toDecimal } from '@/lib/engine/money';
 import { canTransition, transition } from './state-machine';
@@ -85,8 +86,9 @@ export type MoveResult = { ok: true; envelopes: Envelope[] } | { ok: false; erro
 
 // Resultado de un pedido directo por el chat (cerebro v2)
 export type ManualResult =
-  | { kind: 'proposed'; proposal: Proposal }
-  | { kind: 'insufficient' }
+  | { kind: 'proposed'; proposal: Proposal; superseded?: Proposal[] } // superseded: las que se dejaron de lado
+  | { kind: 'insufficient'; free?: Money } // free: lo libre que sí hay
+  | { kind: 'wait_split' } // el reparto del pago espera respuesta: primero eso
   | { kind: 'duplicate' }
   | { kind: 'capped'; room: string }
   | { kind: 'invalid'; reason: string };
@@ -199,8 +201,14 @@ export class Orchestrator {
     const room = capRoom(this.capLimits(userId), this.moved(userId));
     if (toDecimal(draft.amount.amount).gt(room.amount)) return { kind: 'capped', room: room.amount.toFixed(2) };
 
+    // El reparto del pago esperando respuesta va primero; si no, el nuevo pedido reemplaza al anterior
+    if (this.pendingSplit(userId)) {
+      return { kind: 'invalid', reason: 'Antes responde la propuesta de tu pago (*sí, adelante*, *después* o *no, gracias*)' };
+    }
     const proposal = this.createProposal(draft);
-    return proposal ? { kind: 'proposed', proposal } : { kind: 'duplicate' };
+    if (!proposal) return { kind: 'duplicate' };
+    this.supersedePending(userId, proposal.id);
+    return { kind: 'proposed', proposal };
   }
 
   // --- Cerebro v2 (D15): pedidos directos por el chat. Mismos topes, estados y aprobación de siempre ---
@@ -209,14 +217,17 @@ export class Orchestrator {
   async proposeConvert(userId: string, amount: Money, to: Currency): Promise<ManualResult> {
     const { belo, store } = this.deps;
     const [balances, fx] = await Promise.all([belo.getBalances(userId), belo.getFxRate(userId)]);
+    if (this.pendingSplit(userId)) return { kind: 'wait_split' };
     const from = balances.find((b) => b.currency === amount.currency);
+    // Solo lo libre: ni lo marcado en sobres de esa moneda ni el colchón (si son pesos) se cambia
+    const free = this.freeBalance(userId, amount.currency, toDecimal(from?.available ?? '0'));
     let draft;
     try {
       draft = buildConvertDraft({
         userId,
         amount,
         to,
-        balance: { amount: from?.available ?? '0.00', currency: amount.currency },
+        balance: { amount: free.toFixed(2), currency: amount.currency },
         copPerUsdt: fx.copPerUsdt,
         avg30d: fx.avg30d,
         now: this.deps.now(),
@@ -224,14 +235,44 @@ export class Orchestrator {
     } catch (e) {
       return { kind: 'invalid', reason: e instanceof Error ? e.message : String(e) };
     }
-    if (!draft) return { kind: 'insufficient' };
+    if (!draft) return { kind: 'insufficient', free: { amount: free.toFixed(2), currency: amount.currency } };
     if (store.hasIdemKey(draft.idemKey)) return { kind: 'duplicate' };
     const room = capRoom(this.capLimits(userId), this.moved(userId));
     const value = copValue(draft);
     if (!value || value.gt(room.amount)) return { kind: 'capped', room: room.amount.toFixed(2) };
-    this.supersedePending(userId);
+    return this.proposeReplacing(userId, draft);
+  }
+
+  // --- Ayudas de los pedidos directos ---
+
+  /** El reparto del pago esperando respuesta: es lo más importante y no se reemplaza por otro pedido. */
+  private pendingSplit(userId: string): Proposal | undefined {
+    return this.deps.store.listProposals(userId).find((p) => p.status === 'proposed' && p.ruleType === 'income_split');
+  }
+
+  /** Saldo libre: el total menos lo marcado en sobres de esa moneda y, en pesos, menos el colchón. */
+  private freeBalance(userId: string, currency: Currency, total: Decimal): Decimal {
+    const marked = this.envelopes(userId)
+      .filter((e) => e.currency === currency)
+      .reduce((s, e) => s.plus(toDecimal(e.balance)), toDecimal('0'));
+    const cushionText =
+      currency === 'COLt'
+        ? this.deps.getCapRules?.(userId).find((r) => r.type === 'idle_balance')?.params.cushion
+        : undefined;
+    const cushion = cushionText && /^\d+(\.\d{1,2})?$/.test(cushionText) ? toDecimal(cushionText) : toDecimal('0');
+    const free = total.minus(marked).minus(cushion);
+    return free.lt(0) ? toDecimal('0') : free;
+  }
+
+  /**
+   * Crea la propuesta y, solo si se creó, deja vencidas las otras que esperaban respuesta (no movieron
+   * nada). Así nunca hay dos esperando y un "sí" no queda ambiguo. Devuelve las que se dejaron de lado.
+   */
+  private proposeReplacing(userId: string, draft: ProposalDraft): ManualResult {
     const proposal = this.createProposal(draft);
-    return proposal ? { kind: 'proposed', proposal } : { kind: 'duplicate' };
+    if (!proposal) return { kind: 'duplicate' };
+    const superseded = this.supersedePending(userId, proposal.id);
+    return { kind: 'proposed', proposal, superseded };
   }
 
   /** Meta nueva ("quiero ahorrar para un viaje de 2 millones"). No mueve plata: es un sobre virtual. */
@@ -278,13 +319,11 @@ export class Orchestrator {
   /** "Aparta 200 mil para el viaje": abono a una meta con lo libre de esa moneda (sobre virtual). */
   async proposeGoalDeposit(userId: string, goal: Envelope, amount: Money): Promise<ManualResult> {
     const { belo, store } = this.deps;
+    if (this.pendingSplit(userId)) return { kind: 'wait_split' };
     const balances = await belo.getBalances(userId);
     const total = toDecimal(balances.find((b) => b.currency === goal.currency)?.available ?? '0');
-    // Lo libre: el saldo menos lo que ya está marcado en sobres de esa moneda
-    const marked = this.envelopes(userId)
-      .filter((e) => e.currency === goal.currency)
-      .reduce((s, e) => s.plus(toDecimal(e.balance)), toDecimal('0'));
-    const free = total.minus(marked);
+    // Lo libre: el saldo menos lo marcado en sobres de esa moneda y, en pesos, menos el colchón
+    const free = this.freeBalance(userId, goal.currency, total);
     let draft;
     try {
       draft = buildGoalDepositDraft({
@@ -292,17 +331,15 @@ export class Orchestrator {
         envelopeId: goal.id,
         envelopeName: goal.name,
         amount: { amount: toDecimal(amount.amount).toFixed(2), currency: goal.currency },
-        available: { amount: (free.lt(0) ? toDecimal('0') : free).toFixed(2), currency: goal.currency },
+        available: { amount: free.toFixed(2), currency: goal.currency },
         now: this.deps.now(),
       });
     } catch (e) {
       return { kind: 'invalid', reason: e instanceof Error ? e.message : String(e) };
     }
-    if (!draft) return { kind: 'insufficient' };
+    if (!draft) return { kind: 'insufficient', free: { amount: free.toFixed(2), currency: goal.currency } };
     if (store.hasIdemKey(draft.idemKey)) return { kind: 'duplicate' };
-    this.supersedePending(userId);
-    const proposal = this.createProposal(draft);
-    return proposal ? { kind: 'proposed', proposal } : { kind: 'duplicate' };
+    return this.proposeReplacing(userId, draft);
   }
 
   existingIdemKeys(userId: string): Set<string> {
@@ -470,6 +507,9 @@ export class Orchestrator {
     }
     // Un envío por belotag (pago, "mándale…") no es ahorro: no suma a ninguna meta
     if (p.action === 'transfer_belotag') return;
+    // Un cambio de moneda pedido por Laura o por la alerta del dólar tampoco: solo cambia de moneda
+    // (sin esto, cambiar dólares a pesos le sumaba esos dólares al sobre Ahorro)
+    if (p.action === 'convert' && !p.to?.envelopeId && (p.ruleType === 'manual_transfer' || p.ruleType === 'fx_alert')) return;
     const target = envelopeFor(p, list);
     if (!target || target.currency !== p.amount.currency) return;
     this.deps.store.setEnvelopes(
@@ -482,11 +522,11 @@ export class Orchestrator {
   // Usa el mismo conjunto persistente de avisos del store, con un prefijo para no chocar con propuestas.
   // D15: deja vencidas las propuestas que esperan respuesta (no movieron nada) para que entre una más
   // importante, como el reparto del pago. Así nunca hay dos esperando y un "sí" no queda ambiguo.
-  supersedePending(userId: string): Proposal[] {
+  supersedePending(userId: string, exceptId?: string): Proposal[] {
     const { store } = this.deps;
     const out: Proposal[] = [];
     for (const p of store.listProposals(userId)) {
-      if (p.status !== 'proposed') continue;
+      if (p.status !== 'proposed' || p.id === exceptId) continue;
       const expired = advance(p, 'expired');
       store.updateProposal(expired);
       out.push(expired);
