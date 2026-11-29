@@ -8,7 +8,7 @@ import { buildSummary } from '@/lib/engine/summary';
 import { nowIso } from '@/lib/watcher/clock';
 import { lauraSeed } from '@/lib/db/seed-data';
 import { getOrchestrator } from '@/lib/orchestrator';
-import { explainAnswer, explainWhy, summaryText } from './explainer';
+import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { converse } from './conversation';
 import { interpret } from './interpreter';
 import { llmFromEnv } from './llm';
@@ -17,7 +17,7 @@ import { formatMoney, handleMessage, type RouterDeps } from './router';
 export { formatMoney } from './router';
 // Avisos proactivos: otros módulos llaman getNotifier().notify(userId, texto)
 export { getNotifier, resetNotifier } from './notifier';
-export { explainProposal, explainResult, explainAnswer } from './explainer';
+export { billNoticeText, explainProposal, explainResult, explainAnswer } from './explainer';
 
 function realDeps(): RouterDeps {
   return {
@@ -40,6 +40,14 @@ function realDeps(): RouterDeps {
       return p ? explainWhy(p) : undefined;
     },
     getSummary: summaryFor,
+    // D15: "recuérdame pagar Netflix el 4"
+    async addReminder(userId, r) {
+      try {
+        return reminderSavedText(getOrchestrator().addBill(userId, r));
+      } catch (e) {
+        return e instanceof Error ? `${e.message}.` : 'No pude guardar ese recordatorio.';
+      }
+    },
     async getGoals(userId) {
       return getOrchestrator().getGoals(userId);
     },
@@ -88,8 +96,12 @@ async function moneyContext(userId: string): Promise<string> {
       .map((e) => `${e.name} ${formatMoney({ amount: e.balance, currency: e.currency })}`)
       .join(', ');
     const pending = orch.pendingProposal(userId);
+    const hoy = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(nowIso()));
+    const recordatorios = [...lauraSeed().bills, ...orch.customBills(userId)].map((b) => `${b.name} (día ${b.dueDay})`).join(', ');
     return [
+      `Hoy es ${hoy}.`,
       `Saldo: ${saldo}.`,
+      `Recordatorios de pago: ${recordatorios || 'ninguno'}.`,
       `Sobres: ${sobres || 'ninguno'}.`,
       `Dólar: ${formatMoney({ amount: fx.copPerUsdt, currency: 'COLt' })} (promedio del mes ${formatMoney({ amount: fx.avg30d, currency: 'COLt' })}).`,
       pending

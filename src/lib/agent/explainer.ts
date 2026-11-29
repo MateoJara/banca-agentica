@@ -3,7 +3,8 @@
 // No calcula montos: solo lee lo que ya calculó el motor (inputs, calculation, balanceAfter).
 import Decimal from 'decimal.js';
 import type { Currency, Explanation, Money, Operation, Proposal, RuleType } from '@/contratos';
-import { dueDateText } from '@/lib/engine/bills';
+import { dueDateText, usdBillInPesos, type Bill } from '@/lib/engine/bills';
+import type { FxRate } from '@/lib/belo/types';
 import type { Summary } from '@/lib/engine/summary';
 import type { AnswerResult } from '@/lib/orchestrator/orchestrator';
 import { formatMoney } from './router';
@@ -186,6 +187,35 @@ export function summaryText(s: Summary, envelopeName: (id: string) => string): s
 }
 
 const MONTH_NAMES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+// --- D15 Recordatorios creados desde el chat y avisos de pagos sin belotag ---
+export function reminderSavedText(b: Bill): string {
+  const monto = b.amount ? ` de ${formatMoney({ amount: b.amount, currency: b.currency })}` : '';
+  return (
+    `Listo, guardé tu recordatorio: ${b.name}${monto}, el ${b.dueDay} de cada mes. Te aviso un día antes.` +
+    (b.currency === 'USDT' ? ' Como es en dólares, ese día te digo cuánto te sale en pesos con la tasa del momento.' : '')
+  );
+}
+
+export function billNoticeText(b: Bill, dueDate: string, daysLeft: number, fx?: FxRate): string {
+  const lines = [`Te recuerdo: ${b.name} ${whenText(String(daysLeft))} (${dueDateText(dueDate)}).`];
+  if (b.amount && b.currency === 'USDT' && fx) {
+    const p = usdBillInPesos(b.amount, fx.copPerUsdt, fx.avg30d);
+    const alto = new Decimal(fx.copPerUsdt).gt(fx.avg30d);
+    lines.push(
+      `Son ${usd(b.amount)}: con el dólar de hoy (${cop(fx.copPerUsdt)}) te salen ${cop(p.today)}; al promedio del mes (${cop(fx.avg30d)}) serían ${cop(p.atAvg)}.`,
+    );
+    lines.push(
+      alto
+        ? 'Hoy el dólar está alto: si lo pagas con tus dólares libres, no tienes que comprar dólares caros.'
+        : 'Hoy el dólar está bajo: si lo vas a pagar con pesos, hoy te sale más barato que al promedio.',
+    );
+  } else if (b.amount) {
+    lines.push(`Son ${formatMoney({ amount: b.amount, currency: b.currency })}.`);
+  }
+  lines.push('Ese pago lo haces tú; yo solo te aviso.');
+  return lines.join('\n');
+}
 
 // --- D15 Recordatorio de pago ---
 function whenText(daysLeft?: string): string {

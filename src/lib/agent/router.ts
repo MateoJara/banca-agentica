@@ -30,6 +30,8 @@ export type RouterDeps = {
   interpret?(text: string): Promise<Interpreted | null>;
   /** Metas con su avance (H-13, orquestador de P2). */
   getGoals?(userId: string): Promise<GoalProgress[]>;
+  /** Guarda un recordatorio de pago y devuelve la confirmación (D15). */
+  addReminder?(userId: string, r: { name: string; dueDay: number; amount?: Money }): Promise<string>;
   /** Resumen de la quincena ya redactado (D15). */
   getSummary?(userId: string): Promise<string>;
   /** Conversación tipo amigo con IA (D15 fase 5). null = la IA no respondió o no pasó los barandales. */
@@ -57,6 +59,7 @@ export const MENU =
   '• *saldo*: cuánto tienes disponible\n' +
   '• *metas*: cómo van tus ahorros\n' +
   '• *resumen*: cómo te fue en la quincena\n' +
+  '• *recuérdame pagar Netflix el 4*: te aviso un día antes\n' +
   '• *por qué*: la cuenta de mi última propuesta\n' +
   '• *¿me alcanza para 280 mil?*: si puedes gastar sin tocar tu colchón\n' +
   '• *menú*: ver esta lista\n' +
@@ -95,6 +98,12 @@ export function parseCommand(text: string | undefined): Command {
   if (/^(ayuda|help|como funcionas)$/.test(t)) return { type: 'help' };
   if (/^(mis |ver )?(metas|sobres|ahorros)$/.test(t) || t === 'como van mis metas') return { type: 'goals' };
   if (/^(mi |el |ver |dame (el |mi )?)?resumen( de (la|mi) quincena)?$/.test(t) || t === 'como me fue') return { type: 'summary' };
+  // "recuérdame pagar Netflix el 4" / "recuérdame el internet cada 30" (sin monto; con monto lo entiende la IA)
+  const rem = /^recuerdame (?:pagar |el pago de |que tengo que pagar )?(?:el |la )?(.{2,40}?) (?:el|cada) (?:dia )?(\d{1,2})(?: de cada mes)?$/.exec(t);
+  if (rem && Number(rem[2]) >= 1 && Number(rem[2]) <= 31) {
+    const name = rem[1].replace(/^./, (c) => c.toUpperCase());
+    return { type: 'add_reminder', name, dueDay: Number(rem[2]) };
+  }
   if (/^(por que|porque|explicame|explica|y eso)( me (lo )?propones| eso)?$/.test(t)) return { type: 'why' };
   const answer = parseAnswer(t);
   if (answer) return { type: 'answer', option: answer };
@@ -216,6 +225,10 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
       return (await deps.explainLatest?.(msg.from)) ?? SIN_EXPLICACION;
     case 'goals':
       return goalsText((await deps.getGoals?.(msg.from)) ?? []);
+    case 'add_reminder':
+      return deps.addReminder
+        ? deps.addReminder(msg.from, { name: cmd.name, dueDay: cmd.dueDay, ...(cmd.amount ? { amount: cmd.amount } : {}) })
+        : 'Todavía no puedo guardar recordatorios.';
     case 'summary':
       return deps.getSummary ? deps.getSummary(msg.from) : 'Todavía no tengo tu resumen listo.';
     case 'answer':
