@@ -5,10 +5,14 @@
 // Uso en una ruta o server action:
 //   return withDemoState(async () => { ...lo de siempre... });
 // Lo que corre dentro de after() necesita su propio withDemoState.
+//
+// Una Laura por sesión (D16): si la petición trae la cookie `demo_session` (la pone src/middleware.ts),
+// el estado va en su propia fila ("s:<uuid>") y dos navegadores no se pisan. Sin cookie (WhatsApp, el
+// MCP público, scripts y pruebas) se usa la fila de siempre, "laura". En Vercel se activa con
+// DEMO_PER_SESSION=1, después de correr la migración 003; en local sin Supabase, siempre.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { getDb } from './client';
-
-const USER_ID = 'laura'; // un solo usuario en la demo
+import { DEFAULT_DEMO_KEY, DEMO_SESSION_COOKIE, demoKeyFor, isDemoSessionId } from './demo-session';
 
 // Cada módulo con estado se registra con un nombre, cómo volcarlo a JSON y cómo cargarlo.
 // load(undefined) = arranque en frío: vuelve al estado inicial de Laura.
@@ -74,15 +78,50 @@ function dumpAll(base: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-export async function withDemoState<T>(
-  fn: () => Promise<T>,
-  storage: DemoStateStorage | null = supabaseStorage(),
-): Promise<T> {
-  // Sin llaves, o ya dentro de otro withDemoState (el estado ya está cargado): solo corre
-  if (!storage || insideDemoState.getStore()) return fn();
+/** Sesión de la petición actual; null fuera de una petición (pruebas, scripts) o sin cookie válida. */
+async function requestSessionId(): Promise<string | null> {
+  try {
+    const { cookies } = await import('next/headers');
+    const value = (await cookies()).get(DEMO_SESSION_COOKIE)?.value;
+    return isDemoSessionId(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function perSessionEnabled(hasSupabase: boolean): boolean {
+  return !hasSupabase || process.env.DEMO_PER_SESSION === '1';
+}
+
+// En local sin Supabase, cada sesión se guarda en la memoria del proceso
+const globalForLocal = globalThis as unknown as { localDemoStorage?: ReturnType<typeof memoryStorage> };
+function localSessionStorage(): DemoStateStorage {
+  globalForLocal.localDemoStorage ??= memoryStorage();
+  return globalForLocal.localDemoStorage;
+}
+
+/** Fila y almacén para esta petición. `storage` explícito (pruebas, seed) usa siempre la fila "laura". */
+async function resolveTarget(
+  storage: DemoStateStorage | null | undefined,
+): Promise<{ key: string; storage: DemoStateStorage | null }> {
+  if (storage !== undefined) return { key: DEFAULT_DEMO_KEY, storage };
+  const remote = supabaseStorage();
+  const session = await requestSessionId();
+  if (session && perSessionEnabled(remote !== null)) {
+    return { key: demoKeyFor(session), storage: remote ?? localSessionStorage() };
+  }
+  return { key: DEFAULT_DEMO_KEY, storage: remote };
+}
+
+export async function withDemoState<T>(fn: () => Promise<T>, storageArg?: DemoStateStorage | null): Promise<T> {
+  // Ya dentro de otro withDemoState (el estado ya está cargado): solo corre
+  if (insideDemoState.getStore()) return fn();
+  const { key, storage } = await resolveTarget(storageArg);
+  // Sin llaves y sin sesión: todo sigue en memoria
+  if (!storage) return fn();
 
   const run = () => insideDemoState.run(true, async () => {
-    const stored = await storage.load(USER_ID);
+    const stored = await storage.load(key);
     const base = stored?.data ?? {};
     for (const [name, part] of parts) part.load(base[name]);
     const before = JSON.stringify(dumpAll(base));
@@ -90,7 +129,7 @@ export async function withDemoState<T>(
     const result = await fn();
 
     const after = dumpAll(base);
-    if (JSON.stringify(after) !== before) await storage.save(USER_ID, after, stored?.version ?? null);
+    if (JSON.stringify(after) !== before) await storage.save(key, after, stored?.version ?? null);
     return result;
   });
 

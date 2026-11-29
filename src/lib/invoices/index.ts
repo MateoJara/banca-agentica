@@ -14,7 +14,16 @@ export { SAMPLE_INVOICES } from './history';
 export { describeAlert, isWarning } from './alerts';
 
 export type InvoiceAnalysis =
-  | { ok: true; fields: InvoiceFields; alerts: InvoiceAlert[]; source: 'rules' | 'ai'; message: string }
+  | {
+      ok: true;
+      fields: InvoiceFields;
+      alerts: InvoiceAlert[];
+      source: 'rules' | 'ai';
+      message: string;
+      // true solo si coincide con una factura ya pagada (mismo belotag, sin subida). Con un emisor
+      // nuevo es false: el agente no propone pagar sin que Laura confirme a quién le paga.
+      safeToPay: boolean;
+    }
   | { ok: false; reason: string };
 
 function messageFor(f: InvoiceFields, alerts: InvoiceAlert[]): string {
@@ -25,8 +34,10 @@ function messageFor(f: InvoiceFields, alerts: InvoiceAlert[]): string {
   if (warnings.length > 0) {
     lines.push(...warnings.map((a) => `⚠️ ${describeAlert(a)}`));
     lines.push('No la pago sin que la revises.');
+  } else if (alerts.some((a) => a.kind === 'new_issuer')) {
+    lines.push(describeAlert({ kind: 'new_issuer' }));
+    lines.push(`Antes de pagar, confirma que ${f.belotag ?? 'el belotag'} sea de quien te cobra.`);
   } else {
-    lines.push(...alerts.map(describeAlert));
     lines.push('El monto y el belotag coinciden con lo que ya pagaste.');
   }
   return lines.join('\n');
@@ -45,5 +56,6 @@ export async function analyzeInvoice(
     alerts,
     source: extracted.source,
     message: messageFor(extracted.fields, alerts),
+    safeToPay: alerts.length === 0,
   };
 }

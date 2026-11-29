@@ -72,9 +72,11 @@ export function InvoiceForm({ samples }: { samples: Record<string, string> }) {
               </>
             )}
           </dl>
-          {r.alerts.filter(isWarning).length === 0 ? (
-            <p className="rounded border border-green-600 bg-green-600/10 p-2">
-              {r.alerts.length > 0 ? describeAlert(r.alerts[0]) : 'Coincide con lo que Laura ya pagó.'}
+          {r.safeToPay ? (
+            <p className="rounded border border-green-600 bg-green-600/10 p-2">Coincide con lo que Laura ya pagó.</p>
+          ) : r.alerts.filter(isWarning).length === 0 ? (
+            <p className="rounded border border-amber-500 bg-amber-500/10 p-2">
+              {describeAlert({ kind: 'new_issuer' })} Hay que confirmar el belotag antes de pagar.
             </p>
           ) : (
             <ul className="space-y-1" data-testid="invoice-alerts">

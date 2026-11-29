@@ -119,9 +119,25 @@ describe('guardianes de factura (H-41)', () => {
     ]);
   });
 
-  it('emisor nuevo: lo dice, pero no es una alerta de riesgo', async () => {
+  it('emisor nuevo: lo dice, pide confirmar el belotag y no es seguro pagar solo', async () => {
     const r = await analyzeInvoice('Floristería La Pradera\nTotal a pagar: $65.000\nPagar a @la-pradera');
-    expect(r.ok && r.alerts.map((a) => a.kind)).toEqual(['new_issuer']);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.alerts.map((a) => a.kind)).toEqual(['new_issuer']);
+    expect(r.safeToPay).toBe(false);
+    expect(r.message).toContain('primera factura');
+    expect(r.message).toContain('confirma que @la-pradera sea de quien te cobra');
+    expect(r.message).not.toContain('coinciden con lo que ya pagaste');
+  });
+
+  it('safeToPay solo cuando coincide con lo ya pagado', async () => {
+    const normal = await analyzeInvoice(SAMPLE_INVOICES.normal);
+    expect(normal.ok && normal.safeToPay).toBe(true);
+    expect(normal.ok && normal.message).toContain('coinciden con lo que ya pagaste');
+    for (const t of [SAMPLE_INVOICES.subida, SAMPLE_INVOICES.otroBelotag]) {
+      const r = await analyzeInvoice(t);
+      expect(r.ok && r.safeToPay).toBe(false);
+    }
   });
 
   it('sin belotag: lo avisa', () => {
