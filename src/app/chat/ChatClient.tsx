@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
 import { CardView } from './ChatCards';
+import { canSpeak, RATES, speak, stopSpeaking, useDictation } from './voice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Msg = { from: 'laura' | 'agente'; text: string; at?: string; error?: boolean; card?: ChatCard };
@@ -94,12 +95,48 @@ export function ChatClient() {
   const [msgs, setMsgs] = useState<Msg[]>([BIENVENIDA]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [readAloud, setReadAloud] = useState(false);
+  const [canRead, setCanRead] = useState(false);
+  const [rate, setRate] = useState<number>(1);
+  const dictation = useDictation(setText);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [msgs]);
+
+  // Lectura en voz alta (opcional): solo lo que llega después de activarla, y se corta al apagarla
+  useEffect(() => {
+    setCanRead(canSpeak());
+    try {
+      const saved = Number(localStorage.getItem('voz-velocidad'));
+      if ((RATES as readonly number[]).includes(saved)) setRate(saved);
+    } catch {
+      // Sin almacenamiento (ventana privada): queda la velocidad normal
+    }
+  }, []);
+  function nextRate() {
+    const next = RATES[(RATES.indexOf(rate as (typeof RATES)[number]) + 1) % RATES.length];
+    setRate(next);
+    try {
+      localStorage.setItem('voz-velocidad', String(next));
+    } catch {
+      // se usa solo en esta pestaña
+    }
+  }
+  const spokenRef = useRef(0);
+  useEffect(() => {
+    if (!readAloud) {
+      stopSpeaking();
+      spokenRef.current = msgs.length;
+      return;
+    }
+    for (const m of msgs.slice(spokenRef.current)) if (m.from === 'agente' && !m.error) speak(m.text, rate);
+    spokenRef.current = msgs.length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cambiar la velocidad no debe releer mensajes
+  }, [msgs, readAloud]);
+  useEffect(() => stopSpeaking, []);
 
   // La conversación vive en el servidor (issue #16): al abrir o recargar se trae completa, y cada 3 s
   // llega lo nuevo (avisos del agente y lo que Laura escriba por WhatsApp). Si el panel se reinicia,
@@ -142,6 +179,8 @@ export function ChatClient() {
   async function sendText(raw: string) {
     const t = raw.trim();
     if (!t || sending) return;
+    dictation.stop();
+    stopSpeaking();
     setMsgs((m) => [...m, { from: 'laura', text: t, at: new Date().toISOString() }]);
     setText('');
     setSending(true);
@@ -191,6 +230,29 @@ export function ChatClient() {
           </h1>
           <p className="truncate text-xs text-belo-muted">Misma conversación que WhatsApp · Belo simulado</p>
         </div>
+        {canRead && readAloud && (
+          <button
+            type="button"
+            onClick={nextRate}
+            aria-label={`Velocidad de la voz: ${rate}×. Pulsa para cambiarla`}
+            title="Velocidad de la voz"
+            className="h-9 shrink-0 rounded-full border px-2.5 font-mono text-xs font-bold text-belo-violet hover:border-belo-violet"
+          >
+            {rate}×
+          </button>
+        )}
+        {canRead && (
+          <button
+            type="button"
+            onClick={() => setReadAloud((v) => !v)}
+            aria-pressed={readAloud}
+            aria-label={readAloud ? 'Dejar de leer en voz alta' : 'Leer las respuestas en voz alta'}
+            title={readAloud ? 'Leyendo en voz alta' : 'Leer las respuestas en voz alta'}
+            className={`grid size-9 place-items-center rounded-full border ${readAloud ? 'border-belo-violet bg-belo-violet text-white' : 'text-belo-muted hover:border-belo-violet'}`}
+          >
+            <Icon name={readAloud ? 'speaker' : 'speakerOff'} size={16} />
+          </button>
+        )}
         <Link href="/panel" className="belo-btn belo-btn-ghost !py-1.5">
           <Icon name="back" size={16} /> Panel
         </Link>
@@ -258,16 +320,35 @@ export function ChatClient() {
             </button>
           ))}
         </div>
+        {(dictation.error || dictation.listening) && (
+          <p role="status" className={`px-5 pt-2 text-xs ${dictation.error ? 'text-belo-error' : 'text-belo-muted'}`}>
+            {dictation.error ?? 'Escuchando… cuando termines, revisa el texto y pulsa Enviar.'}
+          </p>
+        )}
         <form onSubmit={onSubmit} className="flex items-center gap-2 p-4">
           <label htmlFor="msg" className="sr-only">
             Mensaje
           </label>
+          {dictation.supported && (
+            <button
+              type="button"
+              onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))}
+              aria-pressed={dictation.listening}
+              aria-label={dictation.listening ? 'Dejar de escuchar' : 'Hablar en vez de escribir'}
+              title={dictation.listening ? 'Escuchando… pulsa para parar' : 'Hablar en vez de escribir'}
+              className={`grid size-10 shrink-0 place-items-center rounded-full border transition ${
+                dictation.listening ? 'animate-pulse border-belo-error bg-belo-error text-white' : 'bg-belo-canvas text-belo-violet hover:border-belo-violet'
+              }`}
+            >
+              <Icon name="mic" size={18} />
+            </button>
+          )}
           <input
             ref={inputRef}
             id="msg"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Escribe un mensaje o comando…"
+            placeholder={dictation.listening ? 'Escuchando… habla ahora' : 'Escribe un mensaje o comando…'}
             autoComplete="off"
             maxLength={500}
             className="flex-1 rounded-full border-[1.5px] border-belo-line bg-belo-canvas px-4 py-2.5 text-sm outline-none focus:border-belo-violet focus:ring-4 focus:ring-belo-violet/20"

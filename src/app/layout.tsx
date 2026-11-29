@@ -31,8 +31,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    // suppressHydrationWarning: extensiones del navegador (Grammarly, gestores de contraseñas, Dark Reader,
+    // traductores) agregan atributos a <html> y <body> antes de que React hidrate y disparan un aviso falso.
+    <html lang="es" suppressHydrationWarning>
       <body
+        suppressHydrationWarning
         className={`${inter.variable} ${fragmentMono.variable} ${sofia.variable} antialiased`}
       >
         {children}
