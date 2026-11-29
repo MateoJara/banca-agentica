@@ -24,6 +24,11 @@ está en `34a931a` o después, con 1.243 pruebas en verde y `/api/salud` en `"ok
 | 7 | Copia del documento maestro en claude.ai: la fuente de verdad ahora es `docs/DOCUMENTO-MAESTRO.md` (historia de Francisco remoto, D15 y D27) | Mateo | Actualizar el artifact o poner un aviso que mande al repo |
 | 8 | Limpieza de Meta y Supabase (incluida la fila vieja `laura`) | Jose | A más tardar el 3 dic; pasos en el aviso de abajo |
 
+**Reproducibilidad para los jueces (P2):** README con "Para los jueces: qué pueden probar y cómo" (código en
+/aprobar con "¿No tienes ese correo?…", facturas pegadas o en foto, WhatsApp en el video, token del MCP por issue,
+qué hacer con una propuesta ajena en la demo compartida, qué pasa si se agota Gemini) y la nota de instalación
+probada con un clon limpio. Los links privados de claude.ai en los docs quedaron marcados como internos.
+
 **Historial por persona en el chat (P2, D32):** "¿a quién le he enviado plata?", "¿quién me ha enviado plata?" e
 "historial de contactos" responden con lo enviado y lo recibido con cada persona en todo el historial (antes la primera
 devolvía la lista de contactos y las otras no se entendían). "Mis contactos" sigue siendo la lista. 1.305 pruebas.

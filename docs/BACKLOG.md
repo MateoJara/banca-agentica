@@ -1,7 +1,7 @@
 # Backlog (ordenado por prioridad)
 
 Fuente viva del estado de cada historia. Criterios de aceptación: sección 5 del documento maestro
-(https://claude.ai/artifact/EyoQYU9KMAS8Hv4xJ89gi4). Estado: `pendiente`, `en curso`, `hecha`, `cortada`.
+([docs/DOCUMENTO-MAESTRO.md](DOCUMENTO-MAESTRO.md)). Estado: `pendiente`, `en curso`, `hecha`, `cortada`.
 Al cambiar el estado, actualiza esta tabla en el mismo commit.
 
 ## Must (la demo no existe sin esto)

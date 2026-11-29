@@ -5,7 +5,27 @@ Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** d
 
 **Demo:** https://banca-agentica-sandy.vercel.app (chat en `/chat`, panel de demo en `/panel`)
 
-### WhatsApp o chat web: cómo probarlo
+### Para los jueces: qué pueden probar y cómo
+
+| Qué | Cómo lo prueban ustedes |
+|---|---|
+| El agente completo | En el chat web, https://banca-agentica-sandy.vercel.app/chat, con "Prueba la demo en 4 pasos" (llega el pago, sube el dólar, pasa un día, reiniciar). Es el mismo agente que en WhatsApp |
+| La aprobación con código | El link "Aprobar en Belo" abre `/aprobar`. El código le llega al correo de Francisco (el del equipo); ustedes lo ven pulsando **"¿No tienes ese correo? Ver el código de la demo"** en esa misma pantalla |
+| WhatsApp | Se ve en el video. Por las reglas de Meta, el número de prueba solo responde a números registrados (máximo 5) y el agente solo acepta órdenes del número de Francisco |
+| Facturas | Pegando el texto de una cuenta de cobro en el chat, o con el botón de factura (foto o PDF). La entrada por correo usa el Gmail del equipo, así que no la pueden probar directamente |
+| Belo | La demo usa un Belo simulado que habla el MCP de Belo con sus mismas herramientas (`docs/belo-mcp.md`). La transferencia con una cuenta real se ve en el video. Para conectarse por MCP a `/api/belo-mcp` puede hacer falta un token: pídanlo por un issue del repositorio |
+| Resumen, historial y reglas | `/resumen`, `/historial` y `/reglas`. Lo que el agente mueve con aprobación aparece ahí |
+| Correrlo en su computador | Ver "Cómo correrlo": sin ninguna llave corre con el Belo simulado y sin IA |
+
+**La demo publicada es compartida (D29).** Todos los navegadores y WhatsApp ven el mismo Francisco. Si al entrar
+hay una propuesta de otra persona esperando respuesta, contéstenla con "no, gracias" o pulsen **Reiniciar** en
+`/panel` (vuelve todo al inicio, para todos). Con `DEMO_PER_SESSION=1` cada navegador tendría su propio Francisco (D16).
+
+**Si la IA no responde.** La conversación libre y la lectura de fotos usan Gemini con su cuota gratuita. Si se
+agota, el agente sigue funcionando con reglas: siempre entiende los botones del chat, la guía de 4 pasos y las
+frases del menú (escriban *menú*). Las cifras nunca dependen de la IA.
+
+### WhatsApp o chat web
 
 - **WhatsApp funciona** con la API oficial de Meta (WhatsApp Cloud API) y se ve en el video. Por las reglas
   de Meta, un número de prueba solo le responde a números registrados como destinatarios (máximo 5, cada
@@ -84,6 +104,10 @@ npm run dev
 ```
 
 Abre http://localhost:3000.
+
+Lo probamos con un clon limpio, sin llaves (dom 29 nov): `npm ci`, las pruebas (`npm test`, más de 1.300) y
+`next build` pasan. Con npm 11 puede salir un aviso de "install-scripts" sin aprobar: no hace falta aprobarlos
+para correr la demo ni las pruebas.
 
 | Ruta | Qué es |
 |---|---|

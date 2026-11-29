@@ -1,12 +1,12 @@
 # Documento maestro: agente de ahorro cotidiano por WhatsApp
 
-Equipo Piedra-hito · 28 nov 2026 · Versión editable: https://claude.ai/artifact/EyoQYU9KMAS8Hv4xJ89gi4
+Equipo Piedra-hito · 28 nov 2026 · La versión vigente es este archivo (hubo una copia de trabajo en claude.ai, no pública).
 
 ## En 5 líneas
 
 Construimos a Belita, una agente que le propone a Francisco qué hacer con cada pago en dólares desde WhatsApp (cuánto guardar para impuestos, cuánto ahorrar, cuánto cambiar a pesos y qué pagar), con reglas que él fija, aprobación en Belo y una explicación de cada peso. La historia vigente es la de D15 y D27; las secciones 2 a 5 guardan además el alcance original (saldo ocioso), que sigue en el producto. Tenemos de sábado 1:45 p.m. a domingo 10:30 a.m. (envío), con 4 personas, 4 cuentas Claude Pro y un solo repo en `main`. Desde las 3:00 p.m. del sábado siempre hay algo desplegado que corre de punta a punta, y a las 2:00 a.m. se congelan las funciones. Lo que no se negocia es esto: el ahorro por saldo ocioso con aprobación y explicación, por WhatsApp y con el chat web como respaldo. Las facturas son lo primero que se corta si no da el tiempo.
 
-**Cómo usar este documento.** Es la fuente de verdad para decidir alcance, prioridades y reglas. El detalle de cada servicio vive en el [plan de servicios](https://claude.ai/artifact/NYjTaqcM2Vc5Nx39adrqSR), y aquí solo se referencia. En el repo viven el backlog, las instrucciones para el asistente (`docs/INSTRUCCIONES-IA.md`), el estado diario (`docs/ESTADO.md`) y los contratos (`docs/contratos.md`). Si algo choca con `CONTRIBUTING.md`, manda `CONTRIBUTING.md`. Lo marcado **\[SUPUESTO\]** se confirma en el sprint 0.
+**Cómo usar este documento.** Es la fuente de verdad para decidir alcance, prioridades y reglas. El detalle de cada servicio vivía en un plan de servicios (nota interna del equipo en claude.ai, no pública; lo vigente está en este repositorio), y aquí solo se referencia. En el repo viven el backlog, las instrucciones para el asistente (`docs/INSTRUCCIONES-IA.md`), el estado diario (`docs/ESTADO.md`) y los contratos (`docs/contratos.md`). Si algo choca con `CONTRIBUTING.md`, manda `CONTRIBUTING.md`. Lo marcado **\[SUPUESTO\]** se confirma en el sprint 0.
 
 ## 1. Visión y objetivo
 
@@ -635,4 +635,4 @@ La entrega es un video de 3 minutos o menos, con el problema, la solución y par
 - **¿Quedan supuestos sin confirmar?** Twilio gratis, el tier gratuito de la IA, la conversión en el MCP y la asignación de P2 a P4. Todos están en preguntas abiertas con su opción por defecto.
 - **¿Qué se recortó del prompt y por qué?** Datos y ML quedan como una línea, porque no hay modelo propio: la IA es un servicio y solo interpreta y redacta. Las ramas se reemplazan por la regla del equipo (directo a `main`). Experiencia y demo se fusionaron con pitch. Seguridad se fusionó con no funcionales. La estimación es en horas y no en puntos, porque con 20 h es más clara. El diagrama del cronograma se dejó como tabla, porque cada fila es trabajo por persona y el equipo la va a editar.
 
-**Fuentes.** [Plan de servicios](https://claude.ai/artifact/NYjTaqcM2Vc5Nx39adrqSR), [comparación de ideas](https://claude.ai/artifact/C5wr1apZiYedtnMHhaZ3kd), repo [banca-agentica](https://github.com/MateoJara/banca-agentica) (`README.md`, `CONTRIBUTING.md`, `docs/belo-mcp.md`, `docs/GUIA-CLAUDE.md`; el antiguo `docs/plan.md` ya no está en el repo), [límites de la API de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) y [plan gratuito de Groq](https://community.groq.com/t/is-there-a-free-tier-and-what-are-its-limits/790).
+**Fuentes.** Plan de servicios y comparación de ideas (nota interna del equipo en claude.ai, no pública; lo vigente está en este repositorio), repo [banca-agentica](https://github.com/MateoJara/banca-agentica) (`README.md`, `CONTRIBUTING.md`, `docs/belo-mcp.md`, `docs/GUIA-CLAUDE.md`; el antiguo `docs/plan.md` ya no está en el repo), [límites de la API de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) y [plan gratuito de Groq](https://community.groq.com/t/is-there-a-free-tier-and-what-are-its-limits/790).
