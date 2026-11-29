@@ -1,0 +1,99 @@
+// H-71 Reglas editables de Laura. Guarda solo lo que ella cambió (parámetros sobre las reglas del
+// seed) en el estado de la demo, así cada sesión tiene las suyas (D16) y WhatsApp usa la fila `laura`.
+// Sin cambios, getRules devuelve exactamente las reglas del seed que ya están en main.
+import type { Rule, RuleType } from '@/contratos';
+import { registerDemoPart } from '@/lib/db/demo-state';
+import { lauraSeed } from '@/lib/db/seed-data';
+import { crossCheck, EDITABLE, EDITABLE_FIELDS, RulesEditSchema, type EditableField } from './edit';
+
+// Lo que Laura cambió: tipo de regla → parámetros nuevos
+type Overrides = Partial<Record<RuleType, Record<string, string>>>;
+
+const globalForRules = globalThis as unknown as { rulesOverrides?: Overrides };
+
+function overrides(): Overrides {
+  globalForRules.rulesOverrides ??= {};
+  return globalForRules.rulesOverrides;
+}
+
+function seedRules(userId: string): Rule[] {
+  const seed = lauraSeed();
+  return seed.user.id === userId ? seed.rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` })) : [];
+}
+
+// Las reglas con lo que Laura cambió encima. El orquestador, el pipeline y /reglas leen de aquí.
+export function getRules(userId: string): Rule[] {
+  const o = overrides();
+  return seedRules(userId).map((r) => (o[r.type] ? { ...r, params: { ...r.params, ...o[r.type] } } : r));
+}
+
+// Valores actuales de los campos editables (para llenar el formulario)
+export function currentValues(userId: string): Partial<Record<EditableField, string>> {
+  const rules = getRules(userId);
+  const out: Partial<Record<EditableField, string>> = {};
+  for (const f of EDITABLE_FIELDS) {
+    const { rule, param } = EDITABLE[f];
+    const v = rules.find((r) => r.type === rule)?.params[param];
+    if (v !== undefined) out[f] = v;
+  }
+  return out;
+}
+
+export type UpdateResult = { ok: true; changed: EditableField[] } | { ok: false; errors: string[] };
+
+export function updateRules(userId: string, input: Record<string, string | undefined>): UpdateResult {
+  if (seedRules(userId).length === 0) return { ok: false, errors: ['Usuario desconocido.'] };
+  // Los campos vacíos no cambian nada
+  const filled = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined && v.trim() !== ''));
+  const parsed = RulesEditSchema.safeParse(filled);
+  if (!parsed.success) return { ok: false, errors: parsed.error.issues.map((i) => `${labelOf(i.path[0])}: ${i.message}`) };
+
+  const changes = parsed.data as Partial<Record<EditableField, string>>;
+  const merged = { ...currentValues(userId), ...changes };
+  const errors = crossCheck(merged);
+  if (errors.length > 0) return { ok: false, errors };
+
+  const o = overrides();
+  const changed: EditableField[] = [];
+  for (const f of EDITABLE_FIELDS) {
+    const value = changes[f];
+    if (value === undefined) continue;
+    const { rule, param } = EDITABLE[f];
+    o[rule] = { ...o[rule], [param]: value };
+    changed.push(f);
+  }
+  return { ok: true, changed };
+}
+
+// Vuelve todo al seed (Reiniciar del panel, vía resetOrchestrator)
+export function resetRules(): void {
+  globalForRules.rulesOverrides = {};
+}
+
+function labelOf(key: PropertyKey | undefined): string {
+  return typeof key === 'string' && key in EDITABLE ? EDITABLE[key as EditableField].label : 'Dato';
+}
+
+// Solo se aceptan parámetros de campos editables al cargar: un estado viejo o raro no mete reglas nuevas
+function sanitize(data: unknown): Overrides {
+  const out: Overrides = {};
+  if (!data || typeof data !== 'object') return out;
+  const allowed = new Map(EDITABLE_FIELDS.map((f) => [`${EDITABLE[f].rule}.${EDITABLE[f].param}`, EDITABLE[f]]));
+  for (const [rule, params] of Object.entries(data as Record<string, unknown>)) {
+    if (!params || typeof params !== 'object') continue;
+    for (const [param, value] of Object.entries(params as Record<string, unknown>)) {
+      if (typeof value === 'string' && allowed.has(`${rule}.${param}`)) {
+        const r = rule as RuleType;
+        out[r] = { ...out[r], [param]: value };
+      }
+    }
+  }
+  return out;
+}
+
+registerDemoPart('rules', {
+  dump: () => structuredClone(overrides()),
+  load: (data) => {
+    globalForRules.rulesOverrides = sanitize(data);
+  },
+});
