@@ -80,7 +80,7 @@ export async function processWatchEvents(
         const incomeSplit = ruleOf('income_split');
 
         const fxAlert = ruleOf('fx_alert');
-        if (event.kind === 'fx_rate' && fxAlert) {
+        if (event.kind === 'fx_rate' && fxAlert && !orchestrator.pendingProposal(userId)) {
           // D15: dólar alto → cambiar parte de los dólares libres. Los sobres en USDT no se tocan.
           const usdt = balances.find((b) => b.currency === 'USDT');
           const reserved = orchestrator
@@ -112,6 +112,15 @@ export async function processWatchEvents(
             copPerUsdt: fx.copPerUsdt,
             existingIdemKeys,
           });
+          // El reparto del pago no se pierde: si había otra propuesta esperando, se deja vencida y se avisa
+          if (draft) {
+            for (const old of orchestrator.supersedePending(userId)) {
+              result.expired.push(old);
+              await deps
+                .notify(userId, `Dejé de lado la propuesta de ${formatMoney(old.amount)} para que veas primero tu pago. No se movió nada.`)
+                .catch((e) => result.errors.push(`aviso: ${messageOf(e)}`));
+            }
+          }
         } else if (event.kind === 'income_detected' && payday) {
           draft = evaluatePayday({ userId, rule: payday, event, balance, existingIdemKeys });
         }

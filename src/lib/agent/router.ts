@@ -189,8 +189,9 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
     if (ai?.reply) return ai.reply;
   }
 
-  // H-34: intérprete sin conversación (si está activo). Si falla, sigue regex.
-  if (deps.interpret) {
+  // H-34: intérprete sin conversación (si está activo). Si ya se intentó conversar, no se vuelve a llamar
+  // a la IA: dos esperas de 5 s seguidas pasarían el tiempo que Twilio le da al webhook.
+  if (deps.interpret && !deps.converse) {
     const ai = await deps.interpret(msg.text);
     if (ai) return run(ai, msg, deps);
   }
