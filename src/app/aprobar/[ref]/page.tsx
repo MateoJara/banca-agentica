@@ -9,7 +9,7 @@ import { SiteFooter, SiteNav } from '@/components/Shell';
 import { formatMoney } from '@/lib/agent';
 import { getBelo, getBeloMock } from '@/lib/belo';
 import { compareYields } from '@/lib/engine/yield';
-import { withDemoState } from '@/lib/db/demo-state';
+import { withApprovalState } from './state';
 import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
 import { nowIso } from '@/lib/watcher/clock';
 import { envelopeFor } from '@/lib/engine/goals';
@@ -52,7 +52,7 @@ export default async function AprobarPage({
   const { ref } = await params;
   const { error, resent } = await searchParams;
 
-  const view = await withDemoState(async () => {
+  const view = await withApprovalState(ref, async () => {
     const found = getOrchestrator().findByRef(ref);
     if (!found) return null;
     // H-14: tasas de hoy para comparar pesos y dólares (si Belo no responde, no se muestra)
