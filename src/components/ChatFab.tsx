@@ -12,7 +12,7 @@ export function ChatFab() {
     <Link
       href="/chat"
       aria-label="Abrir el chat con el agente"
-      className="belo-btn belo-btn-primary fixed bottom-5 right-5 z-40 !px-5 !py-3 text-base shadow-xl shadow-belo-violet/40"
+      className="belo-btn belo-btn-primary belo-fab fixed bottom-5 right-5 z-40 !px-5 !py-3 text-base shadow-xl shadow-belo-violet/40"
     >
       <Icon name="spark" size={18} /> Hablar con el agente
     </Link>

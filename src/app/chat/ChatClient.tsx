@@ -264,14 +264,14 @@ export function ChatClient() {
         </p>
         {msgs.map((m, i) =>
           m.from === 'laura' ? (
-            <div key={i} className="flex flex-col items-end gap-1">
+            <div key={i} className="belo-pop flex flex-col items-end gap-1">
               <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-belo-violet px-4 py-2 text-sm font-medium text-white">
                 {m.text}
               </p>
               {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
             </div>
           ) : (
-            <div key={i} className="flex items-end gap-2">
+            <div key={i} className="belo-pop flex items-end gap-2">
               <span
                 className={`grid size-7 shrink-0 place-items-center rounded-full text-white ${m.error ? 'bg-belo-error' : 'bg-belo-violet'}`}
               >

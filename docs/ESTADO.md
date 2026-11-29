@@ -40,6 +40,7 @@ aprobada. Respaldos antes de unir: etiquetas `respaldo/*`. Para volver atrás: `
   se quitó el rótulo "Modo demostración"; los controles del panel quedan en tres tarjetas (reloj, simular un
   movimiento, dólar); el chat tiene botón propio en la barra y un botón flotante "Hablar con el agente" en todas
   las pantallas menos `/chat` y `/aprobar`.
+- Animaciones suaves solo con CSS (entrada de títulos y tarjetas, barras que se llenan, brillo del encabezado, mensajes del chat, botón flotante); se apagan si el sistema pide menos movimiento.
 - Se quitaron la proyección de saldo ocioso y el texto de esa historia del panel (regla apagada por D15).
 - Pendiente antes de unir a `main`: avisar a P1 (contratos), P2 (`orchestrator`, `/reglas`, `lib/rules`) y P4
   (`/panel`, `/aprobar`, `docs/ESTADO.md`); probar con Supabase real y `DEMO_PER_SESSION=1`.

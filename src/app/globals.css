@@ -70,7 +70,11 @@
 /* Banda oscura de arriba (nav + controles) */
 .belo-band {
   background: radial-gradient(120% 140% at 85% 0%, rgba(88, 24, 215, 0.35) 0%, rgba(88, 24, 215, 0) 55%), #0f0f0f;
+  background-size: 140% 160%, auto;
+  background-position: 100% 0%, 0 0;
   color: #fff;
+  /* El brillo morado se mueve despacio, como respirando */
+  animation: belo-glow 14s ease-in-out infinite alternate;
 }
 
 /* Tarjeta destacada: azul noche que baja a morado, como las tarjetas de belo.app */
@@ -225,5 +229,70 @@
   height: 100%;
   border-radius: 9999px;
   background: linear-gradient(90deg, #5818d7, #00ffa3);
+}
+
+/* ---------- Animaciones: solo CSS, suaves, y apagadas si la persona pidió menos movimiento ---------- */
+
+@keyframes belo-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes belo-fade-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes belo-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes belo-grow {
+  from { clip-path: inset(0 100% 0 0 round 9999px); }
+  to { clip-path: inset(0 0 0 0 round 9999px); }
+}
+@keyframes belo-glow {
+  from { background-position: 100% 0%, 0 0; }
+  to { background-position: 40% 60%, 0 0; }
+}
+@keyframes belo-ring {
+  0% { box-shadow: 0 0 0 0 rgba(88, 24, 215, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 14px rgba(88, 24, 215, 0); }
+}
+
+/* Título y subtítulo de cada pantalla entran al abrirla */
+header .belo-display { animation: belo-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s backwards; }
+header .belo-display + p, header .belo-label { animation: belo-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
+nav[aria-label='Principal'] { animation: belo-fade-down 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* Las tarjetas de cada pantalla suben una tras otra */
+main > div > *, main > .belo-card {
+  animation: belo-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+main > div > *:nth-child(1) { animation-delay: 0.05s; }
+main > div > *:nth-child(2) { animation-delay: 0.12s; }
+main > div > *:nth-child(3) { animation-delay: 0.19s; }
+main > div > *:nth-child(4) { animation-delay: 0.26s; }
+main > div > *:nth-child(5) { animation-delay: 0.33s; }
+main > div > *:nth-child(n + 6) { animation-delay: 0.4s; }
+
+/* Las barras de progreso se llenan */
+.belo-bar > span { animation: belo-grow 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s backwards; }
+
+/* Tarjetas que son enlaces se levantan al pasar el mouse; los botones, un poquito */
+.belo-card, .belo-feature { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+a.belo-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(15, 15, 15, 0.05), 0 18px 36px -16px rgba(88, 24, 215, 0.35); }
+.belo-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.belo-btn:active:not(:disabled) { transform: scale(0.98); }
+
+/* Mensajes nuevos del chat y botón flotante */
+.belo-pop { animation: belo-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.belo-fab { animation: belo-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s backwards, belo-ring 2.6s ease-out 1.6s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .belo-band, header .belo-display, header .belo-display + p, header .belo-label, nav[aria-label='Principal'],
+  main > div > *, main > .belo-card, .belo-bar > span, .belo-pop, .belo-fab {
+    animation: none !important;
+  }
+  .belo-card, .belo-feature, .belo-btn { transition: none !important; }
+  a.belo-card:hover, .belo-btn:hover:not(:disabled) { transform: none; }
 }
 }
