@@ -66,6 +66,9 @@ function realDeps(): RouterDeps {
       return p ? explainWhy(p) : undefined;
     },
     getSummary: summaryFor,
+    async hasPendingProposal(userId) {
+      return getOrchestrator().pendingProposal(userId) !== undefined;
+    },
     // D15: "recuérdame pagar Netflix el 4"
     async addReminder(userId, r) {
       try {

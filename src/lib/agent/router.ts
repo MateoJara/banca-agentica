@@ -37,6 +37,8 @@ export type RouterDeps = {
   interpret?(text: string): Promise<Interpreted | null>;
   /** Metas con su avance (H-13, orquestador de P2). */
   getGoals?(userId: string): Promise<GoalProgress[]>;
+  /** ¿Hay una propuesta esperando respuesta? (para "sí, pero la mitad") */
+  hasPendingProposal?(userId: string): Promise<boolean>;
   /** Guarda un recordatorio de pago y devuelve la confirmación (D15). */
   addReminder?(userId: string, r: { name: string; dueDay: number; amount?: Money }): Promise<string>;
   /** Cerebro v2: herramientas (dólar, metas, cambiar, gastos, reglas…). Ver lib/agent/tools.ts */
@@ -202,6 +204,15 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
 
   if (deps.getRulesSummary && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRulesSummary(msg.from));
 
+  // Un saludo solo merece un saludo, no el menú entero
+  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|que mas|quiubo)( parce| laura| agente)?$/.test(normalize(msg.text ?? ''))) {
+    return SALUDO;
+  }
+  // "sí, pero la mitad": cambiar el monto de una propuesta es pedir otra, no aprobar ni rechazar esta
+  if (deps.hasPendingProposal && /\b(la mitad|mitad|menos|solo una parte|una parte|otro monto|mas poquito)\b/.test(normalize(msg.text ?? ''))) {
+    if (await deps.hasPendingProposal(msg.from)) return CAMBIAR_MONTO;
+  }
+
   const cmd = parseCommand(msg.text);
   // Lo que las regex entienden sale directo del motor: rápido y con las cifras exactas
   if (cmd.type !== 'unknown' || !msg.text) return run(cmd, msg, deps);
@@ -252,6 +263,9 @@ export const SALUDO =
 export const ANIMO =
   'Te entiendo, Laura. Vamos por partes: escribe *resumen* para ver cómo vas esta quincena o ' +
   '*¿en qué he gastado?* para ver a dónde se fue la plata. Si quieres, ajustamos cuánto apartas con *quiero ahorrar más*.';
+export const CAMBIAR_MONTO =
+  'Para otro monto, pídemelo con la cifra, por ejemplo *cambia 5 dólares a pesos* o *aparta 50 mil para el viaje*, ' +
+  'y te armo una propuesta nueva. La que te mandé sigue esperando: *sí, adelante*, *después* o *no, gracias*.';
 export const SEGURIDAD =
   'Eso nunca te lo voy a pedir ni a dar: ni contraseñas, ni claves, ni el código de aprobación. ' +
   'El código solo se escribe en la pantalla de Belo, nunca en este chat. Si alguien te lo pide, es una estafa. 🔒';

@@ -144,3 +144,14 @@ describe('metas y ahorro (revisión)', () => {
     expect(parseTool('sube el ahorro a 17%')?.type).toBe('edit_rule');
   });
 });
+
+describe('saludo y "sí, pero la mitad" (sin IA)', () => {
+  it('"hola" saluda, no muestra el menú entero', async () => {
+    expect(await say('hola')).toContain('¡Hola, Laura! 👋');
+  });
+  it('"sí, pero mejor la mitad" con una propuesta esperando explica cómo pedir otro monto y no aprueba nada', async () => {
+    await say('cambia 10 dólares a pesos');
+    expect(await say('sí, pero mejor la mitad')).toContain('Para otro monto, pídemelo con la cifra');
+    expect(getOrchestrator().pendingProposal(LAURA_ID)).toBeDefined();
+  });
+});
