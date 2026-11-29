@@ -177,8 +177,10 @@ function canAffordText(balances: Money[], amount: Money, cushionText: string, se
   if (overCushion.gte(0)) {
     const yes = `Sí. Después de gastar ${cop(spend)} te quedan ${cop(overCushion)} por encima de tu colchón de ${cop(cushion)}.`;
     // #22: si para pagarlo tendría que usar plata de sus sobres, se lo decimos
-    if (aside.gt(overCushion)) {
-      const fromEnvelopes = Decimal.min(aside.minus(overCushion), spend);
+    // El colchón cuenta dentro de lo que queda: solo se toca un sobre si lo que queda no lo cubre
+    const remaining = available.minus(spend);
+    if (aside.gt(remaining)) {
+      const fromEnvelopes = Decimal.min(aside.minus(remaining), spend);
       return `${yes} Ojo: ${cop(aside)} de tus pesos están apartados en tus sobres; si lo pagas, usas ${cop(fromEnvelopes)} de ahí.`;
     }
     return yes;

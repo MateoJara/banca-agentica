@@ -25,9 +25,14 @@ describe('sobres en el chat (#21, #22)', () => {
   });
 
   it('"¿me alcanza?" avisa cuando el gasto toca plata de los sobres', async () => {
+    const r = await say('¿me alcanza para 1 millón?');
+    expect(r).toContain('te quedan $150.000 por encima de tu colchón de $300.000');
+    expect(r).toContain('Ojo: $930.000 de tus pesos están apartados en tus sobres; si lo pagas, usas $480.000 de ahí.');
+  });
+
+  it('"¿me alcanza?" no avisa si lo que queda todavía cubre los sobres', async () => {
     const r = await say('¿me alcanza para 500 mil?');
-    expect(r).toContain('te quedan $650.000 por encima de tu colchón de $300.000');
-    expect(r).toContain('Ojo: $930.000 de tus pesos están apartados en tus sobres; si lo pagas, usas $280.000 de ahí.');
+    expect(r).toBe('Sí. Después de gastar $500.000 te quedan $650.000 por encima de tu colchón de $300.000.');
   });
 
   it('"¿me alcanza?" sin tocar los sobres responde igual que antes', async () => {
