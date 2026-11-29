@@ -95,3 +95,13 @@ describe('pegar texto de varias líneas', () => {
     expect(MAX_PASTE_CHARS).toBe(MAX_INVOICE_CHARS);
   });
 });
+
+describe('mensajes nuevos del servidor', () => {
+  it('no repite lo ya pintado ni lo que llegó en una consulta anterior', async () => {
+    const { newServerMessages } = await import('./chat-logic');
+    const msgs = [{ id: 1 }, { id: 2 }, { id: 2 }, { id: 3 }];
+    expect(newServerMessages(msgs, 0, new Set()).map((m) => m.id)).toEqual([1, 2, 3]);
+    expect(newServerMessages(msgs, 1, new Set([3])).map((m) => m.id)).toEqual([2]);
+    expect(newServerMessages(msgs, 3, new Set())).toEqual([]);
+  });
+});

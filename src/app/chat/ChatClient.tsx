@@ -8,7 +8,7 @@ import type { ChatCard } from '@/lib/agent/cards';
 import { Actions, CardView } from './ChatCards';
 import { runDemoStep, type DemoStep } from './demo-actions';
 import { DemoGuideAside, DemoGuideInline } from './DemoGuide';
-import { isMultiline, MAX_PASTE_CHARS, openCardIndex, splitAgentText, splitBold } from './chat-logic';
+import { isMultiline, MAX_PASTE_CHARS, newServerMessages, openCardIndex, splitAgentText, splitBold } from './chat-logic';
 import { canSpeak, RATES, speak, stopSpeaking, useDictation } from './voice';
 import { looksLikeImage, prepareInvoicePhoto } from './photo-resize';
 import { FOTO_RECIBIDA } from '@/lib/invoices/photo-shared';
@@ -149,12 +149,17 @@ export function ChatClient() {
   const lastIdRef = useRef(0);
   const seenRef = useRef(new Set<number>()); // ids que este chat ya pintó al enviar
   const sendingRef = useRef(false);
+  const pollingRef = useRef(false);
   const pollRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     let stopped = false;
     async function poll() {
       if (sendingRef.current) return; // la respuesta del envío llega por su lado
+      // Una consulta a la vez: si una tarda más de 3 s (Supabase lento), la siguiente no sale con el mismo
+      // "after" y no se pintan dos veces los mismos mensajes
+      if (pollingRef.current) return;
+      pollingRef.current = true;
       try {
         const res = await fetch(`/api/chat?after=${lastIdRef.current}`, { cache: 'no-store' });
         const data = (await res.json()) as { messages: ServerMsg[]; latest: number };
@@ -171,11 +176,14 @@ export function ChatClient() {
           if (data.messages.length > 0) setGuideOpen(false);
         }
         if (data.messages.length === 0) return;
-        lastIdRef.current = data.messages[data.messages.length - 1].id;
-        const fresh = data.messages.filter((x) => !seenRef.current.has(x.id));
-        setMsgs((m) => [...m, ...fresh.map((x) => ({ from: x.from, text: x.text, at: x.at, card: x.card }))]);
+        const fresh = newServerMessages(data.messages, lastIdRef.current, seenRef.current);
+        lastIdRef.current = Math.max(lastIdRef.current, data.messages[data.messages.length - 1].id);
+        for (const x of fresh) seenRef.current.add(x.id);
+        if (fresh.length > 0) setMsgs((m) => [...m, ...fresh.map((x) => ({ from: x.from, text: x.text, at: x.at, card: x.card }))]);
       } catch {
         // Sin conexión: se intenta en la siguiente vuelta
+      } finally {
+        pollingRef.current = false;
       }
     }
     pollRef.current = poll;

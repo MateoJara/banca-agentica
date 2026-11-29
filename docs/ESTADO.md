@@ -46,6 +46,13 @@ se guarda; `/resumen` y `/historial` leen de ahí y `/historial` trae "Historial
 `DEMO_PER_SESSION=1` en `.env.local` (README, "Conectar Supabase en local"). En Vercel no hace falta nada nuevo:
 ya tiene esas variables.
 
+Probado en localhost contra el Supabase real, revisando las filas en el editor SQL. Pago de USD 1.800 →
+"sí, adelante" → aprobación → gasto simulado. La sesión quedó con 284 movimientos de ejemplo, 5 reales
+(incluida la conversión aprobada por el agente), la operación `income_split` como hecha y las metas con sus
+saldos. Reiniciar dejó solo los 2 movimientos iniciales, sin operaciones y con las metas al inicio. La prueba
+encontró un error del chat: si una consulta periódica tardaba más de 3 s, la siguiente salía antes de que
+volviera y la tarjeta de propuesta se pintaba dos veces. Corregido: una consulta a la vez y sin repetir ids.
+
 ## Rama `Alpha1.0`: todo junto y probado en localhost (dom 29 nov, madrugada; P3)
 `main` (`cd47d66`) + resumen del año (`feat/dashboard-resumen`) + facturas por foto (`feat/facturas-por-foto`).
 1.026 pruebas en verde, lint, tipos y build. Recorrido completo en el navegador: Reiniciar, pago de USD 1.800

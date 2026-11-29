@@ -75,3 +75,15 @@ export const MAX_PASTE_CHARS = 4000;
 export function isMultiline(text: string): boolean {
   return text.split(/\r?\n/).filter((l) => l.trim() !== '').length >= 2;
 }
+
+/** Mensajes del servidor que el chat todavía no pintó: más nuevos que el último visto y sin repetir id. */
+export function newServerMessages<T extends { id: number }>(messages: readonly T[], lastId: number, seen: ReadonlySet<number>): T[] {
+  const out: T[] = [];
+  const ids = new Set<number>();
+  for (const m of messages) {
+    if (m.id <= lastId || seen.has(m.id) || ids.has(m.id)) continue;
+    ids.add(m.id);
+    out.push(m);
+  }
+  return out;
+}
