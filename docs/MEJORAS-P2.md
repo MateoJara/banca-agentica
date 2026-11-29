@@ -8,6 +8,13 @@ toca a otros y cómo se trabaja sin pisar a nadie.
 **Para el Claude de cualquier integrante:** si tu tarea toca una de las carpetas de abajo o los
 archivos que dicen "integración", lee este documento antes y avisa a P2.
 
+**Indicaciones de Mateo (PO), sáb 28 en la noche. Mandan sobre todo lo demás de este documento:**
+- H-70 (`/reglas`) y H-72 (comparador) son carpetas nuevas y **leen de lo que ya está en `main`**
+  (seed, reglas, motor, orquestador, `getFxRate`, resumen): no copian ni reescriben datos ni lógica.
+- H-73 (`fast-check`) aprobada. El cambio en `package.json` es una línea y lo hace P2.
+- **No se hacen funciones de D15** (la antigua "mejora 5" de la propuesta): el resumen quincenal lo
+  hizo otra sesión (fase 6, ya en `main`) y la alerta del dólar ya está hecha.
+
 ## Las cuatro mejoras
 
 | ID | Mejora | Criterio de la rúbrica | Est. | Carpetas (nuevas) |
@@ -51,12 +58,13 @@ siempre 300 mil" responde que se cambia desde el panel, pero no había dónde.
   de "¿me alcanza?", con pruebas; dos sesiones no ven las reglas de la otra.
 
 ### H-72 Comparador de perfiles
-Una vista para el jurado: el mismo mes de Laura (el pago en dólares y los gastos del guion) pasado por
-tres perfiles de reglas, **Cuidadosa**, **Equilibrada** y **Ahorradora**, lado a lado. Muestra qué
+Una vista para el jurado: el mismo mes de Laura con las cifras del guion v2 (el pago de USD 1.800, su
+reparto y el dólar que sube a $4.200) pasado por tres perfiles de reglas, **Cuidadosa**, **Equilibrada** y **Ahorradora**, lado a lado. Muestra qué
 propondría el agente en cada uno, cuánto iría a cada sobre y dónde un tope recorta o frena.
 
-- Corre las funciones puras del motor sobre una copia en memoria: **no guarda nada**, no crea
-  propuestas ni toca la demo de nadie.
+- Corre las funciones puras del motor que ya están en `main` (reparto del pago, alerta de tasa, topes)
+  sobre una copia en memoria: **no guarda nada**, no crea propuestas ni toca la demo de nadie. Los
+  perfiles solo cambian parámetros de reglas que ya existen; no hay lógica de plata nueva.
 - No es el "simulador ¿y si?" del Won't: Laura no simula sus decisiones. Es una vista fija que explica
   cómo las reglas cambian lo que hace el agente (ver D17).
 - Lista cuando: los tres perfiles dan resultados distintos, cada número coincide con lo que haría el
@@ -67,8 +75,9 @@ Miles de saldos, porcentajes y topes al azar comprueban invariantes del motor: n
 del saldo ni del espacio que deja el tope, el saldo final cuadra al peso y ningún monto sale con más
 de dos decimales.
 
-- Necesita `fast-check` como dependencia de desarrollo: `package.json` y `package-lock.json` son de P1,
-  así que va por issue `para:belo` antes de instalar.
+- Necesita `fast-check` como dependencia de desarrollo. Mateo (P1) lo aprobó: P2 agrega la línea en
+  `package.json` (y el `package-lock.json` que genera `npm install`) en un commit propio, sin tocar
+  ninguna otra dependencia.
 - Lista cuando: corren en `npm test` en menos de 5 s y el CI sigue verde.
 
 ## Lo que toca a otros (no lo cambia P2)
@@ -78,10 +87,10 @@ de dos decimales.
 | Línea de integración en `src/lib/orchestrator/index.ts` (H-71) | P2, de acuerdo con Mateo | Aviso en el chat y commit propio |
 | `getCushion` lee las reglas editables (H-71) | P3 | Issue `para:agente` |
 | "Deja siempre 300 mil" guarda el colchón en `src/lib/rules/` (H-71 + H-34) | P3 | Mismo issue |
-| `fast-check` en `package.json` (H-73) | P1 | Issue `para:belo` |
+| `fast-check` en `package.json` (H-73) | P2, aprobado por P1 | Commit propio, solo esa dependencia |
 | Links a `/reglas` y `/perfiles` desde la página de inicio | P4 | Comentario en el issue #19 |
 | Rutas nuevas en el README | P4 | Issue `para:interfaz` cuando estén en `main` |
-| Guion del video: posible clip de 10 s de `/reglas` o `/perfiles` | P4 | Lo decide P4 al reescribir el guion con D15; P2 no edita `docs/GUION.md` |
+| Guion del video: posible clip de 10 s de `/reglas` o `/perfiles` | P4 | El guion v2 (D15) no tiene espacio reservado; P4 decide si entra. P2 no edita `docs/GUION.md` |
 | `docs/ESTADO.md` "Sigue abierto: deja siempre 300 mil" | P4 | Se cierra cuando H-71 y el issue de P3 estén en `main` |
 
 ## Cómo trabaja P2 sin pisar a nadie
@@ -91,7 +100,8 @@ de dos decimales.
 | `src/app/reglas/`, `src/app/perfiles/`, `src/lib/rules/`, `src/lib/profiles/` | Solo P2 | A `main` cuando esté listo (abajo) |
 | Archivos nuevos `src/lib/engine/*.property.test.ts` | Solo P2 | A `main` cuando esté listo |
 | Archivos existentes de `src/lib/engine/` y `src/lib/orchestrator/` | Mateo los está cambiando (D15) | P2 no los toca; si hace falta, se habla con Mateo antes |
-| `src/lib/agent/`, `src/app/panel/`, `src/app/page.tsx`, `package.json`, `src/contratos/`, `docs/GUION.md` | P3, P4, P1 | Issue con su etiqueta |
+| `src/lib/agent/`, `src/app/panel/`, `src/app/page.tsx`, `package.json` (salvo la línea de `fast-check`), `src/contratos/`, `docs/GUION.md` | P3, P4, P1 | Issue con su etiqueta |
+| Funciones nuevas de D15 (resumen, alertas, recordatorios) | Mateo y su otra sesión | P2 no las hace (indicación de Mateo) |
 
 1. Antes de empezar cada historia: `git pull`, leer `docs/ESTADO.md`, `docs/DECISIONES.md` y los issues
    `para:reglas`.
