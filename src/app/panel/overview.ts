@@ -4,7 +4,7 @@
 import Decimal from 'decimal.js';
 import type { Money, OpStatus, Rule, WatchEvent } from '@/contratos';
 import { formatMoney } from '@/lib/format';
-import { capLimitsFromRules, sumMoved, type MovedItem } from '@/lib/engine/caps';
+import { capLimitsFromRules, copValue, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import { toDecimal } from '@/lib/engine/money';
 import type { LogEntry } from './bitacora';
 
@@ -14,9 +14,14 @@ export type CapUsage = { limit: string; used: string; percent: number };
 
 export function capsUsage(rules: readonly Rule[], log: readonly LogEntry[], now: string): { daily: CapUsage; monthly: CapUsage } {
   const limits = capLimitsFromRules(rules);
-  const items: MovedItem[] = log
-    .filter(({ proposal, operation }) => operation && COUNTS_AGAINST_CAPS.includes(operation.status) && proposal.action !== 'envelope_only')
-    .map(({ proposal, operation }) => ({ amount: proposal.amount, at: operation!.updatedAt }));
+  const items: MovedItem[] = [];
+  for (const { proposal, operation } of log) {
+    if (!operation || !COUNTS_AGAINST_CAPS.includes(operation.status) || proposal.action === 'envelope_only') continue;
+    // En pesos: una conversión desde dólares (reparto del pago, alerta del dólar) cuenta por su
+    // equivalente, igual que en el orquestador (D15, copValue). Antes se ignoraba y la barra marcaba de menos.
+    const value = copValue(proposal);
+    if (value) items.push({ amount: { amount: value.toFixed(2), currency: 'COLt' }, at: operation.updatedAt });
+  }
   const moved = sumMoved(items, now);
   const usage = (limit: string, used: string): CapUsage => {
     const l = toDecimal(limit);

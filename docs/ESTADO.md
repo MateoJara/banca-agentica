@@ -39,10 +39,11 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
   las cuatro variables `META_WA_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_APP_SECRET` y
   `META_WEBHOOK_VERIFY_TOKEN`. Cómo comprobar: https://banca-agentica-sandy.vercel.app/api/salud debe decir
   `"whatsapp":"meta"`. El token temporal de Meta dura unas 24 h (se generó el sáb 28 hacia las 10 p.m.).
-- [ ] **Barra de topes del panel** (quien lleve `src/app/panel`). `capsUsage` en `src/app/panel/overview.ts`
-  solo suma operaciones en pesos. El reparto del pago es una conversión desde dólares y el orquestador sí
-  la cuenta contra los topes por su equivalente en pesos (`copValue`). La barra "Límite diario" puede
-  marcar menos de lo usado. Sin probar: confirmarlo aprobando un reparto y mirando la barra.
+- [x] **Barra de topes del panel** (resuelto por P2, dom 29 2:45 a.m., con permiso de Jose; avisar al dueño
+  de `src/app/panel`). `capsUsage` en `src/app/panel/overview.ts` solo sumaba operaciones en pesos: tras
+  aprobar el reparto del pago ($3.000.000) la barra marcaba $0. Ahora cuenta el equivalente en pesos
+  (`copValue`), igual que el orquestador. Prueba: `src/e2e/topes-panel.test.ts`; en el panel local marca
+  $3.000.000 / $8.000.000 (38%).
 - [ ] **README** (P4). P2 agregó líneas en la tabla de rutas (`/reglas`, `/perfiles`, `/api/chat`,
   `/api/belo-mcp`, `/api/salud`). Revisar la redacción.
 - [ ] **Botones sin nombre en el chat** (dueño del chat). Cuatro botones de `src/app/chat/ChatClient.tsx` no
