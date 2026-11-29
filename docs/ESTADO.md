@@ -24,6 +24,11 @@ está al día con `main`, con 1.345 pruebas en verde y `/api/salud` en `"ok":tru
 | 7 | Copia del documento maestro en claude.ai: la fuente de verdad ahora es `docs/DOCUMENTO-MAESTRO.md` (historia de Francisco remoto, D15 y D27) | Mateo | Actualizar el artifact o poner un aviso que mande al repo |
 | 8 | Limpieza de Meta y Supabase (incluida la fila vieja `laura`) | Jose | A más tardar el 3 dic; pasos en el aviso de abajo |
 
+**Revisión en celular (P3, 4:00 p.m.):** a 375 px `/panel` se salía de lado (409 px: la cuadrícula de las dos
+columnas no tenía `grid-cols-1` y una fila larga de la bitácora la ensanchaba); en la barra de pestañas del celular
+"Historial" quedaba cortado (ahora caben las cinco); y en `/historial` la línea de cada movimiento se cortaba justo
+en la categoría y el origen (ahora pasa a una segunda línea). Lint, tipos, build y 1.345 pruebas en verde.
+
 **Revisión final (P2, 3:00 p.m.):** `/historial` mostraba los cambios de pesos a dólares como "Cambio de dólares a pesos"
 (con la misma cifra en las dos puntas) y los sumaba en "Cambiaste a pesos"; ahora cada uno lleva su dirección y la caja
 solo cuenta lo que pasó a pesos. En un cambio de moneda, "Te quedarían $X en pesos" decía lo libre como si fuera todo

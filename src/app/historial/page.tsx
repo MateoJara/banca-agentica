@@ -28,7 +28,7 @@ function Amount({ m }: { m: PaymentRow }) {
   if (m.group === 'cambio') {
     // De dólares a pesos se sabe cuántos pesos llegaron; de pesos a dólares la fila solo guarda los pesos que salieron
     return (
-      <span className="text-right text-sm font-semibold text-belo-ink">
+      <span className="shrink-0 text-right text-sm font-semibold text-belo-ink">
         {own} <span aria-hidden="true">→</span>
         <span className="sr-only">a</span>{' '}
         <span className="block text-xs font-medium text-belo-mint-ink">
@@ -39,7 +39,7 @@ function Amount({ m }: { m: PaymentRow }) {
   }
   const sign = m.tipo === 'ingreso' ? '+' : '−';
   return (
-    <span className={`text-right text-sm font-semibold ${m.tipo === 'ingreso' ? 'text-belo-mint-ink' : 'text-belo-ink'}`}>
+    <span className={`shrink-0 text-right text-sm font-semibold ${m.tipo === 'ingreso' ? 'text-belo-mint-ink' : 'text-belo-ink'}`}>
       {sign}
       {own}
       {m.moneda === 'USDT' && <span className="block text-xs font-normal text-belo-faint">{pesos(m.monto_cop)}</span>}
@@ -198,7 +198,7 @@ export default async function HistorialPage({
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: m.color }} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-belo-ink">{m.descripcion}</span>
-                      <span className="block truncate text-xs text-belo-faint">
+                      <span className="block text-xs text-belo-faint">
                         {when.format(new Date(m.fecha))} · {m.label}
                         {m.contraparte?.startsWith('@') ? ` · ${m.contraparte}` : ''}
                         {m.origen !== 'ejemplo' ? ` · ${ORIGIN_LABEL[m.origen]}` : ''}
