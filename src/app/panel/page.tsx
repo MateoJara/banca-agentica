@@ -86,7 +86,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
                 inputMode="decimal"
                 required
                 placeholder="45000"
-                aria-label="Monto en pesos"
+                aria-label="Monto"
                 className={`${input} w-full font-mono`}
               />
             </div>
