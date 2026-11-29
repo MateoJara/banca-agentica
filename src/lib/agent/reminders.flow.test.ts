@@ -66,3 +66,25 @@ describe('la IA no promete lo que no hizo', () => {
     expect(safeReply('Listo, te lo recuerdo', { hasAction: true })).toBe('Listo, te lo recuerdo');
   });
 });
+
+describe('barandales de la IA (revisión)', () => {
+  it.each(['¡Listo, ya te cambié los dólares!', '¡Ya está!', 'Ya quedó.', 'Te mandé la plata a tu mamá'])(
+    'sin acción descarta "%s"',
+    (t) => {
+      expect(safeReply(t)).toBeNull();
+    },
+  );
+  it('con una acción que solo propone (cambiar, enviar), tampoco puede darlo por hecho', () => {
+    expect(safeReply('Ya te cambié los dólares', { hasAction: true, actionType: 'convert' })).toBeNull();
+    expect(safeReply('Va, te armo la propuesta', { hasAction: true, actionType: 'convert' })).toBe('Va, te armo la propuesta');
+  });
+  it('con una acción que se hace de una vez (crear meta, recordatorio), sí', () => {
+    expect(safeReply('Listo, ya te la guardé', { hasAction: true, actionType: 'create_goal' })).toBe('Listo, ya te la guardé');
+  });
+  it.each(['Tienes como doscientos mil pesos libres', 'Ahorras el veinte por ciento', 'Son unas cincuenta lucas'])(
+    'cifras en palabras: descarta "%s"',
+    (t) => {
+      expect(safeReply(t)).toBeNull();
+    },
+  );
+});

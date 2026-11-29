@@ -110,3 +110,37 @@ describe('herramientas de punta a punta', () => {
     expect(await say('¿en qué he gastado?')).toContain('En esta quincena gastaste $350.000 por tu cuenta');
   });
 });
+
+describe('parseTool: frases de la revisión', () => {
+  it('"2 mil dólares" son USD 2.000, no 2', () => {
+    expect(parseTool('cambia 2 mil dólares a pesos')).toEqual({ type: 'convert', amount: { amount: '2000.00', currency: 'USDT' }, to: 'COLt' });
+    expect(parseTool('cambia 1,5 mil dolares a pesos')?.type === 'convert' && parseTool('cambia 1,5 mil dolares a pesos')).toMatchObject({ amount: { amount: '1500.00' } });
+  });
+  it('el punto final y el "porfa" no estorban', () => {
+    expect(parseTool('cambia 100 dólares a pesos.')?.type).toBe('convert');
+    expect(parseTool('aparta 200 mil para el viaje, porfa')).toMatchObject({ type: 'save_to_goal', goal: 'viaje' });
+  });
+  it('"la mitad de mis 100 dólares" no es un monto claro: va a la conversación', () => {
+    expect(parseTool('cambia la mitad de mis 100 dolares a pesos')).toBeNull();
+  });
+  it('el nombre de la meta llega hasta la cifra', () => {
+    expect(parseTool('quiero ahorrar para la casa de mis sueños de 200 millones')).toMatchObject({
+      type: 'create_goal',
+      name: 'Casa de mis sueños',
+      target: { amount: '200000000.00', currency: 'COLt' },
+    });
+  });
+});
+
+describe('metas y ahorro (revisión)', () => {
+  it('"Viajé" no crea una segunda meta con el mismo id que "Viaje"', () => {
+    const r = getOrchestrator().addGoal(LAURA_ID, 'Viajé', { amount: '1000000.00', currency: 'COLt' });
+    expect(r).toMatchObject({ ok: false });
+  });
+  it('con el ahorro en 12,5% sugiere un número entero que sí se entiende', async () => {
+    await say('sube el ahorro a 12%');
+    const r = await say('quiero ahorrar más');
+    expect(r).toContain('sube el ahorro a 17%');
+    expect(parseTool('sube el ahorro a 17%')?.type).toBe('edit_rule');
+  });
+});

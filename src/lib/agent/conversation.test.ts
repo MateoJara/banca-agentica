@@ -117,3 +117,20 @@ describe('router con conversación', () => {
     expect(proposeTransfer).toHaveBeenCalledWith('laura', { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' });
   });
 });
+
+describe('la IA no aprueba ni rechaza (revisión)', () => {
+  it('"sí, pero la mitad" con answer 1 no aprueba: queda solo la frase', async () => {
+    const r = await converse('sí, pero mejor la mitad', {
+      llm: fakeLlm('{"reply":"¿Quieres que te proponga solo una parte?","action":{"type":"answer","option":1}}'),
+      ...ctx,
+    });
+    expect(r).toEqual({ reply: '¿Quieres que te proponga solo una parte?', command: null });
+  });
+  it('rechazar tampoco; dejar para después sí', async () => {
+    expect((await converse('no sé', { llm: fakeLlm('{"reply":"Tranqui","action":{"type":"answer","option":3}}'), ...ctx }))?.command).toBeNull();
+    expect((await converse('luego miro', { llm: fakeLlm('{"reply":"Va","action":{"type":"answer","option":2}}'), ...ctx }))?.command).toEqual({
+      type: 'answer',
+      option: 2,
+    });
+  });
+});

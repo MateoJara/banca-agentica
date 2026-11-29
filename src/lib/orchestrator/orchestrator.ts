@@ -283,16 +283,17 @@ export class Orchestrator {
       return { ok: false, reason: 'El valor de la meta debe ser mayor que cero' };
     }
     const list = this.envelopes(userId);
-    if (list.some((e) => e.name.toLowerCase() === clean.toLowerCase())) {
-      return { ok: false, reason: `Ya tienes una meta que se llama ${clean}` };
-    }
-    if (list.length >= 12) return { ok: false, reason: 'Ya tienes muchas metas; termina o borra una antes' };
     const slug = clean
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
+    // Se compara por el id (sin tildes ni may\u00fasculas): "Viaj\u00e9" y "Viaje" ser\u00edan la misma meta
+    if (list.some((e) => e.id === `env-${slug}` || e.name.toLowerCase() === clean.toLowerCase())) {
+      return { ok: false, reason: `Ya tienes una meta que se llama ${clean}` };
+    }
+    if (list.length >= 12) return { ok: false, reason: 'Ya tienes muchas metas; termina o borra una antes' };
     const goal: Envelope = {
       id: `env-${slug || this.deps.store.nextId('meta')}`,
       name: clean.replace(/^./, (c) => c.toUpperCase()),

@@ -11,18 +11,24 @@ function normalize(text: string): string {
     .toLowerCase()
     .replace(/[¿?¡!;:*]/g, ' ')
     .replace(/\s+/g, ' ')
+    .trim()
+    // El punto final y el "porfa" del final no cambian lo que pide: "aparta 200 mil para el viaje, porfa."
+    .replace(/[.,]+$/, '')
+    .replace(/,?\s*(porfa|por favor|plis|please|gracias)$/, '')
+    .replace(/[.,]+$/, '')
     .trim();
 }
 
-/** "100", "100,50", "1.000" (dólares) → "100.00". null si no hay número. */
+/** "100", "100,50", "1.000", "2 mil", "1,5 mil" (dólares) → "100.00". null si no hay número. */
 function parseUsd(raw: string): string | null {
-  const m = /(\d[\d.,]*)/.exec(raw);
+  const m = /(\d[\d.,]*)\s*(mil|k|millones|millon)?\b/.exec(raw);
   if (!m) return null;
   let n = m[1].replace(/[.,]$/, '');
-  if (/^\d{1,3}([.,]\d{3})+$/.test(n)) n = n.replace(/[.,]/g, '');
+  const mult = m[2] === 'mil' || m[2] === 'k' ? 1000 : m[2] ? 1_000_000 : 1; // multiplicador, no plata
+  if (mult === 1 && /^\d{1,3}([.,]\d{3})+$/.test(n)) n = n.replace(/[.,]/g, '');
   else n = n.replace(',', '.');
   try {
-    const d = new Decimal(n);
+    const d = new Decimal(n).times(mult);
     return d.gt(0) ? d.toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed(2) : null;
   } catch {
     return null;
@@ -67,28 +73,30 @@ export function parseTool(text: string): ToolCommand | null {
 
   // Cambia 100 dólares a pesos
   const toCop = new RegExp(`^(?:cambia|cambiame|cambiar|pasa|pasame|pasar|convierte|convierteme|vende|vendeme) (.+?) ${DOLARES} a pesos$`).exec(t);
-  if (toCop) {
+  // "la mitad de mis 100 dolares" o "todo" no es un monto claro: eso lo resuelve la conversacion
+  const vague = /\b(mitad|todo|toda|todos|resto|parte|algo|un poco|poquito)\b/.test(t);
+  if (toCop && !vague) {
     const amount = parseUsd(toCop[1]);
     if (amount) return { type: 'convert', amount: { amount, currency: 'USDT' }, to: 'COLt' };
   }
   // Pasa 500 mil a dólares
   const toUsd = new RegExp(`^(?:cambia|cambiame|cambiar|pasa|pasame|pasar|convierte|convierteme|compra|comprame) (.+?)(?: pesos)? a ${DOLARES}$`).exec(t);
-  if (toUsd) {
+  if (toUsd && !vague) {
     const amount = parseAmountCop(toUsd[1]);
     if (amount) return { type: 'convert', amount: { amount, currency: 'COLt' }, to: 'USDT' };
   }
 
   // Aparta 200 mil para el viaje
   const goal = /^(?:aparta|apartame|guarda|guardame|separa|separame|abona|abonale|mete|metele) (.+?) (?:para|a) (?:la meta |mi meta |el |la |mi )?(.{2,40})$/.exec(t);
-  if (goal) {
+  if (goal && !vague) {
     const dollars = new RegExp(`\\b${DOLARES}\\b`).test(goal[1]);
     const amount = dollars ? parseUsd(goal[1]) : parseAmountCop(goal[1]);
     if (amount) return { type: 'save_to_goal', goal: goal[2], amount: { amount, currency: dollars ? 'USDT' : 'COLt' } };
   }
 
   // Quiero ahorrar para un viaje a Cartagena de 2 millones / crea una meta para un computador de 3 millones
-  const newGoal = /^(?:quiero|quisiera|voy a|me gustaria|ayudame a) ahorrar para (?:un |una |el |la |mi )?(.{2,40}?) (?:de|por|que cuesta|que vale) (.+)$/.exec(t) ??
-    /^(?:crea|creame|crear|haz|hazme|abre|abreme) (?:una )?meta (?:para |de )?(?:un |una |el |la |mi )?(.{2,40}?) (?:de|por) (.+)$/.exec(t);
+  const newGoal = /^(?:quiero|quisiera|voy a|me gustaria|ayudame a) ahorrar para (?:un |una |el |la |mi )?(.{2,40}) (?:de|por|que cuesta|que vale) (.+)$/.exec(t) ??
+    /^(?:crea|creame|crear|haz|hazme|abre|abreme) (?:una )?meta (?:para |de )?(?:un |una |el |la |mi )?(.{2,40}) (?:de|por) (.+)$/.exec(t);
   if (newGoal) {
     const dollars = new RegExp(`\\b${DOLARES}\\b`).test(newGoal[2]);
     const amount = dollars ? parseUsd(newGoal[2]) : parseAmountCop(newGoal[2]);

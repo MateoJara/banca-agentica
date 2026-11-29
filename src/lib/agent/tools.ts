@@ -137,7 +137,13 @@ export async function runTool(userId: string, cmd: ToolCommand, deps: ToolDeps):
       const txs = await deps.transactions(userId);
       const income = lastIncomeUsdt(txs, deps.agentOpPrefix);
       const now = new Decimal(income).times(save).div(100).toDecimalPlaces(2, Decimal.ROUND_DOWN);
-      const next = Math.min(Number(save) + 5, 60); // propuesta de subir 5 puntos (porcentaje, no plata)
+      if (Number(save) >= 55) {
+        return [
+          `Ya apartas el ${save}% de cada pago para ahorro (${usd(now)} de un pago de ${usd(income)}): es bastante.`,
+          'Si quieres darle nombre a ese ahorro, dime por ejemplo *quiero ahorrar para un viaje de 2 millones*.',
+        ].join('\n');
+      }
+      const next = Math.floor(Number(save)) + 5; // propuesta de subir 5 puntos enteros (porcentaje, no plata)
       const nextUsd = new Decimal(income).times(next).div(100).toDecimalPlaces(2, Decimal.ROUND_DOWN);
       return [
         `Hoy apartas el ${save}% de cada pago para ahorro: de un pago de ${usd(income)} son ${usd(now)}, y se quedan en dólares.`,
@@ -215,11 +221,15 @@ export async function runTool(userId: string, cmd: ToolCommand, deps: ToolDeps):
         )
         .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
       if (spent.length === 0) return 'En esta quincena no veo gastos por tu cuenta. ¡Bien ahí!';
-      const total = spent
-        .filter((t) => t.amount.currency === 'COLt')
-        .reduce((s, t) => s.plus(t.amount.amount), new Decimal(0));
+      // Total por moneda: pesos y dólares no se suman entre sí
+      const totalIn = (c: Currency) =>
+        spent.filter((t) => t.amount.currency === c).reduce((s, t) => s.plus(t.amount.amount), new Decimal(0));
+      const totals = [
+        ...(totalIn('COLt').gt(0) ? [cop(totalIn('COLt'))] : []),
+        ...(totalIn('USDT').gt(0) ? [usd(totalIn('USDT'))] : []),
+      ].join(' y ');
       const top = spent.slice(0, 5).map((t) => `• ${t.description ?? t.counterparty ?? 'Gasto'}: ${money(t.amount)}`);
-      return [`En esta quincena gastaste ${cop(total)} por tu cuenta. Lo último:`, ...top].join('\n');
+      return [`En esta quincena gastaste ${totals} por tu cuenta. Lo último:`, ...top].join('\n');
     }
 
     case 'rules':
