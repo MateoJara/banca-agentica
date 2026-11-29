@@ -307,8 +307,9 @@ a.belo-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(15, 
 }
 }
 
-/* Foco visible con teclado en todo lo que se pueda pulsar (accesibilidad) */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+/* Foco visible con teclado en todo lo que se pueda pulsar (accesibilidad). Los campos de texto ya
+   tienen su propio borde morado al enfocarlos */
+:where(a, button, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--color-belo-violet);
   outline-offset: 2px;
 }

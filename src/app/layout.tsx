@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fragment_Mono, Inter, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import "./globals.css";
 import { ChatFab } from "@/components/ChatFab";
@@ -24,6 +24,14 @@ const sofia = Sofia_Sans_Extra_Condensed({
 export const metadata: Metadata = {
   title: "Banca agéntica",
   description: "Agente de ahorro cotidiano por WhatsApp sobre Belo",
+};
+
+// En el celular, al abrir el teclado se achica la pantalla (y no la tapa): el campo del chat queda a la vista
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+  themeColor: "#0f0f0f",
 };
 
 export default function RootLayout({
