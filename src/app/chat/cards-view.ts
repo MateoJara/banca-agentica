@@ -16,10 +16,13 @@ export function proposalDestination(card: Pick<ProposalCard, 'action' | 'toCurre
   return 'Apartar en tu sobre';
 }
 
-/** El contexto de la propuesta sin lo que la tarjeta ya muestra (la propuesta y el saldo) ni las viñetas. */
+/**
+ * El contexto de la propuesta sin lo que la tarjeta ya muestra (la propuesta y el saldo) ni las viñetas.
+ * Se deja la línea de "Te propongo…" cuando dice cuánto recibe (alerta del dólar): es el dato que importa.
+ */
 export function proposalContext(lines: readonly string[]): string[] {
   return lines
-    .filter((l) => !l.startsWith('Te propongo') && !l.startsWith('Te quedarían'))
+    .filter((l) => (!l.startsWith('Te propongo') || l.includes('recibes')) && !l.startsWith('Te quedarían'))
     .map((l) => l.replace(/^•\s*/, ''));
 }
 

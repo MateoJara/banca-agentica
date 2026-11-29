@@ -20,24 +20,60 @@ export class GeminiClient implements LlmClient {
   ) {}
 
   async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS }: Parameters<LlmClient['complete']>[0]) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
-    const res = await this.fetchFn(url, {
-      method: 'POST',
-      // La llave va en un encabezado, nunca en la URL
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: { temperature: 0, ...(json ? { responseMimeType: 'application/json' } : {}) },
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) throw new Error(`Gemini respondió ${res.status}`);
-    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    if (!text) throw new Error('Gemini no devolvió texto');
-    return text;
+    // Un solo plazo para todo, reintentos incluidos
+    const deadline = Date.now() + timeoutMs;
+    let lastError: Error = new Error('Gemini no respondió');
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const left = deadline - Date.now();
+      if (left < 800) break;
+      const res = await this.fetchFn(this.url(), {
+        method: 'POST',
+        // La llave va en un encabezado, nunca en la URL
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: {
+            temperature: 0,
+            ...(json ? { responseMimeType: 'application/json' } : {}),
+            // Sin "pensar" antes de responder: es lo que más demora a estos modelos y aquí no hace falta
+            ...(GeminiClient.thinkingConfigOk ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
+        }),
+        signal: AbortSignal.timeout(left),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+        const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+        if (!text) throw new Error('Gemini no devolvió texto');
+        return text;
+      }
+      lastError = new Error(`Gemini respondió ${res.status}`);
+      // Si este modelo no acepta thinkingConfig, se recuerda y se repite sin él
+      if (res.status === 400 && GeminiClient.thinkingConfigOk) {
+        const detail = await res.text().catch(() => '');
+        if (/thinking/i.test(detail)) {
+          GeminiClient.thinkingConfigOk = false;
+          continue;
+        }
+        throw lastError;
+      }
+      // Saturado o con límite: un reintento corto si queda tiempo
+      if (res.status === 503 || res.status === 429 || res.status === 500) {
+        await new Promise((r) => setTimeout(r, 300));
+        continue;
+      }
+      throw lastError;
+    }
+    throw lastError;
   }
+
+  private url(): string {
+    return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
+  }
+
+  // Compartido por proceso: si el modelo rechaza thinkingConfig una vez, no se vuelve a mandar
+  static thinkingConfigOk = true;
 }
 
 /** El cliente según las variables de entorno, o null para trabajar solo con regex y plantillas. */

@@ -71,12 +71,18 @@ describe('router + intérprete', () => {
     expect(r).toContain('$870.000 por encima de tu colchón');
   });
 
-  it('IA caída → respuesta de regex (no entendí + menú)', async () => {
+  it('IA caída → el respaldo igual entiende la compra con precio ("280 lucas" = 280 mil)', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const r = await handleMessage(msg('quiero unos tenis de 280 lucas'), {
       ...base,
       interpret: (t) => interpret(t, fakeLlm(new Error('429'))),
     });
+    expect(r).toContain('Después de gastar $280.000');
+  });
+
+  it('IA caída y nada conocido → menú con ejemplos', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await handleMessage(msg('asdf qwer'), { ...base, interpret: (t) => interpret(t, fakeLlm(new Error('429'))) });
     expect(r).toBe(NO_ENTENDI);
   });
 

@@ -31,6 +31,9 @@ describe('proposalContext y proposalLabel', () => {
       ]),
     ).toEqual(['¡Te llegó tu pago de USD 1.800!', 'Impuestos: USD 270 (15%)']);
   });
+  it('en la alerta del dólar deja la línea que dice cuánto recibe', () => {
+    expect(proposalContext(['Te propongo cambiar USD 220 y recibes $925.050.'])).toEqual(['Te propongo cambiar USD 220 y recibes $925.050.']);
+  });
   it('no repite "Propuesta" en el rótulo', () => {
     expect(proposalLabel('Propuesta')).toBe('Propuesta');
     expect(proposalLabel('Alerta del dólar')).toBe('Propuesta · Alerta del dólar');

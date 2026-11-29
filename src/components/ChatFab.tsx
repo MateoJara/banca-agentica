@@ -13,9 +13,10 @@ export function ChatFab() {
     <Link
       href="/chat"
       aria-label="Abrir el chat con el agente"
-      className="belo-btn belo-btn-primary belo-fab fixed bottom-5 right-5 z-40 !px-5 !py-3 text-base shadow-xl shadow-belo-violet/40"
+      className="belo-btn belo-btn-primary belo-fab fixed bottom-4 right-4 z-40 size-14 !p-0 text-base shadow-xl shadow-belo-violet/40 sm:bottom-5 sm:right-5 sm:size-auto sm:!px-5 sm:!py-3"
     >
-      <Icon name="spark" size={18} /> Hablar con el agente
+      {/* En el celular queda solo el ícono para no tapar los formularios */}
+      <Icon name="spark" size={20} /> <span className="hidden sm:inline">Hablar con el agente</span>
     </Link>
   );
 }

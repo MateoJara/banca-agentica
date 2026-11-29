@@ -5,6 +5,8 @@ import Decimal from 'decimal.js';
 
 const MULTIPLIERS: Record<string, string> = {
   mil: '1000',
+  lucas: '1000', // "280 lucas" = 280 mil
+  luca: '1000',
   k: '1000',
   millon: '1000000',
   millones: '1000000',
@@ -30,7 +32,7 @@ export function parseAmountCop(text: string): string | null {
   const words = /\b(un|medio)\s+(millon|palo)\b/.exec(t);
 
   // cifra con multiplicador opcional: "280 mil", "1,3 millones", "$280.000", "280k"
-  const num = /\$?\s*(\d[\d.,]*)\s*(mil|millones|millon|palos|palo|k|m)?\b/.exec(t);
+  const num = /\$?\s*(\d[\d.,]*)\s*(mil|millones|millon|palos|palo|lucas|luca|k|m)?\b/.exec(t);
 
   if (num && (!words || num.index < words.index)) {
     const raw = num[1].replace(/[.,]$/, '');

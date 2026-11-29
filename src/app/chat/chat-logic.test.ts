@@ -66,6 +66,12 @@ describe('openCardIndex', () => {
     expect(openCardIndex([propuesta, laura, agente, aviso])).toBe(3);
     expect(openCardIndex([propuesta, saldo])).toBe(0);
   });
+  it('un texto del agente que pide *sí, adelante* también muestra botones; uno con error no', () => {
+    const pide = { from: 'agente' as const, text: 'Te recuerdo el internet. ¿Lo pago? Dime *sí, adelante* o *no, gracias*.' };
+    expect(openCardIndex([propuesta, laura, pide])).toBe(2);
+    expect(openCardIndex([{ ...pide, error: true }])).toBe(-1);
+    expect(openCardIndex([{ from: 'laura' as const, text: 'Dime *sí, adelante*' }])).toBe(-1);
+  });
   it('si Laura escribió después, los botones se ocultan', () => {
     expect(openCardIndex([propuesta, laura])).toBe(-1);
     expect(openCardIndex([propuesta, laura, agente])).toBe(-1);

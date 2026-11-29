@@ -322,7 +322,17 @@ a.belo-card:hover { transform: translateY(-3px); border-color: rgba(169, 139, 25
 .belo-pop { animation: belo-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .belo-fab { animation: belo-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s backwards, belo-ring 2.6s ease-out 1.6s infinite; }
 
+/* Puntos de "escribiendo…" del agente */
+@keyframes belo-typing {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+.belo-typing > span { animation: belo-typing 1.2s ease-in-out infinite; }
+.belo-typing > span:nth-child(2) { animation-delay: 0.15s; }
+.belo-typing > span:nth-child(3) { animation-delay: 0.3s; }
+
 @media (prefers-reduced-motion: reduce) {
+  .belo-typing > span,
   .belo-band, header .belo-display, header .belo-display + p, header .belo-label, nav[aria-label='Principal'],
   main > div > *, main > .belo-card, .belo-bar > span, .belo-pop, .belo-fab {
     animation: none !important;
@@ -331,3 +341,18 @@ a.belo-card:hover { transform: translateY(-3px); border-color: rgba(169, 139, 25
   a.belo-card:hover, .belo-btn:hover:not(:disabled) { transform: none; }
 }
 }
+
+/* Foco visible con teclado en todo lo que se pueda pulsar (accesibilidad). Los campos de texto ya
+   tienen su propio borde morado al enfocarlos */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-belo-violet);
+  outline-offset: 2px;
+}
+/* Sobre fondo oscuro (barra superior, tarjeta destacada) el foco va en menta */
+:where(nav[aria-label='Principal'], .belo-feature, .belo-band) :where(a, button):focus-visible {
+  outline-color: var(--color-belo-mint);
+}
+
+/* Filas que se desplazan de lado (atajos del chat, pestañas en el celular) sin barra gris */
+.belo-noscroll { scrollbar-width: none; }
+.belo-noscroll::-webkit-scrollbar { display: none; }

@@ -24,6 +24,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Worktrees de otras sesiones de Claude: tienen su propio .next y su propio lint
+      ".claude/**",
     ],
   },
 ];

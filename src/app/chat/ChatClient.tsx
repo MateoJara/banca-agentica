@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
-import { CardView } from './ChatCards';
+import { Actions, CardView } from './ChatCards';
 import { openCardIndex, splitAgentText, splitBold } from './chat-logic';
 import { canSpeak, RATES, speak, stopSpeaking, useDictation } from './voice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -78,12 +78,14 @@ export function ChatClient() {
   const [canRead, setCanRead] = useState(false);
   const [rate, setRate] = useState<number>(1);
   const dictation = useDictation(setText);
-  const endRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Baja al último mensaje moviendo solo la lista: scrollIntoView movía también la página entera
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [msgs]);
+    const el = listRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: msgs.length > 2 ? 'smooth' : 'auto' });
+  }, [msgs, sending]);
 
   // Lectura en voz alta (opcional): solo lo que llega después de activarla, y se corta al apagarla
   useEffect(() => {
@@ -195,18 +197,21 @@ export function ChatClient() {
   }
 
   return (
-    <section className="belo-card flex h-[calc(100dvh-15rem)] min-h-[540px] flex-col overflow-hidden">
-      <header className="flex items-center gap-3 border-b px-5 py-4">
-        <span className="relative grid size-11 place-items-center rounded-2xl bg-belo-violet text-white">
+    <section className="belo-card flex h-[calc(100dvh-6rem)] min-h-[420px] flex-col overflow-hidden !rounded-[1.25rem] sm:h-[calc(100dvh-12rem)] sm:min-h-[540px] sm:!rounded-3xl">
+      <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-5 sm:py-4">
+        <span className="relative grid size-10 shrink-0 place-items-center rounded-2xl bg-belo-violet text-white sm:size-11">
           <Icon name="spark" />
           <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-belo-card bg-belo-mint" />
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-base font-bold tracking-tight text-belo-ink">
-            Asistente de ahorro
-            <span className="belo-chip belo-chip-mint">En línea</span>
+            <span className="truncate">Asistente de ahorro</span>
+            <span className="belo-chip belo-chip-mint hidden sm:inline-flex">En línea</span>
           </h1>
-          <p className="truncate text-xs text-belo-muted">Misma conversación que WhatsApp · Belo simulado</p>
+          <p className="truncate text-xs text-belo-muted">
+            <span className="text-belo-mint-ink sm:hidden">En línea · </span>Misma conversación que WhatsApp
+            <span className="hidden sm:inline"> · Belo simulado</span>
+          </p>
         </div>
         {canRead && readAloud && (
           <button
@@ -226,17 +231,25 @@ export function ChatClient() {
             aria-pressed={readAloud}
             aria-label={readAloud ? 'Dejar de leer en voz alta' : 'Leer las respuestas en voz alta'}
             title={readAloud ? 'Leyendo en voz alta' : 'Leer las respuestas en voz alta'}
-            className={`grid size-9 place-items-center rounded-full border ${readAloud ? 'border-belo-violet bg-belo-violet text-white' : 'text-belo-muted hover:border-belo-violet'}`}
+            className={`grid size-9 shrink-0 place-items-center rounded-full border ${readAloud ? 'border-belo-violet bg-belo-violet text-white' : 'text-belo-muted hover:border-belo-violet'}`}
           >
             <Icon name={readAloud ? 'speaker' : 'speakerOff'} size={16} />
           </button>
         )}
-        <Link href="/panel" className="belo-btn belo-btn-ghost !py-1.5">
-          <Icon name="back" size={16} /> Panel
+        <Link
+          href="/panel"
+          aria-label="Volver al panel"
+          className="belo-btn belo-btn-ghost size-9 shrink-0 !p-0 sm:size-auto sm:!px-3 sm:!py-1.5"
+        >
+          <Icon name="back" size={16} /> <span className="hidden sm:inline">Panel</span>
         </Link>
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto bg-belo-canvas px-4 py-4" aria-live="polite">
+      <div
+        ref={listRef}
+        className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-belo-canvas px-3 py-4 sm:px-4"
+        aria-live="polite"
+      >
         <p className="mx-auto w-fit rounded-full border bg-belo-card px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-belo-muted">
           Hoy
         </p>
@@ -263,6 +276,7 @@ export function ChatClient() {
                     className={`space-y-1 rounded-2xl rounded-bl-md border bg-belo-card px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}
                   >
                     <AgentBody text={m.text} />
+                    {i === openCard && <Actions onSend={(t) => void sendText(t)} />}
                   </div>
                 )}
                 {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
@@ -271,15 +285,22 @@ export function ChatClient() {
           ),
         )}
         {sending && (
-          <p className="ml-9 text-xs text-belo-muted" role="status">
-            Escribiendo…
-          </p>
+          <div className="belo-pop flex items-end gap-2" role="status">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-belo-violet text-white">
+              <Icon name="spark" />
+            </span>
+            <span className="belo-typing flex items-center gap-1 rounded-2xl rounded-bl-md border bg-white px-4 py-3.5">
+              <span className="size-2 rounded-full bg-belo-violet" />
+              <span className="size-2 rounded-full bg-belo-violet" />
+              <span className="size-2 rounded-full bg-belo-violet" />
+              <span className="sr-only">El agente está escribiendo…</span>
+            </span>
+          </div>
         )}
-        <div ref={endRef} />
       </div>
 
       <div className="border-t bg-belo-card">
-        <div className="flex gap-2 overflow-x-auto px-4 pt-3" aria-label="Atajos">
+        <div className="belo-noscroll flex gap-2 overflow-x-auto px-3 pt-3 sm:px-4" role="group" aria-label="Atajos">
           {CHIPS.map((c) => (
             <button
               key={c.label}
@@ -303,7 +324,7 @@ export function ChatClient() {
             {dictation.error ?? 'Escuchando… cuando termines, revisa el texto y pulsa Enviar.'}
           </p>
         )}
-        <form onSubmit={onSubmit} className="flex items-center gap-2 p-4">
+        <form onSubmit={onSubmit} className="flex items-center gap-2 p-3 sm:p-4">
           <label htmlFor="msg" className="sr-only">
             Mensaje
           </label>
@@ -329,14 +350,17 @@ export function ChatClient() {
             placeholder={dictation.listening ? 'Escuchando… habla ahora' : 'Escribe un mensaje o comando…'}
             autoComplete="off"
             maxLength={500}
-            className="flex-1 rounded-full border-[1.5px] border-belo-line bg-belo-canvas px-4 py-2.5 text-sm outline-none focus:border-belo-violet focus:ring-4 focus:ring-belo-violet/20"
+            enterKeyHint="send"
+            // text-base en el celular: con letra de 14 px el iPhone hace zoom al tocar el campo
+            className="min-w-0 flex-1 rounded-full border-[1.5px] border-belo-line bg-belo-canvas px-4 py-2.5 text-base outline-none focus:border-belo-violet focus:ring-4 focus:ring-belo-violet/20 sm:text-sm"
           />
           <button
             type="submit"
             disabled={sending || !text.trim()}
-            className="belo-btn belo-btn-primary !px-5 !py-2.5"
+            aria-label="Enviar"
+            className="belo-btn belo-btn-primary size-11 shrink-0 !p-0 sm:size-auto sm:!px-5 sm:!py-2.5"
           >
-            Enviar
+            <span className="hidden sm:inline">Enviar</span>
             <Icon name="send" />
           </button>
         </form>
