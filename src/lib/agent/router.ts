@@ -46,7 +46,7 @@ export type RouterDeps = {
   /** Resumen de la quincena ya redactado (D15). */
   getSummary?(userId: string): Promise<string>;
   /** Conversación tipo amigo con IA (D15 fase 5). null = la IA no respondió o no pasó los barandales. */
-  converse?(userId: string, text: string): Promise<ConverseResult | null>;
+  converse?(userId: string, text: string, channel?: InboundMessage['channel']): Promise<ConverseResult | null>;
   /** Envíos y dividir la cuenta (H-36, orquestador de P2). Opcional mientras no exista. */
   proposeTransfer?(userId: string, cmd: TransferCommand): Promise<TransferResult>;
   /** Lo que el agente propone con las reglas de hoy, en frases (describeRules), para el comando "reglas". Opcional. */
@@ -209,7 +209,11 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
     return SALUDO;
   }
   // "sí, pero la mitad": cambiar el monto de una propuesta es pedir otra, no aprobar ni rechazar esta
-  if (deps.hasPendingProposal && /\b(la mitad|mitad|menos|solo una parte|una parte|otro monto|mas poquito)\b/.test(normalize(msg.text ?? ''))) {
+  // Solo si empieza con un sí ("sí, pero la mitad"): "¿me alcanza para algo de menos de 300 mil?" es otra cosa
+  if (
+    deps.hasPendingProposal &&
+    /^(si|dale|ok|listo|va|bueno|hagale)\b.*\b(la mitad|mitad|menos|solo una parte|una parte|otro monto|mas poquito)\b/.test(normalize(msg.text ?? ''))
+  ) {
     if (await deps.hasPendingProposal(msg.from)) return CAMBIAR_MONTO;
   }
 
@@ -223,12 +227,13 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
   // D15 fase 5: conversación tipo amigo. La IA acompaña con una frase sin cifras y, si pide una acción,
   // la respuesta del motor va debajo. Si la IA falla o no pasa los barandales, sigue el respaldo de siempre.
   // Seguridad, sin IA: nunca pide ni entrega contraseñas, claves ni códigos
-  if (/\b(contrasen|clave|password|pin\b|codigo de (aprobacion|belo|verificacion|seguridad))/.test(normalize(msg.text))) {
+  // "Clave" a secas no: "¿cuál es la clave para ahorrar más?" es una pregunta normal
+  if (/\b(contrasen|password|pin\b|(mi|tu|la) clave (de|del|para entrar|de acceso|de belo)|codigo de (aprobacion|belo|verificacion|seguridad))/.test(normalize(msg.text))) {
     return SEGURIDAD;
   }
 
   if (deps.converse) {
-    const ai = await deps.converse(msg.from, msg.text);
+    const ai = await deps.converse(msg.from, msg.text, msg.channel);
     // "¿Quién eres?" con IA: su frase y una invitación corta, no el menú entero
     if (ai?.command?.type === 'help' && ai.reply) return `${ai.reply}\n\nEscribe *menú* y te muestro ejemplos de lo que puedo hacer.`;
     if (ai?.command) {

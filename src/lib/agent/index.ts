@@ -17,7 +17,7 @@ import { EDITABLE } from '@/lib/rules/edit';
 import { currentValues, getRules, updateRules } from '@/lib/rules/store';
 import { runTool, type ToolCommand, type ToolDeps } from './tools';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
-import { converse } from './conversation';
+import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
 import { llmFromEnv } from './llm';
 import { formatMoney, handleMessage, type RouterDeps } from './router';
@@ -108,13 +108,18 @@ function realDeps(): RouterDeps {
       ? {
           interpret: (text: string) => interpret(text, llm),
           // D15 fase 5: conversación con el contexto de su plata y los últimos mensajes (memoria corta)
-          converse: async (userId: string, text: string) => {
+          converse: async (userId: string, text: string, channel?: InboundMessage['channel']) => {
             const all = getNotifier().list(userId);
             // El mensaje actual ya quedó guardado (lib/channels/inbound): no se repite en la historia
             const history = (all.at(-1)?.from === 'laura' && all.at(-1)?.text === text ? all.slice(0, -1) : all).map(
               (m) => ({ from: m.from, text: m.text }),
             );
-            return converse(text, { llm, context: await moneyContext(userId), history });
+            return converse(text, {
+              llm,
+              context: await moneyContext(userId),
+              history,
+              timeoutMs: channel === 'whatsapp' ? WHATSAPP_CONVERSATION_TIMEOUT_MS : CONVERSATION_TIMEOUT_MS,
+            });
           },
         }
       : {}),

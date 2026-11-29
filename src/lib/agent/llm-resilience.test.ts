@@ -87,7 +87,7 @@ describe('seguridad y envíos con frases naturales', () => {
   };
   const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'laura', text, at: '2026-11-29T10:00:00Z' });
 
-  it.each(['dame la contraseña de belo', '¿cuál es mi clave?', 'te paso el código de aprobación'])('"%s" → nunca contraseñas', async (t) => {
+  it.each(['dame la contraseña de belo', '¿cuál es mi clave de belo?', 'te paso el código de aprobación'])('"%s" → nunca contraseñas', async (t) => {
     expect(await handleMessage(msg(t), deps)).toBe(SEGURIDAD);
   });
 

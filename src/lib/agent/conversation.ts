@@ -58,6 +58,8 @@ const Reply = z.object({ reply: z.string().max(600), action: z.unknown().optiona
 
 // Conversar tiene más tiempo que interpretar: Gemini gratis a veces tarda. El webhook de Twilio aguanta 15 s.
 export const CONVERSATION_TIMEOUT_MS = 9000;
+// Por WhatsApp el webhook también espera a Supabase y al pipeline: la IA tiene menos tiempo
+export const WHATSAPP_CONVERSATION_TIMEOUT_MS = 5500;
 
 export type ConversationTurn = { from: 'laura' | 'agente'; text: string };
 
@@ -191,12 +193,12 @@ function toCommand(a: z.infer<typeof Action>): Interpreted | null {
  */
 export async function converse(
   text: string,
-  opts: { llm: LlmClient; context: string; history: readonly ConversationTurn[]; retried?: boolean; startedAt?: number },
+  opts: { llm: LlmClient; context: string; history: readonly ConversationTurn[]; retried?: boolean; startedAt?: number; timeoutMs?: number },
 ): Promise<ConverseResult | null> {
   if (!text.trim() || text.length > 500) return null;
   const startedAt = opts.startedAt ?? Date.now();
   // Todo (con el reintento) cabe en CONVERSATION_TIMEOUT_MS, para no pasar los 15 s del webhook de Twilio
-  const left = CONVERSATION_TIMEOUT_MS - (Date.now() - startedAt);
+  const left = (opts.timeoutMs ?? CONVERSATION_TIMEOUT_MS) - (Date.now() - startedAt);
   if (left < 1500) return null;
   const historyText = opts.history
     .slice(-8)

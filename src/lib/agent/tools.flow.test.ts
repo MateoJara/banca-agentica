@@ -155,3 +155,15 @@ describe('saludo y "sí, pero la mitad" (sin IA)', () => {
     expect(getOrchestrator().pendingProposal(LAURA_ID)).toBeDefined();
   });
 });
+
+describe('atajos sin falsos positivos (revisión)', () => {
+  it('"menos" solo cuenta como cambiar el monto si empieza con un sí', async () => {
+    await say('cambia 10 dólares a pesos');
+    expect(await say('¿me alcanza para unos tenis de menos de 300 mil?')).not.toContain('Para otro monto');
+    expect(await say('dale, pero menos')).toContain('Para otro monto');
+  });
+  it('"la clave para ahorrar" no es una alerta de seguridad', async () => {
+    expect(await say('¿cuál es la clave para ahorrar más?')).not.toContain('estafa');
+    expect(await say('dame la contraseña')).toContain('estafa');
+  });
+});
