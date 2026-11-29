@@ -15,6 +15,7 @@ import { nowIso } from '@/lib/watcher/clock';
 import { envelopeFor } from '@/lib/engine/goals';
 import { approveAction, cancelAction, resendCodeAction } from './actions';
 import { ApproveForm } from './ApproveForm';
+import { CancelButton } from './cancel-button';
 import { Countdown } from './countdown';
 import { destinationText, operationLabel, secondsLeft as secondsUntil, showsEnvelope } from './view';
 
@@ -248,11 +249,7 @@ export default async function AprobarPage({
                   ¿No te llegó? Reenviar código
                 </button>
               </form>
-              <form action={cancelAction.bind(null, operation.beloRef)}>
-                <button type="submit" className="font-semibold text-belo-error underline-offset-2 hover:underline">
-                  Cancelar operación
-                </button>
-              </form>
+              <CancelButton action={cancelAction.bind(null, operation.beloRef)} />
             </div>
             <p className="flex gap-2 rounded-2xl bg-belo-violet-soft p-3 text-xs text-belo-muted">
               <Icon name="shield" size={16} className="shrink-0 text-belo-violet-text" />
