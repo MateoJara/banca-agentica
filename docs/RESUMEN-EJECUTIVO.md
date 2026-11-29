@@ -8,7 +8,7 @@ Demo: https://banca-agentica-sandy.vercel.app · Repo: https://github.com/MateoJ
 1. **Qué es.** Un agente que ahorra y paga por Laura, una freelance de Bogotá, desde WhatsApp (y un
    chat web idéntico como respaldo), sobre los productos de Belo.
 2. **Cómo decide.** Laura fija reglas (saldo ocioso sobre un colchón, redondeo, quincena, topes). Un
-   motor determinista con decimales exactos calcula los montos; la IA solo entiende frases y redacta.
+   motor determinista con decimales exactos calcula los montos; la IA solo entiende frases; las respuestas salen de plantillas.
 3. **Control humano.** Nada se mueve sin que Laura responda "1" y apruebe en Belo con link y código.
    Las propuestas vencen a los 15 minutos y no se pueden duplicar.
 4. **Transparencia.** Cada propuesta trae la regla, los datos, la cuenta (`1.371.400 - 300.000 =
@@ -157,7 +157,7 @@ Lo que Laura puede escribir (igual en web y en WhatsApp):
 | `mándale 50 mil a mamá` | Propone una transferencia por belotag a un contacto |
 | `divide 180 mil entre 4, pagó @sofi` | Calcula la parte y propone pagarla |
 | `menú` / `ayuda` | Lista de comandos y cómo funciona |
-| Frase libre ("deja siempre 300 mil") | El intérprete IA la entiende si Gemini está activo |
+| Frase libre ("dale, hazlo", "deja siempre 300 mil") | Con Gemini activo, el intérprete IA la convierte en un comando. Cambiar el colchón todavía no se puede desde ninguna pantalla |
 | Cualquier otra cosa | Responde "No te entendí" con la lista de comandos |
 
 ### 5.3 Aprobación tipo Belo (`/aprobar/[ref]`)
