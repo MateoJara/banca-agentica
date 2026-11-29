@@ -25,9 +25,16 @@ export function ApproveForm({ action }: { action: (formData: FormData) => void |
   }
 
   function onChange(i: number, raw: string) {
-    const v = raw.replace(/\D/g, '').slice(-1);
-    setAt(i, v);
-    if (v && i < 5) refs.current[i + 1]?.focus();
+    const all = raw.replace(/\D/g, '');
+    // Si llegan varios dígitos juntos (autocompletar del celular o escribir muy rápido), se reparten
+    if (all.length > 1) {
+      const fill = all.slice(0, 6 - i);
+      setDigits((d) => d.map((x, j) => (j >= i && j < i + fill.length ? fill[j - i] : x)));
+      refs.current[Math.min(i + fill.length, 5)]?.focus();
+      return;
+    }
+    setAt(i, all);
+    if (all && i < 5) refs.current[i + 1]?.focus();
   }
 
   function onKeyDown(i: number, e: KeyboardEvent<HTMLInputElement>) {
@@ -47,7 +54,7 @@ export function ApproveForm({ action }: { action: (formData: FormData) => void |
       <fieldset>
         <legend className="text-center text-sm font-semibold">Código de verificación</legend>
         <p className="mt-1 text-center text-sm text-belo-muted">Escribe el código de 6 dígitos que te llegó al correo.</p>
-        <div className="mt-3 flex justify-center gap-2">
+        <div className="mt-3 flex justify-center gap-1.5 sm:gap-2">
           {digits.map((d, i) => (
             <input
               key={i}
@@ -60,9 +67,10 @@ export function ApproveForm({ action }: { action: (formData: FormData) => void |
               onPaste={onPaste}
               inputMode="numeric"
               autoComplete={i === 0 ? 'one-time-code' : 'off'}
-              maxLength={1}
+              maxLength={6}
+              onFocus={(e) => e.target.select()}
               aria-label={`Dígito ${i + 1}`}
-              className="belo-input !w-11 !rounded-xl !px-0 !py-3 text-center !text-xl font-bold"
+              className="belo-input !w-10 !rounded-xl !px-0 !py-3 text-center !text-xl font-bold sm:!w-11"
             />
           ))}
         </div>

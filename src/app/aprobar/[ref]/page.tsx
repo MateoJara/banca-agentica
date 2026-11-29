@@ -31,10 +31,10 @@ const STATUS_TEXT: Record<string, string> = {
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="belo-sky min-h-dvh font-sans">
-      <div className="px-5 pt-4">
+      <div className="px-3 pt-3 sm:px-5 sm:pt-4">
         <SiteNav />
       </div>
-      <main className="mx-auto max-w-md px-5 py-10">{children}</main>
+      <main className="mx-auto max-w-md px-3 py-5 sm:px-5 sm:py-10">{children}</main>
       <SiteFooter />
     </div>
   );
@@ -101,18 +101,20 @@ export default async function AprobarPage({
 
   return (
     <Frame>
-      <div className="belo-card p-7">
+      <div className="belo-card p-5 sm:p-7">
         <div className="text-center">
-          <span className="relative mx-auto grid size-16 place-items-center rounded-2xl bg-belo-violet text-white">
-            <Icon name="lock" size={28} />
+          <span
+            className={`relative mx-auto grid size-16 place-items-center rounded-2xl text-white ${done ? 'bg-belo-mint-ink' : 'bg-belo-violet'}`}
+          >
+            <Icon name={done ? 'check' : 'lock'} size={28} />
             <span className="absolute -bottom-1.5 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-white bg-belo-mint text-belo-ink">
               <Icon name="check" size={12} />
             </span>
           </span>
           <p className="belo-label mt-4 text-belo-muted">Belo · simulado para la demo</p>
-          <h1 className="belo-display mt-1 text-5xl">Aprobar operación</h1>
+          <h1 className="belo-display mt-1 text-[2.75rem] sm:text-5xl">{done ? 'Operación aprobada' : 'Aprobar operación'}</h1>
           <p className="mt-1 text-sm text-belo-muted">
-            Confirmación de seguridad <span className="font-mono">#{operation.beloRef}</span>
+            Confirmación de seguridad <span className="whitespace-nowrap font-mono">#{operation.beloRef}</span>
           </p>
           {waiting && (
             <span className="belo-chip belo-chip-warn mt-3 !px-3 !py-1.5 !text-xs">
@@ -121,7 +123,7 @@ export default async function AprobarPage({
           )}
         </div>
 
-        <section className="mt-6 rounded-2xl border bg-belo-canvas p-5" aria-label="Detalle de la operación">
+        <section className="mt-6 rounded-2xl border bg-belo-canvas p-4 sm:p-5" aria-label="Detalle de la operación">
           <div className="flex items-center justify-between gap-2">
             <span className="belo-chip">
               {proposal.action === 'transfer_belotag' ? 'Envío por belotag' : 'Apartado de ahorro · conversión'}
@@ -133,7 +135,9 @@ export default async function AprobarPage({
               {STATUS_TEXT[operation.status] ?? operation.status}
             </span>
           </div>
-          <p className="mt-4 text-center text-5xl font-extrabold tracking-tight">{formatMoney(proposal.amount)}</p>
+          <p className="mt-4 text-center text-[2.6rem] font-extrabold leading-tight tracking-tight sm:text-5xl">
+            {formatMoney(proposal.amount)}
+          </p>
           <p className="mt-1 text-center text-sm text-belo-muted">Pasar {destino}</p>
 
           <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 border-t pt-4 text-sm">
@@ -160,7 +164,7 @@ export default async function AprobarPage({
           </dl>
           <p className="mt-4 flex items-baseline justify-between gap-3 border-t pt-4">
             <span className="text-sm font-semibold">Saldo final tras la operación</span>
-            <span className="text-2xl font-extrabold">{formatMoney(proposal.balanceAfter)}</span>
+            <span className="whitespace-nowrap text-xl font-extrabold sm:text-2xl">{formatMoney(proposal.balanceAfter)}</span>
           </p>
         </section>
 
@@ -217,6 +221,24 @@ export default async function AprobarPage({
 
         {waiting && (
           <div className="mt-6 space-y-4">
+            {/* El correo simulado va antes del código: es lo primero que se busca al aprobar en la demo */}
+            {code && (
+              <aside
+                className="flex items-center gap-3 rounded-2xl border border-dashed border-belo-violet/40 bg-white p-3 text-sm"
+                aria-label="Correo simulado"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-belo-violet-soft text-belo-violet">
+                  <Icon name="lock" size={16} />
+                </span>
+                <span className="min-w-0">
+                  <span className="belo-label block text-belo-muted">Correo de Belo (simulado)</span>
+                  <span className="block">
+                    Tu código de aprobación es{' '}
+                    <span className="font-mono text-base font-bold tracking-widest">{code}</span>
+                  </span>
+                </span>
+              </aside>
+            )}
             <ApproveForm action={approveAction.bind(null, operation.beloRef)} />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <form action={resendCodeAction.bind(null, operation.beloRef)}>
@@ -230,14 +252,6 @@ export default async function AprobarPage({
                 </button>
               </form>
             </div>
-            {code && (
-              <aside className="rounded-2xl border border-dashed p-3 text-sm" aria-label="Correo simulado">
-                <p className="belo-label text-belo-muted">Correo de Belo (simulado)</p>
-                <p className="mt-1">
-                  Tu código de aprobación es <span className="font-mono font-bold">{code}</span>
-                </p>
-              </aside>
-            )}
             <p className="flex gap-2 rounded-2xl bg-belo-violet-soft p-3 text-xs text-belo-muted">
               <Icon name="shield" size={16} className="shrink-0 text-belo-violet" />
               El asistente nunca ve este código: escríbelo solo aquí, nunca en el chat. Solo tú autorizas movimientos.
@@ -249,7 +263,7 @@ export default async function AprobarPage({
           <p className="mt-4 text-sm">Esta aprobación venció. No se movió nada.</p>
         )}
 
-        <Link href="/chat" className="belo-btn belo-btn-ghost mt-5 w-full">
+        <Link href="/chat" className={`belo-btn mt-5 w-full ${waiting ? 'belo-btn-ghost' : 'belo-btn-primary'}`}>
           Volver al chat
         </Link>
       </div>
