@@ -10,7 +10,7 @@ import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
 import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
-import { currentValues, rulesHistory } from '@/lib/rules/store';
+import { canUndo, currentValues, rulesHistory } from '@/lib/rules/store';
 import { findProfile } from '@/lib/profiles/apply';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
@@ -72,7 +72,7 @@ export default async function ReglasPage({
   const { ok, error, deshecho, perfil } = await searchParams;
   // Si viene de "Usar este perfil" (/perfiles), el aviso dice cuál
   const profileName = perfil ? findProfile(perfil)?.name : undefined;
-  const { view, values, pending, eta, changes, preview } = await withDemoState(async () => {
+  const { view, values, pending, eta, changes, preview, undoable } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
     const belo = getBelo();
     // Si Belo no responde la tasa o los movimientos, la pantalla sigue sin esa parte
@@ -103,6 +103,7 @@ export default async function ReglasPage({
       eta,
       preview,
       changes: rulesHistory(LAURA_ID).slice(0, HISTORY_SHOWN),
+      undoable: canUndo(LAURA_ID),
       // Pagos fijos del seed más los que Laura creó desde el chat ("recuérdame pagar…", D15)
       view: describeRules({
         rules: lauraRules(LAURA_ID),
@@ -201,7 +202,7 @@ export default async function ReglasPage({
                       ? `Listo, ahora usas el perfil ${profileName}. Ya ves los números nuevos.`
                       : 'Listo, guardé tus reglas. Ya ves los números nuevos.'}
                 </span>
-                {ok !== '0' && changes.length > 0 && (
+                {ok !== '0' && undoable && (
                   <form action={undoRulesAction}>
                     <button type="submit" className="font-semibold underline underline-offset-2">
                       ¿Te equivocaste? Deshacer
@@ -243,7 +244,7 @@ export default async function ReglasPage({
                 <h3 id="sec-cambios" className="text-base font-bold">
                   Tus últimos cambios
                 </h3>
-                {changes.length > 0 && (
+                {undoable && (
                   <form action={undoRulesAction}>
                     <button type="submit" className="text-sm font-semibold text-belo-violet-text underline-offset-2 hover:underline">
                       Deshacer el último
@@ -256,8 +257,12 @@ export default async function ReglasPage({
               ) : (
                 <ol className="space-y-2 text-sm">
                   {changes.map((set, i) => (
-                    <li key={`${set.at}-${i}`} className="rounded-2xl border p-3">
-                      <p className="text-xs text-belo-muted">{when.format(new Date(set.at))}</p>
+                    <li key={`${set.at}-${i}`} className={`rounded-2xl border p-3 ${set.undone ? 'opacity-60' : ''}`}>
+                      <p className="text-xs text-belo-muted">
+                        {when.format(new Date(set.at))}
+                        {set.kind === 'undo' && <span className="font-semibold text-belo-violet-text"> · Deshiciste</span>}
+                        {set.undone && <span> · deshecho</span>}
+                      </p>
                       <ul className="mt-1 space-y-0.5">
                         {set.changes.map((c) => (
                           <li key={c.field} className="break-words">

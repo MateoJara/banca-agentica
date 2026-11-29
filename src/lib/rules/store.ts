@@ -86,7 +86,9 @@ export function resetRules(): void {
 // a cuál y a qué hora de la demo. Así nada cambia a escondidas, y el último cambio se puede deshacer.
 
 export type RuleChange = { field: EditableField; from: string; to: string };
-export type RuleChangeSet = { at: string; changes: RuleChange[] };
+// kind "undo": el registro de un Deshacer (sus cambios ya van al revés: de lo deshecho a lo anterior).
+// undone: este cambio ya se deshizo; se sigue mostrando, pero Deshacer ya no lo toma.
+export type RuleChangeSet = { at: string; changes: RuleChange[]; kind?: 'undo'; undone?: boolean };
 
 export const HISTORY_LIMIT = 20;
 
@@ -95,30 +97,50 @@ function history(): RuleChangeSet[] {
   return globalForRules.rulesHistory;
 }
 
-function record(changes: RuleChange[]): void {
-  globalForRules.rulesHistory = [{ at: nowIso(), changes }, ...history()].slice(0, HISTORY_LIMIT);
+function record(changes: RuleChange[], kind?: 'undo'): void {
+  const entry: RuleChangeSet = { at: nowIso(), changes, ...(kind ? { kind } : {}) };
+  globalForRules.rulesHistory = [entry, ...history()].slice(0, HISTORY_LIMIT);
 }
 
-/** Los cambios guardados, el más reciente primero. */
+/** Los cambios guardados, el más reciente primero (incluye los Deshacer). */
 export function rulesHistory(userId: string): RuleChangeSet[] {
   return seedRules(userId).length === 0 ? [] : structuredClone(history());
 }
 
+// El cambio que Deshacer tomaría: el más reciente que es un cambio (no un Deshacer) y no se deshizo.
+// Todo lo que está encima de él son Deshacer o cambios ya deshechos, así que deshacerlo no pisa nada.
+function undoTarget(): number {
+  return history().findIndex((s) => s.kind !== 'undo' && !s.undone);
+}
+
+/** ¿Hay un cambio para deshacer? */
+export function canUndo(userId: string): boolean {
+  return seedRules(userId).length > 0 && undoTarget() >= 0;
+}
+
 export type UndoResult = { ok: true; undone: RuleChange[] } | { ok: false; error: string };
 
-/** Deshace el último cambio guardado: cada campo vuelve al valor que tenía antes. */
+/**
+ * Deshace el último cambio guardado: cada campo vuelve al valor que tenía antes. El cambio queda marcado
+ * como deshecho y el Deshacer queda registrado arriba, así se ve qué pasó. Deshacer otra vez toma el
+ * cambio anterior.
+ */
 export function undoLastChange(userId: string): UndoResult {
   if (seedRules(userId).length === 0) return { ok: false, error: 'Usuario desconocido.' };
-  const [last, ...rest] = history();
-  if (!last) return { ok: false, error: 'No hay cambios para deshacer.' };
+  const i = undoTarget();
+  if (i < 0) return { ok: false, error: 'No hay cambios para deshacer.' };
+  const target = history()[i];
   const o = overrides();
-  for (const { field, from } of last.changes) {
+  const reverted: RuleChange[] = [];
+  for (const { field, from, to } of target.changes) {
     if (from === '') continue; // no había valor antes: no se inventa uno
     const { rule, param } = EDITABLE[field];
     o[rule] = { ...o[rule], [param]: from };
+    reverted.push({ field, from: to, to: from });
   }
-  globalForRules.rulesHistory = rest;
-  return { ok: true, undone: last.changes };
+  globalForRules.rulesHistory = history().map((s, j) => (j === i ? { ...s, undone: true } : s));
+  if (reverted.length > 0) record(reverted, 'undo');
+  return { ok: true, undone: target.changes };
 }
 
 // Al cargar: solo registros bien formados de campos que existen
@@ -127,13 +149,20 @@ function sanitizeHistory(data: unknown): RuleChangeSet[] {
   const isText = (v: unknown): v is string => typeof v === 'string' && v.length <= 40;
   const out: RuleChangeSet[] = [];
   for (const item of data.slice(0, HISTORY_LIMIT)) {
-    const { at, changes } = (item ?? {}) as { at?: unknown; changes?: unknown };
+    const { at, changes, kind, undone } = (item ?? {}) as { at?: unknown; changes?: unknown; kind?: unknown; undone?: unknown };
     if (!isText(at) || Number.isNaN(Date.parse(at)) || !Array.isArray(changes) || changes.length === 0) continue;
+    if (kind !== undefined && kind !== 'undo') continue;
     const ok = changes.every((c) => {
       const { field, from, to } = (c ?? {}) as Record<string, unknown>;
       return typeof field === 'string' && (EDITABLE_FIELDS as string[]).includes(field) && isText(from) && isText(to);
     });
-    if (ok) out.push({ at, changes: changes as RuleChange[] });
+    if (!ok) continue;
+    out.push({
+      at,
+      changes: (changes as RuleChange[]).map(({ field, from, to }) => ({ field, from, to })),
+      ...(kind === 'undo' ? { kind: 'undo' as const } : {}),
+      ...(undone === true ? { undone: true } : {}),
+    });
   }
   return out;
 }
