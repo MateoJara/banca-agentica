@@ -14,6 +14,7 @@ import { analyzeInvoice, type InvoiceAnalysis } from '@/lib/invoices';
 import { MAX_INVOICE_CHARS } from '@/lib/invoices/extract';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
+import { normalizeAmountInput } from './overview';
 import {
   advanceClock,
   dollarRateSchema,
@@ -49,7 +50,7 @@ async function run(fn: () => Promise<unknown>, fallback: string): Promise<string
 export async function simulateAction(formData: FormData): Promise<void> {
   const parsed = simulateInputSchema.safeParse({
     kind: formData.get('kind'),
-    amount: String(formData.get('amount') ?? '').replace(/\./g, ''), // admite "45.000"
+    amount: normalizeAmountInput(String(formData.get('amount') ?? '')), // "45.000" pesos y "10.50" dólares
     currency: formData.get('currency') ?? 'COLt',
     description: formData.get('description') || undefined,
   });
