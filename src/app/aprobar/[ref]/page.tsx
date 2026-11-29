@@ -16,7 +16,7 @@ import { envelopeFor } from '@/lib/engine/goals';
 import { approveAction, cancelAction, resendCodeAction } from './actions';
 import { ApproveForm } from './ApproveForm';
 import { Countdown } from './countdown';
-import { destinationText, secondsLeft as secondsUntil, showsEnvelope } from './view';
+import { destinationText, operationLabel, secondsLeft as secondsUntil, showsEnvelope } from './view';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +67,12 @@ export default async function AprobarPage({
       // Sobre o meta al que va lo apartado (D12), si la propuesta lo tiene
       envelope: !showsEnvelope(found.proposal)
           ? undefined
-          : envelopeFor(found.proposal, getOrchestrator().envelopes(found.proposal.userId))?.name,
+          : found.proposal.envelopes?.length
+            ? // Reparto del pago: los sobres que reciben (impuestos y ahorro)
+              found.proposal.envelopes
+                .map((c) => getOrchestrator().envelopes(found.proposal.userId).find((e) => e.id === c.envelopeId)?.name ?? c.envelopeId)
+                .join(' y ')
+            : envelopeFor(found.proposal, getOrchestrator().envelopes(found.proposal.userId))?.name,
     };
   });
 
@@ -123,7 +128,7 @@ export default async function AprobarPage({
         <section className="mt-6 rounded-2xl border bg-belo-canvas p-4 sm:p-5" aria-label="Detalle de la operación">
           <div className="flex items-center justify-between gap-2">
             <span className="belo-chip">
-              {proposal.action === 'transfer_belotag' ? 'Envío por belotag' : 'Apartado de ahorro · conversión'}
+              {operationLabel(proposal)}
             </span>
             <span
               className={`belo-chip ${done ? 'belo-chip-mint' : operation.status === 'failed' || operation.status === 'expired' || cancelled ? 'belo-chip-error' : 'belo-chip-warn'}`}

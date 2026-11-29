@@ -1,6 +1,6 @@
 // Textos y cuentas de la pantalla /aprobar.
 import { describe, expect, it } from 'vitest';
-import { destinationText, secondsLeft, showsEnvelope } from './view';
+import { destinationText, operationLabel, secondsLeft, showsEnvelope } from './view';
 
 describe('destinationText', () => {
   it('según la acción y la moneda', () => {
@@ -27,5 +27,24 @@ describe('showsEnvelope', () => {
     expect(showsEnvelope({ action: 'transfer_belotag' })).toBe(false);
     expect(showsEnvelope({ action: 'convert' })).toBe(true);
     expect(showsEnvelope({ action: 'envelope_only' })).toBe(true);
+  });
+});
+
+describe('cambios de moneda y reparto (D15, D20)', () => {
+  it('un cambio pedido por Laura o por la alerta del dólar no va a un sobre', () => {
+    expect(showsEnvelope({ action: 'convert', ruleType: 'manual_transfer' })).toBe(false);
+    expect(showsEnvelope({ action: 'convert', ruleType: 'fx_alert' })).toBe(false);
+  });
+  it('el reparto del pago sí: impuestos y ahorro', () => {
+    expect(
+      showsEnvelope({ action: 'convert', ruleType: 'income_split', envelopes: [{ envelopeId: 'env-ahorro', amount: { amount: '1', currency: 'USDT' } }] }),
+    ).toBe(true);
+  });
+  it('la etiqueta dice qué tipo de operación es', () => {
+    expect(operationLabel({ action: 'convert', ruleType: 'manual_transfer' })).toBe('Cambio de moneda');
+    expect(operationLabel({ action: 'convert', ruleType: 'fx_alert' })).toBe('Cambio de moneda');
+    expect(operationLabel({ action: 'convert', ruleType: 'income_split' })).toBe('Reparto del pago · conversión');
+    expect(operationLabel({ action: 'transfer_belotag', ruleType: 'bill_reminder' })).toBe('Pago de un recordatorio');
+    expect(operationLabel({ action: 'envelope_only', ruleType: 'manual_transfer' })).toBe('Apartado de ahorro');
   });
 });
