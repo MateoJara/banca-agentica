@@ -24,6 +24,10 @@ está en `34a931a` o después, con 1.243 pruebas en verde y `/api/salud` en `"ok
 | 7 | Copia del documento maestro en claude.ai: la fuente de verdad ahora es `docs/DOCUMENTO-MAESTRO.md` (historia de Francisco remoto, D15 y D27) | Mateo | Actualizar el artifact o poner un aviso que mande al repo |
 | 8 | Limpieza de Meta y Supabase (incluida la fila vieja `laura`) | Jose | A más tardar el 3 dic; pasos en el aviso de abajo |
 
+**Historial por persona en el chat (P2, D32):** "¿a quién le he enviado plata?", "¿quién me ha enviado plata?" e
+"historial de contactos" responden con lo enviado y lo recibido con cada persona en todo el historial (antes la primera
+devolvía la lista de contactos y las otras no se entendían). "Mis contactos" sigue siendo la lista. 1.305 pruebas.
+
 **Consultas del historial y pagos visibles en el resumen (P2, D32):** "¿qué pagos hiciste?", "mis movimientos" y
 "¿cuánto le he enviado a mamá?" responden desde la tabla `movimientos`; "¿en qué he gastado?" suma aparte lo que pagó
 el agente; al aprobar, el cierre dice "Quedó en tu historial y cuenta en tu resumen."; `/resumen` tiene la tarjeta

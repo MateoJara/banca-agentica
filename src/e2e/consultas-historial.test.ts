@@ -71,6 +71,27 @@ describe('consultas del historial en el chat (D32)', () => {
     expect(a.moves.map((m) => m.kind).sort()).toEqual(['cambio', 'pago']);
   });
 
+  it('historial por persona: a quién le envió y de quién recibió plata', async () => {
+    await pagaYAprueba('mándale 50 mil a mamá');
+
+    const enviados = await escribe('¿A quién le he enviado plata?');
+    expect(enviados).toContain('A quién le has enviado o pagado plata (todo tu historial):');
+    expect(enviados).toMatch(/• Mamá \(@mama-gomez\): le enviaste \$50\.000 \(1 vez\) · último/);
+    expect(enviados).toMatch(/• Daniel \(@daniel-apto\): le enviaste \$[\d.]+ \(\d+ veces\)/); // arriendo del historial de ejemplo
+    expect(enviados).not.toContain('te envió');
+
+    const recibidos = await escribe('¿Quién me ha enviado plata?');
+    expect(recibidos).toContain('Quién te ha enviado plata (todo tu historial):');
+    expect(recibidos).toMatch(/Estudio Norte \(@estudio-norte\): te envió \$[\d.]+/);
+    expect(recibidos).not.toContain('Mamá');
+
+    for (const frase of ['historial de contactos', 'historial de transferencias', '¿con quién he movido plata?']) {
+      expect(await escribe(frase)).toContain('Con quién has movido plata (todo tu historial):');
+    }
+    // La lista de contactos sigue siendo otra cosa
+    expect(await escribe('mis contactos')).toContain('Tus contactos de Belo:');
+  });
+
   it('sin movimientos del agente lo dice, y no confunde otras frases', async () => {
     expect(await escribe('¿qué pagos hiciste?')).toContain('Este mes todavía no he movido nada de tu plata.');
     expect(parseHistoryQuery('¿qué pagos tengo?')).toBeNull(); // eso son los recordatorios

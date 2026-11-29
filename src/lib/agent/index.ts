@@ -178,10 +178,11 @@ ${mailed}` : explainAnswer(res);
         removeContact: (u, name) => getBeloMock().removeContact(u, name),
       });
     },
-    async historyInfo(_userId, q) {
-      // Lee la tabla de movimientos ya al día (lo mismo que /historial y /resumen)
-      const rows = await syncHistory(currentDemoKey(), historyStore());
-      return historyReply(q, rows, nowIso());
+    async historyInfo(userId, q) {
+      // Lee la tabla de movimientos ya al día (lo mismo que /historial y /resumen), con los nombres de los contactos
+      const [rows, contacts] = await Promise.all([syncHistory(currentDemoKey(), historyStore()), getBelo().listContacts(userId).catch(() => [])]);
+      const names = new Map(contacts.map((c) => [c.belotag.toLowerCase(), c.name]));
+      return historyReply(q, rows, nowIso(), names);
     },
     async contactsInfo(userId, q) {
       const belo = getBelo();

@@ -113,6 +113,7 @@ export const MENU =
   '• *recuérdame pagar Netflix el 4*: un día antes te propongo pagarlo\n' +
   '• *mis contactos* o *¿cuál es el belotag de mamá?*: tus contactos y el último envío a cada uno\n' +
   '• *¿qué pagos hiciste?*, *mis movimientos*, *¿cuánto le he enviado a mamá?*: lo que quedó en tu historial\n' +
+  '• *¿a quién le he enviado plata?*, *¿quién me ha enviado plata?*: tu historial con cada persona\n' +
   '• *reglas*, *por qué*: qué hago con tu plata y por qué\n' +
   '• *sí, adelante*, *después* o *no, gracias*: para responder a una propuesta';
 

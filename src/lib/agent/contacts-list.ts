@@ -17,7 +17,7 @@ function normalize(text: string): string {
 }
 
 const LIST =
-  /^(?:(?:ver|muestrame|mostrar|dame|pasame|cuales son|lista de|mi lista de|tengo) )?(?:mis |los |la lista de )?(?:contactos|belotags|agenda)(?: guardados| de belo)?$|^(?:a quien(?:es)? le(?:s)? (?:he|e|hemos) (?:enviado|mandado|transferido|pagado)(?: plata| dinero)?|a quien(?:es)? le(?:s)? envie(?: plata)?)$/;
+  /^(?:(?:ver|muestrame|mostrar|dame|pasame|cuales son|lista de|mi lista de|tengo) )?(?:mis |los |la lista de )?(?:contactos|belotags|agenda)(?: guardados| de belo)?$/;
 const ONE = /^(?:cual es |dame |pasame |me pasas |me das )?(?:el )?(?:belotag|contacto|usuario de belo) de (?:mi |la |el )?(.{2,40})$/;
 
 /** Entiende la pregunta (sin IA). null si no es sobre contactos. */
