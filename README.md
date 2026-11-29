@@ -24,7 +24,8 @@ El agente hace esas tareas pequeñas por ella, desde el chat que ya usa:
 4. Al terminar, recibe en una línea qué se hizo, por qué y con cuánta plata. Con **por qué** puede
    pedir el detalle de cualquier propuesta.
 
-Hoy responde "saldo", "menú", "ayuda", "metas", "¿me alcanza para X?", "por qué" y "1/2/3", y
+Hoy responde "saldo", "menú", "ayuda", "metas", "¿me alcanza para X?", "por qué" y "1/2/3" (o con
+palabras: "sí, adelante", "después", "no, gracias"), lee cuentas de cobro con alertas desde el panel, y
 entiende "mándale 50 mil a mamá" y "divide 180 mil entre 4, pagó @sofi". Nada se mueve sin su
 aprobación y nada pasa de los topes diario y mensual que ella define.
 
@@ -50,11 +51,13 @@ Abre http://localhost:3000.
 
 | Ruta | Qué es |
 |---|---|
-| `/` | Saldos de Laura (comprobación rápida de que la app lee el Belo simulado) |
+| `/` | Inicio: qué es, links al chat y al panel, cómo probarlo y los saldos de Laura |
 | `/chat` | Chat web, el respaldo de WhatsApp. Usa el mismo router de comandos |
-| `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj y reiniciar |
+| `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj, reiniciar, bitácora y prueba de facturas |
+| `/aprobar/[ref]` | Pantalla que imita la aprobación de Belo: detalle, comparador pesos o dólares y código de 6 dígitos |
 | `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp), con la firma validada |
 | `/api/chat` | API del chat web |
+| `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido |
 
 Comandos para revisar el código:
 
@@ -71,7 +74,8 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 
 | Variable | Para qué |
 |---|---|
-| `BELO_MODE` | `mock` (por defecto). `mcp` está reservado para la conexión real con Belo, que todavía no está hecha |
+| `BELO_MODE` | `mock` (por defecto): la app llama al Belo simulado directo. `mcp`: lo usa por MCP con las herramientas de Belo (D14) |
+| `BELO_MCP_TOKEN` | Si está definido, `/api/belo-mcp` exige `Authorization: Bearer <token>` |
 | `LLM_PROVIDER`, `GEMINI_API_KEY` | IA (Gemini) para interpretar frases libres. `none` usa regex y plantillas fijas. Groq queda pendiente |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor) |
 | `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp y el número vinculado de Laura |
@@ -105,15 +109,16 @@ flowchart LR
 | `src/lib/channels/` | WhatsApp (Twilio) y chat web, con validación de firma |
 | `src/lib/agent/` | Router de comandos, intérprete con IA y redacción de respuestas |
 | `src/app/panel/` | Panel de demo |
-| `src/lib/invoices/` | Lectura de facturas y alertas (si da el tiempo) |
+| `src/lib/invoices/` | Lectura de cuentas de cobro (reglas fijas e IA validada) y alertas: sube más de 20%, otro belotag o varios |
 
 Decisiones de diseño que importan:
 
-- **La IA nunca toca la plata.** Solo interpreta lo que escribe Laura y redacta las respuestas. Todo
+- **La IA nunca toca la plata.** Solo interpreta lo que escribe Laura; las respuestas salen de plantillas. Todo
   lo que devuelve se valida con Zod y, si no cumple el esquema, se descarta.
-- **Belo está detrás de una sola interfaz.** La demo usa `BeloMock`, que imita las mismas formas de
-  respuesta del MCP de Belo. El adaptador real (`BeloMcp`) todavía no está hecho; con él, pasar al MCP
-  sería cambiar `BELO_MODE`. Lo que sabemos del MCP está en [docs/belo-mcp.md](docs/belo-mcp.md).
+- **Belo está detrás de una sola interfaz.** La demo usa un Belo simulado con datos ficticios, expuesto
+  como servidor MCP con los mismos nombres de herramientas que el MCP de Belo (`belo_get_balances`,
+  `belo_preview_transfer`, `belo_confirm`…). Con `BELO_MODE=mcp` la app lo usa por MCP; pasar a Belo
+  real es cambiar el transporte y el token (D14). Lo que sabemos del MCP está en [docs/belo-mcp.md](docs/belo-mcp.md).
 - **Montos como texto decimal** (`"450000.00"`), nunca como número de punto flotante.
 
 El porqué de cada decisión está en [docs/DECISIONES.md](docs/DECISIONES.md).
