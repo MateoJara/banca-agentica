@@ -6,7 +6,8 @@ import { redirect } from 'next/navigation';
 import { FRANCISCO_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 import { EDITABLE_FIELDS } from '@/lib/rules/edit';
-import { undoLastChange, updateRules } from '@/lib/rules/store';
+import type { RuleType } from '@/contratos';
+import { setRuleActive, TOGGLEABLE, undoLastChange, updateRules } from '@/lib/rules/store';
 
 export async function saveRulesAction(formData: FormData): Promise<void> {
   const input: Record<string, string> = {};
@@ -31,4 +32,15 @@ export async function undoRulesAction(): Promise<void> {
   revalidatePath('/reglas');
   if (!result.ok) redirect(`/reglas?error=${encodeURIComponent(result.error)}#cambiar`);
   redirect('/reglas?deshecho=1#cambiar');
+}
+
+// Interruptor de una regla en /reglas: la prende o la apaga. Aplica desde el próximo aviso del agente.
+export async function toggleRuleAction(formData: FormData): Promise<void> {
+  const type = String(formData.get('rule') ?? '') as RuleType;
+  const active = formData.get('active') === '1';
+  if (!TOGGLEABLE.includes(type)) redirect('/reglas?error=' + encodeURIComponent('Esa regla no se puede apagar.') + '#interruptores');
+  const result = await withDemoState(async () => setRuleActive(FRANCISCO_ID, type, active));
+  revalidatePath('/reglas');
+  if (!result.ok) redirect(`/reglas?error=${encodeURIComponent(result.error)}#interruptores`);
+  redirect('/reglas#interruptores');
 }

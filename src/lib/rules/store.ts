@@ -10,7 +10,19 @@ import { crossCheck, EDITABLE, EDITABLE_FIELDS, RulesEditSchema, type EditableFi
 // Lo que Francisco cambió: tipo de regla → parámetros nuevos
 type Overrides = Partial<Record<RuleType, Record<string, string>>>;
 
-const globalForRules = globalThis as unknown as { rulesOverrides?: Overrides; rulesHistory?: RuleChangeSet[] };
+const globalForRules = globalThis as unknown as {
+  rulesOverrides?: Overrides;
+  rulesHistory?: RuleChangeSet[];
+  rulesActive?: Partial<Record<RuleType, boolean>>;
+};
+
+// Reglas que Francisco puede prender y apagar en /reglas. Los topes no: son la red de seguridad y siempre van
+export const TOGGLEABLE: readonly RuleType[] = ['income_split', 'fx_alert', 'bill_reminder', 'round_up', 'idle_balance'];
+
+function activeOverrides(): Partial<Record<RuleType, boolean>> {
+  globalForRules.rulesActive ??= {};
+  return globalForRules.rulesActive;
+}
 
 function overrides(): Overrides {
   globalForRules.rulesOverrides ??= {};
@@ -25,7 +37,20 @@ function seedRules(userId: string): Rule[] {
 // Las reglas con lo que Francisco cambió encima. El orquestador, el pipeline y /reglas leen de aquí.
 export function getRules(userId: string): Rule[] {
   const o = overrides();
-  return seedRules(userId).map((r) => (o[r.type] ? { ...r, params: { ...r.params, ...o[r.type] } } : r));
+  const a = activeOverrides();
+  return seedRules(userId).map((r) => {
+    const withParams = o[r.type] ? { ...r, params: { ...r.params, ...o[r.type] } } : r;
+    const active = a[r.type];
+    return active === undefined ? withParams : { ...withParams, active };
+  });
+}
+
+/** Prende o apaga una regla. Solo las de TOGGLEABLE; los topes siempre quedan prendidos. */
+export function setRuleActive(userId: string, type: RuleType, active: boolean): { ok: true } | { ok: false; error: string } {
+  if (!TOGGLEABLE.includes(type)) return { ok: false, error: 'Esa regla no se puede apagar.' };
+  if (!seedRules(userId).some((r) => r.type === type)) return { ok: false, error: 'Usuario desconocido.' };
+  activeOverrides()[type] = active;
+  return { ok: true };
 }
 
 // Valores actuales de los campos editables (para llenar el formulario)
@@ -78,6 +103,7 @@ export function updateRules(userId: string, input: Record<string, string | undef
 // Vuelve todo al seed (Reiniciar del panel, vía resetOrchestrator)
 export function resetRules(): void {
   globalForRules.rulesOverrides = {};
+  globalForRules.rulesActive = {};
   globalForRules.rulesHistory = [];
 }
 
@@ -214,3 +240,17 @@ export function watcherConfigFromRules(userId: string): { idleHours?: string; ba
     batchAt: rules.find((r) => r.type === 'round_up')?.params.batchAt,
   };
 }
+
+// Qué reglas prendió o apagó Francisco. Al cargar solo se aceptan reglas de TOGGLEABLE con true o false.
+registerDemoPart('rulesActive', {
+  dump: () => structuredClone(activeOverrides()),
+  load: (data) => {
+    const out: Partial<Record<RuleType, boolean>> = {};
+    if (data && typeof data === 'object') {
+      for (const [type, value] of Object.entries(data as Record<string, unknown>)) {
+        if (TOGGLEABLE.includes(type as RuleType) && typeof value === 'boolean') out[type as RuleType] = value;
+      }
+    }
+    globalForRules.rulesActive = out;
+  },
+});
