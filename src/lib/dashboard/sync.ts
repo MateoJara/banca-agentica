@@ -65,6 +65,19 @@ export function exampleMovements(key: string, categories: readonly Category[] = 
   });
 }
 
+/**
+ * Nombre legible del movimiento del agente ("Pago de Internet", "Envío a Mamá") a partir de su propuesta. Belo
+ * solo guarda "Envío a @belotag"; con esto el resumen lo pone en la categoría que es.
+ */
+export function agentDescription(p: Proposal): string | null {
+  if (p.action !== 'transfer_belotag') return null;
+  if (p.inputs.bill) return `Pago de ${p.inputs.bill}`;
+  if (p.inputs.kind === 'split' && p.inputs.contact) return `Tu parte de la cuenta con ${p.inputs.contact}`;
+  if (p.inputs.issuer) return `Factura de ${p.inputs.issuer}`;
+  if (p.inputs.contact) return `Envío a ${p.inputs.contact}`;
+  return null;
+}
+
 function destination(p: Proposal): string | null {
   return p.to?.belotag ?? p.to?.envelopeId ?? p.to?.currency ?? null;
 }
@@ -74,9 +87,22 @@ export async function syncLive(key: string, store: HistoryStore): Promise<void> 
   const belo = getBelo();
   const [txs, fx] = await Promise.all([belo.listTransactions(FRANCISCO_ID), belo.getFxRate(FRANCISCO_ID).catch(() => null)]);
   const rate = fx?.copPerUsdt ?? FALLBACK_RATE;
-  await store.replaceLiveMovements(key, txs.map((t) => movementFromTx(key, t, rate)));
-
   const orchestrator = getOrchestrator();
+  // Cada operación del agente con el nombre de su propuesta (y su categoría)
+  const names = new Map<string, string>();
+  for (const { proposal, operation } of orchestrator.listLog(FRANCISCO_ID)) {
+    const name = operation?.beloRef ? agentDescription(proposal) : null;
+    if (name) names.set(operation!.beloRef!, name);
+  }
+  await store.replaceLiveMovements(
+    key,
+    txs.map((t) => {
+      const row = movementFromTx(key, t, rate);
+      const name = names.get(t.id);
+      return name ? { ...row, descripcion: name, categoria: row.tipo === 'gasto' ? categorize(name) : row.categoria } : row;
+    }),
+  );
+
   const operations: OperationRow[] = orchestrator.listLog(FRANCISCO_ID).map(({ proposal: p, operation: op }) => ({
     demo_key: key,
     propuesta_id: p.id,

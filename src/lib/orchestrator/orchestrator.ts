@@ -51,6 +51,8 @@ export type OrchestratorDeps = {
   now: () => string; // reloj simulado, ISO 8601
   getCapRules?: (userId: string) => Rule[]; // reglas daily_cap / monthly_cap; sin ellas, topes por defecto
   initialEnvelopes?: (userId: string) => Envelope[]; // sobres y metas al arrancar (seed de Francisco)
+  // Después de una transferencia aprobada, guarda el belotag en los contactos (si ya está, no hace nada)
+  rememberContact?: (userId: string, contact: { name: string; belotag: string }) => void;
 };
 
 // Lo que ya cuenta contra los topes: lo aprobado y lo que está en camino de aprobarse
@@ -750,6 +752,18 @@ export class Orchestrator {
   }
 
   // Lo llama la pantalla /aprobar del mock con el código que Francisco recibió
+  /** A quien se le pagó queda en los contactos, con el nombre que traía la propuesta (contacto, pago fijo o factura). */
+  private rememberContact(p: Proposal): void {
+    const belotag = p.to?.belotag;
+    if (p.action !== 'transfer_belotag' || !belotag || !this.deps.rememberContact) return;
+    const name = p.inputs.contact ?? p.inputs.bill ?? p.inputs.issuer ?? belotag;
+    try {
+      this.deps.rememberContact(p.userId, { name, belotag });
+    } catch {
+      // Un belotag raro no tumba la aprobación: la plata ya se movió
+    }
+  }
+
   async approveOperation(beloRef: string, code: string): Promise<ApprovalResult> {
     const { store, approver, belo } = this.deps;
     const op = store.getOperationByRef(beloRef);
@@ -772,6 +786,7 @@ export class Orchestrator {
       updated = this.applyStatus(updated, res.tx.status);
     }
     if (updated.status === 'failed') return { ok: false, reason: 'failed' };
+    if (updated.status === 'success') this.rememberContact(proposal);
 
     return {
       ok: true,

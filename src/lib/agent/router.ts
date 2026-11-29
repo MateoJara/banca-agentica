@@ -13,6 +13,7 @@ import type { ToolCommand } from './tools';
 import type { Interpreted } from './interpreter';
 import { invoiceReply, invoiceTextFrom, type InvoiceDeps } from './invoice-chat';
 import { parseSaveContact, QUE_BELOTAG, type ContactOffer, type SaveContactRequest } from './contacts';
+import { parseContactsQuery, type ContactsQuery } from './contacts-list';
 import { parseDelete, type DeleteRequest } from './delete-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
@@ -71,6 +72,8 @@ export type RouterDeps = {
   card?(card: ChatCard): void;
   /** Lee una cuenta de cobro pegada (H-40 y H-41, P4). Opcional: sin esto, el texto largo no se entiende. */
   analyzeInvoice?: InvoiceDeps['analyzeInvoice'];
+  /** "Mis contactos" o "¿cuál es el belotag de mamá?", con el último envío a cada uno. Solo lee. */
+  contactsInfo?(userId: string, q: ContactsQuery): Promise<string>;
 };
 
 export const SIN_METAS = 'Todavía no tienes metas. Puedes crearlas desde el panel.';
@@ -105,6 +108,7 @@ export const MENU =
   '• *mándale 50 mil a mamá* o *págale 80 mil a @tienda*: te armo el envío y lo apruebas en Belo\n' +
   '• *divide 180 mil entre 4, pagó @sofi*: te digo cuánto te toca y te armo el pago\n' +
   '• *recuérdame pagar Netflix el 4*: un día antes te propongo pagarlo\n' +
+  '• *mis contactos* o *¿cuál es el belotag de mamá?*: tus contactos y el último envío a cada uno\n' +
   '• *reglas*, *por qué*: qué hago con tu plata y por qué\n' +
   '• *sí, adelante*, *después* o *no, gracias*: para responder a una propuesta';
 
@@ -273,6 +277,9 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
   }
 
   if (deps.getRulesSummary && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRulesSummary(msg.from));
+
+  const contactsQuery = deps.contactsInfo ? parseContactsQuery(msg.text) : null;
+  if (deps.contactsInfo && contactsQuery) return deps.contactsInfo(msg.from, contactsQuery);
 
   // Un saludo solo merece un saludo, no el menú entero
   if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|que mas|quiubo)( parce| francisco| agente)?$/.test(normalize(msg.text ?? ''))) {

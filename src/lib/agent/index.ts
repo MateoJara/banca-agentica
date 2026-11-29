@@ -25,6 +25,10 @@ import { getDashboard } from '@/lib/dashboard/data';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
+import { contactsReply } from './contacts-list';
+// Registra el paso a Supabase (movimientos, bitácora y metas) después de cada guardado, también cuando la
+// petición llega solo por WhatsApp o /aprobar y nadie abrió /resumen ni /historial.
+import '@/lib/dashboard/sync';
 import { isBelotag, offerContact, pendingContactOffer, resetContactOffers, saveContactReply } from './contacts';
 import { deleteReply } from './delete-chat';
 import type { InvoiceDeps } from './invoice-chat';
@@ -170,6 +174,11 @@ ${mailed}` : explainAnswer(res);
         removeBill: (u, name) => getOrchestrator().removeBill(u, name),
         removeContact: (u, name) => getBeloMock().removeContact(u, name),
       });
+    },
+    async contactsInfo(userId, q) {
+      const belo = getBelo();
+      const [contacts, txs] = await Promise.all([belo.listContacts(userId), belo.listTransactions(userId)]);
+      return contactsReply(q, contacts, txs);
     },
     async saveContact(userId, req) {
       return saveContactReply(userId, req, {

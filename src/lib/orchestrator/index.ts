@@ -79,6 +79,8 @@ export function getOrchestrator(): Orchestrator {
     now: nowIso, // reloj simulado del vigía (H-03): los vencimientos siguen la hora de la demo
     getCapRules: franciscoRules,
     initialEnvelopes: franciscoEnvelopes,
+    // A quien se le pagó queda en los contactos del Belo simulado (en Belo real, Belo guarda los recientes)
+    rememberContact: (userId, c) => void getBeloMock().addContact(userId, c),
   });
   return s.orchestrator;
 }

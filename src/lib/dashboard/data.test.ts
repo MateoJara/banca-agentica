@@ -30,10 +30,14 @@ describe('toDashTx', () => {
     });
   });
 
-  it('deja por fuera lo que no es gasto ni ingreso: pendientes, cambios y operaciones del agente', () => {
+  it('deja por fuera lo que no es gasto ni ingreso: pendientes y cambios de moneda (también los del agente)', () => {
     expect(toDashTx({ ...base, status: 'pending' }, '4000')).toBeNull();
     expect(toDashTx({ ...base, type: 'swap' }, '4000')).toBeNull();
-    expect(toDashTx({ ...base, id: `${AGENT_OP_PREFIX}123` }, '4000')).toBeNull();
+    expect(toDashTx({ ...base, id: `${AGENT_OP_PREFIX}123`, type: 'swap' }, '4000')).toBeNull();
+  });
+
+  it('un envío o pago que hizo el agente con aprobación sí es gasto (la plata salió de la cuenta)', () => {
+    expect(toDashTx({ ...base, id: `${AGENT_OP_PREFIX}123`, type: 'transfer', direction: 'out' }, '4000')).toMatchObject({ kind: 'gasto' });
   });
 
   it('sin descripción usa la contraparte', () => {

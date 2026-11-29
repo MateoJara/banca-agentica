@@ -3,7 +3,6 @@
 // las reglas de Francisco y lo que apartó el agente. Debe llamarse dentro de withDemoState.
 import Decimal from 'decimal.js';
 import { getBelo, type Tx } from '@/lib/belo';
-import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import { currentDemoKey } from '@/lib/db/demo-state';
 import { historyStore, type MovementRow } from '@/lib/db/history-store';
 import { nowIso } from '@/lib/watcher/clock';
@@ -16,9 +15,12 @@ import type { Dashboard, DashTx } from './types';
 // Si la regla del reparto no dice cuánto es para el mes, se usa lo mismo que el seed de Francisco
 const DEFAULT_BUDGET = '3000000';
 
-/** Movimiento de Belo → movimiento del resumen en pesos. Las operaciones del agente (ahorro) no son gastos. */
+/**
+ * Movimiento de Belo → movimiento del resumen en pesos. Los cambios de moneda no son gastos; los envíos y pagos
+ * que hizo el agente con aprobación sí (la plata salió de la cuenta).
+ */
 export function toDashTx(t: Tx, copPerUsdt: string): DashTx | null {
-  if (t.status !== 'success' || t.id.startsWith(AGENT_OP_PREFIX) || t.type === 'swap') return null;
+  if (t.status !== 'success' || t.type === 'swap') return null;
   const amount = t.amount.currency === 'USDT' ? new Decimal(t.amount.amount).times(copPerUsdt) : new Decimal(t.amount.amount);
   return {
     id: t.id,
@@ -31,8 +33,9 @@ export function toDashTx(t: Tx, copPerUsdt: string): DashTx | null {
 
 /** Fila del historial de pagos (Supabase o memoria) → movimiento del resumen, con las mismas reglas que toDashTx. */
 export function dashTxFromRow(r: MovementRow): DashTx | null {
-  // Los cambios de moneda y los envíos a su otra cuenta no son ingresos ni gastos
-  if (r.estado !== 'success' || r.origen === 'agente' || r.operacion === 'swap' || r.operacion === 'retiro') return null;
+  // Los cambios de moneda y los envíos a su otra cuenta no son ingresos ni gastos. Los envíos y pagos que hizo
+  // el agente con aprobación sí son gastos: antes se dejaban fuera y el resumen no mostraba esa plata.
+  if (r.estado !== 'success' || r.operacion === 'swap' || r.operacion === 'retiro') return null;
   return {
     id: r.id,
     date: r.fecha,

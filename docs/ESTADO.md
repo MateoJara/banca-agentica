@@ -24,6 +24,11 @@ está en `34a931a` o después, con 1.243 pruebas en verde y `/api/salud` en `"ok
 | 7 | Copia del documento maestro en claude.ai: la fuente de verdad ahora es `docs/DOCUMENTO-MAESTRO.md` (historia de Francisco remoto, D15 y D27) | Mateo | Actualizar el artifact o poner un aviso que mande al repo |
 | 8 | Limpieza de Meta y Supabase (incluida la fila vieja `laura`) | Jose | A más tardar el 3 dic; pasos en el aviso de abajo |
 
+**Contactos y registro de lo que mueve el agente (P2, D30):** a quien el agente le paga queda en los contactos;
+"mis contactos" y "¿cuál es el belotag de mamá?" responden con el último envío; cada movimiento del agente queda en
+`movimientos` de Supabase con su nombre ("Envío a Mamá", "Pago de Internet") y los envíos cuentan como gasto en
+`/resumen` (los cambios de moneda no). Se ve en `/historial` como "Lo movió el agente". 1.291 pruebas en verde.
+
 **Ya resuelto esta tarde (P2, revisión de producción, commits `f29ff41` y `8d74ec4`):** meta Ahorro en USDT en
 el panel y en la tarjeta de "saldo"; Belita en el chat, el inicio y el botón flotante; `/perfiles` (Cuidadoso,
 Equilibrado, Ahorrador) y `/privacidad` con la barra; la alerta del dólar descuenta el reparto que espera
