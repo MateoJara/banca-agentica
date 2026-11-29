@@ -87,14 +87,14 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
         <div
           aria-label="Secciones"
           role="navigation"
-          className="belo-noscroll mx-auto mt-3 flex max-w-[1280px] gap-1 overflow-x-auto rounded-full border border-white/10 bg-belo-night/90 p-1 md:hidden"
+          className="belo-noscroll mx-auto mt-3 flex max-w-[1280px] gap-0.5 overflow-x-auto sm:gap-1 rounded-full border border-white/10 bg-belo-night/90 p-1 md:hidden"
         >
           {TABS.map((t) => (
             <Link
               key={t.href}
               href={t.href}
               aria-current={t.key === active ? 'page' : undefined}
-              className={`flex-1 shrink-0 rounded-full px-3 py-1.5 text-center text-sm font-medium ${
+              className={`flex-1 shrink-0 rounded-full px-1.5 py-1.5 text-center text-[13px] font-medium sm:px-3 sm:text-sm ${
                 t.key === active ? 'bg-belo-violet text-white' : 'text-white/75'
               }`}
             >

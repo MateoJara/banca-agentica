@@ -275,7 +275,7 @@ export default async function PanelPage({
             </article>
           </section>
 
-          <div className="grid items-start gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               {/* Metas: resumen; el detalle y crear una meta están en /metas */}
               <section id="metas" className="belo-card scroll-mt-6 p-6">
