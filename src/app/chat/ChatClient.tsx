@@ -234,7 +234,7 @@ export function ChatClient() {
     const onDown = (e: PointerEvent) => {
       const target = e.target as Node;
       if (photoMenuRef.current?.contains(target)) return;
-      if ((target as HTMLElement).closest?.('[aria-label="Mandar la foto de una factura"]')) return;
+      if ((target as HTMLElement).closest?.('[aria-label="Mandar una factura (foto o PDF)"]')) return;
       setPhotoMenu(false);
     };
     document.addEventListener('keydown', onKey);
@@ -523,8 +523,8 @@ export function ChatClient() {
               onClick={() => setPhotoMenu((v) => !v)}
               aria-expanded={photoMenu}
               aria-haspopup="menu"
-              aria-label="Mandar la foto de una factura"
-              title="Mandar la foto de una factura"
+              aria-label="Mandar una factura (foto o PDF)"
+              title="Mandar una factura (foto o PDF)"
               className="grid size-10 shrink-0 place-items-center rounded-full border bg-belo-canvas text-belo-violet-text hover:border-belo-violet disabled:opacity-50"
             >
               <Icon name="camera" size={18} />
@@ -533,7 +533,7 @@ export function ChatClient() {
               <div
                 ref={photoMenuRef}
                 role="menu"
-                aria-label="Foto de una factura"
+                aria-label="Factura en foto o PDF"
                 className="belo-pop absolute bottom-full left-3 z-20 mb-2 w-64 overflow-hidden rounded-2xl border bg-belo-card p-1 shadow-xl shadow-black/40 sm:left-4"
               >
                 <p className="px-3 pb-1 pt-2 text-xs text-belo-muted">Lee una cuenta de cobro desde una foto o un PDF</p>
