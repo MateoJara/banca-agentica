@@ -88,7 +88,7 @@ describe('topes desde las reglas', () => {
 
   it('lee las reglas de tope del seed de Laura', () => {
     const rules = lauraSeed().rules.map((r, i) => ({ ...r, id: `r${i}` }));
-    expect(capLimitsFromRules(rules)).toEqual({ daily: '1000000', monthly: '5000000' });
+    expect(capLimitsFromRules(rules)).toEqual({ daily: '8000000', monthly: '15000000' }); // D15: a la medida de su sueldo
   });
 
   it('usa los valores por defecto sin reglas', () => {

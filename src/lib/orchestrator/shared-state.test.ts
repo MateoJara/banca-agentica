@@ -50,7 +50,7 @@ describe('issue #10 estado compartido', () => {
 
     wipeMemory();
     const goals = await withDemoState(async () => getOrchestrator().getGoals(LAURA_ID), storage);
-    expect(goals[0]).toMatchObject({ name: 'Viaje', saved: '1380000.00', percent: 46 });
+    expect(goals.find((g) => g.name === 'Viaje')).toMatchObject({ saved: '1380000.00', percent: 46 });
   });
 
   it('no duplica la propuesta en otra instancia (la llave también se guarda)', async () => {

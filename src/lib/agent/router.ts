@@ -37,10 +37,11 @@ export const SIN_METAS = 'Todavía no tienes metas. Puedes crearlas desde el pan
 
 function goalsText(goals: GoalProgress[]): string {
   if (goals.length === 0) return SIN_METAS;
-  const cop = (a: string) => formatMoney({ amount: a, currency: 'COLt' });
+  // Cada meta en su moneda (D15: el ahorro va en dólares). Datos sin moneda = pesos.
+  const money = (a: string, c: GoalProgress['currency'] = 'COLt') => formatMoney({ amount: a, currency: c });
   return (
     'Tus metas:\n' +
-    goals.map((g) => `• ${g.name}: ${cop(g.saved)} de ${cop(g.target)} (${g.percent}%)`).join('\n')
+    goals.map((g) => `• ${g.name}: ${money(g.saved, g.currency)} de ${money(g.target, g.currency)} (${g.percent}%)`).join('\n')
   );
 }
 

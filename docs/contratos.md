@@ -8,7 +8,8 @@ export type Currency = 'COLt' | 'USDT';
 export type Money = { amount: string; currency: Currency };        // string decimal, nunca number
 
 // Regla que define Laura
-export type RuleType = 'idle_balance' | 'round_up' | 'payday' | 'daily_cap' | 'monthly_cap' | 'manual_transfer';
+export type RuleType = 'idle_balance' | 'round_up' | 'payday' | 'income_split' | 'daily_cap' | 'monthly_cap' | 'manual_transfer';
+// income_split (D15): reparte un pago en USDT. Params: { taxPercent, savePercent, taxEnvelopeId, saveEnvelopeId }
 // manual_transfer: pedido directo de Laura por el chat ("mándale…", "divide…", H-36). No es una regla
 // configurable: nunca va en la tabla rules, solo en proposals.rule_type (issue #14).
 export type Rule = { id: string; userId: string; type: RuleType; params: Record<string, string>; active: boolean };
@@ -33,6 +34,7 @@ export type Proposal = {
   balanceAfter: Money;
   idemKey: string;                     // userId + ruleType + periodo
   status: OpStatus; expiresAt: string;
+  envelopes?: { envelopeId: string; amount: Money }[]; // D15: abonos a sobres al terminar en success
 };
 
 // Operación en Belo (o en el mock)

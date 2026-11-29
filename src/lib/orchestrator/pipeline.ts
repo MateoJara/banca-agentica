@@ -6,6 +6,7 @@ import type { Proposal, Rule, WatchEvent } from '@/contratos';
 import { getBelo, type BeloClient, type Tx } from '@/lib/belo';
 import { announceProposal, explainResult, formatMoney, getNotifier } from '@/lib/agent';
 import { evaluateIdleBalance, type ProposalDraft } from '@/lib/engine/idle-balance';
+import { evaluateIncomeSplit } from '@/lib/engine/income-split';
 import { evaluatePayday } from '@/lib/engine/payday';
 import { evaluateRoundUpBatch, type Expense } from '@/lib/engine/round-up';
 import { nowIso } from '@/lib/watcher/clock';
@@ -70,11 +71,24 @@ export async function processWatchEvents(
         const idle = ruleOf('idle_balance');
         const roundUp = ruleOf('round_up');
         const payday = ruleOf('payday');
+        const incomeSplit = ruleOf('income_split');
 
         if (event.kind === 'idle_balance' && idle) {
           draft = evaluateIdleBalance({ userId, event, rule: idle, now, existingIdemKeys });
         } else if (event.kind === 'round_up_batch' && roundUp) {
           draft = evaluateRoundUpBatch({ userId, rule: roundUp, expenses: expensesFrom(txs), balance, now, existingIdemKeys });
+        } else if (event.kind === 'income_detected' && event.amount.currency === 'USDT' && incomeSplit) {
+          // D15: el pago en dólares se reparte en sobres y lo del mes pasa a pesos a la tasa de hoy
+          const usdt = balances.find((b) => b.currency === 'USDT');
+          const fx = await belo.getFxRate(userId);
+          draft = evaluateIncomeSplit({
+            userId,
+            rule: incomeSplit,
+            event,
+            usdtBalance: { amount: usdt?.available ?? '0.00', currency: 'USDT' },
+            copPerUsdt: fx.copPerUsdt,
+            existingIdemKeys,
+          });
         } else if (event.kind === 'income_detected' && payday) {
           draft = evaluatePayday({ userId, rule: payday, event, balance, existingIdemKeys });
         }

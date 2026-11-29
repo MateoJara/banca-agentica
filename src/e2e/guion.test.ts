@@ -10,7 +10,7 @@ import { processInbound } from '@/lib/channels/inbound';
 import { memoryStorage, withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
-import { advanceClock, simulateTransaction } from '@/lib/watcher';
+import { setDollarRate, simulateTransaction } from '@/lib/watcher';
 
 const storage = memoryStorage();
 
@@ -64,18 +64,19 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
     expect(r).toContain('120,50');
   });
 
-  it('C2a: tres gastos y 4 h quietas generan la propuesta de saldo ocioso', async () => {
-    for (const amount of ['23400', '8200', '47000']) {
-      await paso(async () => runPipeline(LAURA_ID, await simulateTransaction({ kind: 'expense', amount })));
-    }
-    await paso(async () => runPipeline(LAURA_ID, await advanceClock(4)));
+  it('C2a: con el dólar a $4.200 le llega su pago de USD 1.800 y el agente propone repartirlo', async () => {
+    await paso(async () => runPipeline(LAURA_ID, await setDollarRate('4200')));
+    await paso(async () =>
+      runPipeline(LAURA_ID, await simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT', description: 'Pago Northwind' })),
+    );
 
     const chat = await conversacion();
-    expect(chat).toContain('$1.071.400 sobre tu colchón de $300.000');
-    expect(chat).toContain('$535.700');
-    expect(chat).toContain('$835.700');
-    // Una sola propuesta de saldo ocioso, aunque cada paso corrió en otra instancia
-    expect(chat.match(/Te propongo pasar \$535\.700/g)).toHaveLength(1);
+    expect(chat).toContain('¡Te llegó tu pago de USD 1.800!');
+    expect(chat).toContain('Impuestos: USD 270 (15%)');
+    expect(chat).toContain('Ahorro: USD 360 (20%)');
+    expect(chat).toContain('USD 1.170 a pesos, son $4.914.000 con el dólar a $4.200');
+    // Un solo reparto, aunque cada paso corrió en otra instancia
+    expect(chat.match(/Te propongo repartirlo/g)).toHaveLength(1);
   });
 
   it('C2b: "sí, adelante" crea la cotización y manda el link de aprobación', async () => {
@@ -92,33 +93,32 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
       return getOrchestrator().approveOperation(ref, code === '000000' ? '111111' : '000000');
     });
     expect(res).toMatchObject({ ok: false, reason: 'bad_code' });
-    expect(await escribe('saldo')).toContain('$1.371.400');
+    expect(await escribe('saldo')).toContain('1.920,50 USDT'); // 120,50 + 1.800, sin cambiar nada
   });
 
   it('C2b: con el código correcto la operación se completa y los saldos cambian', async () => {
     const res = await paso(async () => getOrchestrator().approveOperation(ref, getBeloMock().getApprovalCode(ref)!));
     expect(res.ok).toBe(true);
     const saldo = await escribe('saldo');
-    expect(saldo).toContain('$835.700');
-    expect(saldo).toContain('254,42'); // 120,50 + 535.700 / 4.000
+    expect(saldo).toContain('$6.364.000'); // 1.450.000 + 4.914.000
+    expect(saldo).toContain('750,50 USDT'); // 1.920,50 - 1.170 (impuestos y ahorro siguen en dólares)
   });
 
-  it('C2b: "metas" muestra que el Viaje avanzó', async () => {
+  it('C2b: "metas" muestra que el Ahorro en dólares avanzó', async () => {
     const r = await escribe('metas');
-    expect(r).toMatch(/Viaje/);
-    expect(r).not.toMatch(/Viaje:? 31%/);
+    expect(r).toContain('Ahorro: 1.560,00 USDT de 5.000,00 USDT (31%)'); // 1.200 + 360
   });
 
   it('C3: "¿me alcanza para unos tenis de 280 mil?" responde con números', async () => {
     const r = await escribe('¿me alcanza para unos tenis de 280 mil?');
     expect(r).toMatch(/^Sí/);
-    expect(r).toContain('$255.700');
+    expect(r).toContain('$5.784.000'); // 6.364.000 - 280.000 - 300.000 de colchón
   });
 
   it('C3: "por qué" muestra la regla y la cuenta', async () => {
     const r = await escribe('por qué');
-    expect(r).toContain('saldo ocioso');
-    expect(r).toContain('1.071.400 × 50% = 535.700');
+    expect(r).toContain('Regla: reparto de tu pago');
+    expect(r).toContain('USD 1.800 − 15% impuestos (USD 270) − 20% ahorro (USD 360) = USD 1.170 × $4.200 = $4.914.000');
   });
 
   it('Reiniciar deja todo listo para grabar otra vez', async () => {
