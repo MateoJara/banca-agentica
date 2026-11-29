@@ -1,5 +1,5 @@
 // Historial de ejemplo de Francisco en 2026 (D28), de enero hasta el día antes de que empiece la demo. Sigue su
-// historia: diseñador freelance de 24 años en Bogotá que trabaja remoto para Northwind y cobra en dólares
+// historia (D27): diseñador de 24 años en Bogotá que trabaja remoto para Northwind y cobra en dólares
 // (USDT) a su Belo cada fin de mes, más proyectos sueltos en pesos de Estudio Norte. Comparte apartamento en
 // Chapinero con Daniel (@daniel-apto): le paga su parte del arriendo el 1 y la administración con servicios
 // cerca del 28; el internet de Conexión Hogar vence el 30. Antes del agente cambiaba casi todo el pago a pesos
