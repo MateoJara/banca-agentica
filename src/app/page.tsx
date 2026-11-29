@@ -20,8 +20,10 @@ export default async function Home() {
         <p className="text-xs uppercase tracking-wide opacity-60">Equipo Piedra-hito · Hackathon 30X · Reto Belo</p>
         <h1 className="text-3xl font-semibold">Banca agéntica</h1>
         <p className="text-base opacity-80">
-          Un agente que ahorra por Laura desde WhatsApp. Ella fija las reglas, cada operación se aprueba
-          en Belo con link y código, y el agente explica qué hizo, por qué y con cuánta plata.
+          Un agente que le ayuda a Laura con su plata desde WhatsApp. Le pagan en dólares: el agente le
+          propone repartir el pago entre impuestos, ahorro y lo del mes, le avisa cuando el dólar está alto
+          y le recuerda sus pagos. Ella fija las reglas, cada operación se aprueba en Belo con link y código,
+          y el agente explica qué hizo, por qué y con cuánta plata.
         </p>
       </header>
 
@@ -38,7 +40,7 @@ export default async function Home() {
           className="rounded-lg border p-4 hover:bg-black/5 dark:hover:bg-white/10"
         >
           <span className="block text-lg font-semibold">Panel de demo →</span>
-          <span className="block text-sm opacity-70">Simular gastos, adelantar el reloj y reiniciar</span>
+          <span className="block text-sm opacity-70">Simular el pago, mover el dólar, adelantar el reloj y reiniciar</span>
         </Link>
       </nav>
 
@@ -46,16 +48,21 @@ export default async function Home() {
         <h2 className="font-semibold">Cómo probarlo</h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           <li>
-            En el <Link href="/panel" className="underline">panel</Link>, pulsa <strong>Reiniciar demo</strong> y
-            luego <strong>Adelantar 4 h</strong>.
+            En el <Link href="/panel" className="underline">panel</Link>, pulsa <strong>Reiniciar demo</strong>. Luego
+            simula un <strong>Ingreso</strong> en <strong>Dólares (USDT)</strong> de <strong>1800</strong>: es el pago
+            de Laura.
           </li>
           <li>
-            En el <Link href="/chat" className="underline">chat</Link> llega la propuesta de ahorro. Responde{' '}
-            <strong>1</strong>.
+            En el <Link href="/chat" className="underline">chat</Link> llega la propuesta para repartir el pago.
+            Responde <strong>sí, adelante</strong>, abre el link y aprueba con el código del correo simulado.
           </li>
           <li>
-            Abre el link, aprueba con el código del correo simulado y vuelve al chat. Prueba también{' '}
-            <strong>por qué</strong>, <strong>metas</strong> o <strong>¿me alcanza para 280 mil?</strong>
+            En el panel sube el dólar a <strong>$4.200</strong>: llega la alerta de tasa. Con{' '}
+            <strong>Adelantar 24 h</strong> llega el recordatorio del internet.
+          </li>
+          <li>
+            Escríbele como a un amigo, o prueba <strong>por qué</strong>, <strong>metas</strong>,{' '}
+            <strong>resumen</strong> o <strong>¿me alcanza para 280 mil?</strong>
           </li>
         </ol>
       </section>
