@@ -35,6 +35,11 @@ export function ruleName(type: RuleType | string): string {
   return (RULE_NAMES as Record<string, string>)[type] ?? 'pedido tuyo';
 }
 
+/** Una línea por cada propuesta que se dejó de lado al crear otra (D15: solo una viva). */
+export function supersededLines(ps: readonly Pick<Proposal, 'amount'>[] | undefined): string[] {
+  return (ps ?? []).map((p) => `Dejé de lado la propuesta de ${formatMoney(p.amount)}; no se movió nada.`);
+}
+
 export const OPCIONES = '¿Lo hago? Dime *sí, adelante*, *después* o *no, gracias*.';
 
 const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });

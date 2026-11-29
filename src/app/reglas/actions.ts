@@ -16,7 +16,12 @@ export async function saveRulesAction(formData: FormData): Promise<void> {
   }
   const result = await withDemoState(async () => updateRules(FRANCISCO_ID, input));
   revalidatePath('/reglas');
-  if (!result.ok) redirect(`/reglas?error=${encodeURIComponent(result.errors.join(' '))}#cambiar`);
+  // Con error, lo escrito vuelve en la URL (escrito.<campo>) para que el formulario no lo pierda
+  if (!result.ok) {
+    const q = new URLSearchParams({ error: result.errors.join(' ') });
+    for (const [f, v] of Object.entries(input)) q.set(`escrito.${f}`, v);
+    redirect(`/reglas?${q.toString()}#cambiar`);
+  }
   redirect(`/reglas?ok=${result.changed.length}#cambiar`);
 }
 

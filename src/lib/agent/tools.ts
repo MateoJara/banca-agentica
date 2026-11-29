@@ -10,6 +10,7 @@ import type { Envelope } from '@/lib/engine/goals';
 import { monthsToGoal } from '@/lib/engine/manual';
 import { periodOf } from '@/lib/engine/summary';
 import { bogotaDay } from '@/lib/engine/bogota';
+import { supersededLines } from './explainer';
 import { formatMoney } from './router';
 
 export type ToolCommand =
@@ -57,7 +58,7 @@ export type ToolDeps = {
   findGoal(userId: string, query: string): Envelope[];
   proposeConvert(userId: string, amount: Money, to: Currency): Promise<ManualResultLike>;
   proposeGoalDeposit(userId: string, goal: Envelope, amount: Money): Promise<ManualResultLike>;
-  proposalText(p: Proposal): string; // el mensaje de la propuesta (explicador), y la tarjeta si hay chat web
+  proposalText(p: Proposal, notice?: string[]): string; // el mensaje de la propuesta (explicador), y la tarjeta si hay chat web
   now(): string;
   agentOpPrefix: string;
 };
@@ -88,8 +89,8 @@ function lastIncomeUsdt(txs: Tx[], prefix: string): string {
 function manualText(r: ManualResultLike, deps: ToolDeps, what: string): string {
   switch (r.kind) {
     case 'proposed': {
-      const before = (r.superseded ?? []).map((p) => `Dejé de lado la propuesta de ${money(p.amount)}; no se movió nada.`);
-      return [...before, deps.proposalText(r.proposal)].join('\n');
+      const before = supersededLines(r.superseded);
+      return [...before, deps.proposalText(r.proposal, before)].join('\n');
     }
     case 'insufficient':
       return r.free

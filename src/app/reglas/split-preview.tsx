@@ -64,7 +64,7 @@ export function SplitPreview({ saved, income, rate, now }: SplitPreviewProps) {
             <dd className="text-right">{usd(p.save)}</dd>
             <dt className="text-belo-muted">A pesos para el mes</dt>
             <dd className="text-right">
-              {usd(p.toPesos)} → <span className="font-semibold">{cop(p.pesos)}</span>
+              {usd(p.toPesos)} → <span className="font-semibold">{p.approx ? 'unos ' : ''}{cop(p.pesosShown)}</span>
             </dd>
             <dt className="text-belo-muted">Libres en dólares</dt>
             <dd className="text-right">{usd(p.free)}</dd>

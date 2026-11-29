@@ -16,6 +16,10 @@ export type ChatCard =
       belotag?: string;
       lines: string[]; // el contexto de la propuesta, tal como lo redactó el explicador
       balanceAfter: Money;
+      // Qué es balanceAfter: lo libre (abono a una meta, cambio pedido) o el saldo total. Sin esto, "Saldo restante en cuenta".
+      balanceLabel?: string;
+      // Propuestas que se dejaron de lado al crear esta ("Dejé de lado la propuesta de…"). La tarjeta las muestra arriba.
+      notice?: string[];
       expiresAt: string;
       rates?: { colt?: string; usdt?: string }; // "0.14"
     }

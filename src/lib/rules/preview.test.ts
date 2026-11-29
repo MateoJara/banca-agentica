@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FRANCISCO_ID } from '@/lib/belo';
 import { compareProfiles } from '@/lib/profiles/compare';
-import { previewSplit, type PreviewInput } from './preview';
+import { previewSplit, shownPesos, type PreviewInput } from './preview';
 import { currentValues, resetRules } from './store';
 
 resetRules();
@@ -18,6 +18,8 @@ describe('previewSplit con las reglas de Francisco', () => {
       save: '360.00',
       toPesos: '750.00',
       pesos: '3000000.00',
+      pesosShown: '3000000.00',
+      approx: false,
       free: '420.00',
     });
   });
@@ -89,5 +91,19 @@ describe('propiedades', () => {
         expect(Number(r.toPesos)).toBeGreaterThan(0);
       }),
     );
+  });
+});
+
+describe('pesos del próximo pago en pantalla (redondeo de income-split)', () => {
+  it('a $4.200 llegan $3.000.018: se muestra "unos $3.000.000"', () => {
+    expect(shownPesos('3000018.00', '3000000', '4200.00')).toEqual({ pesosShown: '3000000.00', approx: true });
+  });
+  it('a $4.000 es exacto y sin pesos del mes se muestra tal cual', () => {
+    expect(shownPesos('3000000.00', '3000000', '4000.00')).toEqual({ pesosShown: '3000000.00', approx: false });
+    expect(shownPesos('2500000.00', undefined, '4000.00')).toEqual({ pesosShown: '2500000.00', approx: false });
+  });
+  it('la vista previa a $4.200 trae unos $3.000.000', () => {
+    const p = previewSplit({ ...base, rate: '4200.00' });
+    expect(p).toMatchObject({ kind: 'ok', pesos: '3000018.00', pesosShown: '3000000.00', approx: true });
   });
 });

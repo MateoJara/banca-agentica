@@ -85,6 +85,11 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
       const destino = proposalDestination(card);
       return (
         <Shell icon="trend" label={proposalLabel(card.title)}>
+          {card.notice?.map((n, i) => (
+            <p key={i} className="rounded-xl border border-belo-violet/30 bg-belo-violet-soft px-3 py-2 text-xs">
+              {n}
+            </p>
+          ))}
           <div>
             <p className="belo-label text-belo-muted">Monto a movilizar</p>
             <p className="text-3xl font-extrabold tracking-tight">{formatMoney(card.amount)}</p>
@@ -110,7 +115,7 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
             </div>
           )}
           <p className="flex items-baseline justify-between gap-3 border-t pt-3 text-sm">
-            <span className="text-belo-muted">Saldo restante en cuenta</span>
+            <span className="text-belo-muted">{card.balanceLabel ?? 'Saldo restante en cuenta'}</span>
             <strong>{formatMoney(card.balanceAfter)}</strong>
           </p>
           <p className="flex items-center gap-1.5 text-xs text-belo-muted">

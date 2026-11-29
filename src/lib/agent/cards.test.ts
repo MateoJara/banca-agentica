@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InboundMessage, Operation, Proposal } from '@/contratos';
 import { processInbound, type InboundDeps } from '@/lib/channels/inbound';
-import { approvalCard, balanceCard, proposalCard, proposalTitle, reminderCard } from './card-builders';
+import { approvalCard, balanceAfterLabel, balanceCard, proposalCard, proposalTitle, reminderCard } from './card-builders';
 import { setReplyCard, withReplyCard } from './card-slot';
 import { handleMessage, rulesText, type RouterDeps } from './router';
 import type { ChatCard } from './cards';
@@ -138,6 +138,17 @@ describe('comando reglas', () => {
     expect(text).toContain('$1.450.000');
     expect(card).toMatchObject({ kind: 'balance', cushion: '300000', goal: { name: 'Viaje', percent: 31 } });
   });
+  it('"saldo" con la meta Ahorro en dólares: la tarjeta lleva USDT (decía "$100 de $5.000")', async () => {
+    let card: ChatCard | undefined;
+    const deps: RouterDeps = {
+      getBalances: async () => [{ amount: '1450000.00', currency: 'COLt' }],
+      getCushion: async () => '300000',
+      getGoals: async () => [{ id: 'g', name: 'Ahorro', saved: '100.00', target: '5000.00', percent: 2, currency: 'USDT' }],
+      card: (c) => (card = c),
+    };
+    await handleMessage({ channel: 'web', from: 'francisco', text: 'saldo', at: '' }, deps);
+    expect(card).toMatchObject({ kind: 'balance', goal: { name: 'Ahorro', currency: 'USDT' } });
+  });
 });
 
 describe('tarjeta de saldo con meta en dólares', () => {
@@ -146,5 +157,19 @@ describe('tarjeta de saldo con meta en dólares', () => {
       id: 'env-ahorro', name: 'Ahorro', saved: '460.00', target: '5000.00', percent: 9, currency: 'USDT',
     });
     expect(card.kind === 'balance' && card.goal?.currency).toBe('USDT');
+  });
+});
+
+describe('etiqueta del saldo en la tarjeta de propuesta', () => {
+  const base = { inputs: {} as Record<string, string> };
+  it('abono a una meta y cambio pedido: lo libre', () => {
+    expect(balanceAfterLabel({ ...base, ruleType: 'manual_transfer', action: 'envelope_only', inputs: { free: '220000.00' } })).toBe('Te queda libre');
+    expect(balanceAfterLabel({ ...base, ruleType: 'manual_transfer', action: 'convert' })).toBe('Te queda libre');
+  });
+  it('envío, reparto del pago, alerta y movimiento entre sobres: el saldo de la cuenta', () => {
+    expect(balanceAfterLabel({ ...base, ruleType: 'manual_transfer', action: 'transfer_belotag' })).toBe('Saldo restante en cuenta');
+    expect(balanceAfterLabel({ ...base, ruleType: 'income_split', action: 'convert' })).toBe('Saldo restante en cuenta');
+    expect(balanceAfterLabel({ ...base, ruleType: 'fx_alert', action: 'convert' })).toBe('Saldo restante en cuenta');
+    expect(balanceAfterLabel({ ruleType: 'manual_transfer', action: 'envelope_only', inputs: { desde: 'Viaje', hacia: 'Ahorro' } })).toBe('Saldo restante en cuenta');
   });
 });

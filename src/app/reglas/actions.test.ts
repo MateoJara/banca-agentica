@@ -35,7 +35,11 @@ describe('saveRulesAction', () => {
 
   it('si algo no valida, muestra el error y no guarda nada de lo demás', async () => {
     const url = await destino(() => saveRulesAction(form({ cushion: '700000', dailyCap: '20.000.000', monthlyCap: '1.000.000' })));
-    expect(decodeURIComponent(url)).toContain('/reglas?error=El tope al día no puede ser mayor que el tope al mes.');
+    const q = new URL(url, 'http://x').searchParams;
+    expect(q.get('error')).toBe('El tope al día no puede ser mayor que el tope al mes.');
+    // Lo escrito vuelve para que el formulario no lo pierda
+    expect(q.get('escrito.cushion')).toBe('700000');
+    expect(q.get('escrito.dailyCap')).toBe('20.000.000');
     expect(url.endsWith('#cambiar')).toBe(true);
     expect(param('idle_balance', 'cushion')).toBe('300000');
   });

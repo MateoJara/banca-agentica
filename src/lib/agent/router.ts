@@ -356,7 +356,7 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
           kind: 'balance',
           balances,
           ...(Number(cushion) > 0 ? { cushion } : {}),
-          ...(goal ? { goal: { name: goal.name, saved: goal.saved, target: goal.target, percent: goal.percent } } : {}),
+          ...(goal ? { goal: { name: goal.name, saved: goal.saved, target: goal.target, percent: goal.percent, currency: goal.currency } } : {}),
         });
       }
       return balanceText(balances, (await deps.getSetAside?.(msg.from)) ?? []);

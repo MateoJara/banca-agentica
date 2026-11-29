@@ -4,7 +4,7 @@
 // Tipos de P2 (orquestador): si cambian, el typecheck avisa aquí
 import type { TransferCommand, TransferResult } from '@/lib/orchestrator';
 import { parseAmountCop } from './amount';
-import { explainProposal } from './explainer';
+import { explainProposal, supersededLines } from './explainer';
 import { formatMoney } from './router';
 
 export type { TransferCommand, TransferResult };
@@ -71,7 +71,7 @@ export function transfersNotReady(cmd: TransferCommand): string {
 export function transferText(r: TransferResult): string {
   switch (r.kind) {
     case 'proposed':
-      return explainProposal(r.proposal).short;
+      return [...supersededLines(r.superseded), explainProposal(r.proposal).short].join('\n');
     case 'contact_none':
       return `No encontré a «${r.query}» en tus contactos de Belo. Escríbeme su belotag, por ejemplo *@sofi*.`;
     case 'contact_ambiguous':

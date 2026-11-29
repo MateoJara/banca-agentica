@@ -1,5 +1,6 @@
 // Navegación y pie comunes (estilo de Mockups estilo/ con la barra en píldora de belo.app).
 import Link from 'next/link';
+import { bellLabel } from './bell-label';
 import { Icon } from './icons';
 import { OnboardingButton } from './Onboarding';
 
@@ -59,7 +60,7 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
           <OnboardingButton />
           <Link
             href="/panel?f=pendientes#historial"
-            aria-label={pending ? `${pending} propuestas esperan tu respuesta` : 'Sin propuestas pendientes'}
+            aria-label={bellLabel(pending)}
             className="relative grid size-9 place-items-center rounded-full border border-white/10 text-white/80 hover:text-white"
           >
             <Icon name="bell" size={16} />

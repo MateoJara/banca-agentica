@@ -4,7 +4,7 @@ import Decimal from 'decimal.js';
 import type { InboundMessage, Proposal } from '@/contratos';
 import { approvalCard, proposalCard } from './card-builders';
 import { setReplyCard } from './card-slot';
-import { explainProposal, type YieldRates } from './explainer';
+import { explainProposal, supersededLines, type YieldRates } from './explainer';
 import { getNotifier, type NotifyResult } from './notifier';
 import { AGENT_OP_PREFIX, getBelo, getBeloMock } from '@/lib/belo';
 import { setAsideByCurrency } from '@/lib/engine/goals';
@@ -124,7 +124,7 @@ ${mailed}` : explainAnswer(res);
     // llama a announceProposal: si no, Francisco la recibiría dos veces por WhatsApp.
     async proposeTransfer(userId, cmd) {
       const res = await getOrchestrator().proposeTransfer(userId, cmd);
-      if (res.kind === 'proposed') setReplyCard(proposalCard(res.proposal));
+      if (res.kind === 'proposed') setReplyCard(proposalCard(res.proposal, undefined, supersededLines(res.superseded)));
       return res;
     },
     // D24: categorías del resumen por el chat
@@ -200,8 +200,8 @@ function toolDeps(): ToolDeps {
     findGoal: (u, q) => orch.findGoal(u, q),
     proposeConvert: (u, amount, to) => orch.proposeConvert(u, amount, to),
     proposeGoalDeposit: (u, goal, amount) => orch.proposeGoalDeposit(u, goal, amount),
-    proposalText(p) {
-      setReplyCard(proposalCard(p));
+    proposalText(p, notice) {
+      setReplyCard(proposalCard(p, undefined, notice));
       return explainProposal(p).short;
     },
     now: nowIso,

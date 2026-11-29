@@ -21,7 +21,20 @@ export function proposalTitle(p: Pick<Proposal, 'ruleType' | 'action'>): string 
   return TITLES[p.ruleType] ?? 'Propuesta';
 }
 
-export function proposalCard(p: Proposal, rates?: YieldRates): ChatCard {
+/**
+ * Etiqueta del saldo de la tarjeta. El abono a una meta y el cambio que pide Francisco calculan lo libre
+ * (sin colchón ni sobres); las demás, el saldo total de esa moneda. Antes todas decían "Saldo restante en
+ * cuenta" y la del abono se contradecía con "la plata sigue en tu cuenta".
+ */
+export function balanceAfterLabel(p: Pick<Proposal, 'ruleType' | 'action' | 'inputs'>): string {
+  // Pasar plata entre sobres no trae 'free': su saldo es el de la cuenta
+  const free = p.action === 'convert' || (p.action === 'envelope_only' && p.inputs.free !== undefined);
+  return p.ruleType === 'manual_transfer' && free
+    ? 'Te queda libre'
+    : 'Saldo restante en cuenta';
+}
+
+export function proposalCard(p: Proposal, rates?: YieldRates, notice: readonly string[] = []): ChatCard {
   // Las líneas del mensaje, sin la pregunta final (esa la hacen los botones)
   const lines = explainProposal(p, rates).short.split('\n').slice(0, -1);
   return {
@@ -35,6 +48,8 @@ export function proposalCard(p: Proposal, rates?: YieldRates): ChatCard {
     ...(p.to?.belotag ? { belotag: p.to.belotag } : {}),
     lines,
     balanceAfter: p.balanceAfter,
+    balanceLabel: balanceAfterLabel(p),
+    ...(notice.length > 0 ? { notice: [...notice] } : {}),
     expiresAt: p.expiresAt,
     ...(rates ? { rates: { colt: rates.COLt, usdt: rates.USDT } } : {}),
   };

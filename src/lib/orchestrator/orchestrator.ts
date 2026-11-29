@@ -69,7 +69,7 @@ export type AnswerResult =
 // H-36 "divide…" y "mándale…": lo que resulta de pedir una transferencia por el chat (issue #15)
 export type TransferCommand = Extract<Command, { type: 'split' | 'send' }>;
 export type TransferResult =
-  | { kind: 'proposed'; proposal: Proposal } // anunciar con announceProposal, igual que las reglas
+  | { kind: 'proposed'; proposal: Proposal; superseded?: Proposal[] } // superseded: las que se dejaron de lado (se avisan)
   | { kind: 'contact_none'; query: string }
   | { kind: 'contact_ambiguous'; options: Contact[] }
   | { kind: 'insufficient' } // no alcanza el saldo
@@ -207,8 +207,8 @@ export class Orchestrator {
     }
     const proposal = this.createProposal(draft);
     if (!proposal) return { kind: 'duplicate' };
-    this.supersedePending(userId, proposal.id);
-    return { kind: 'proposed', proposal };
+    const superseded = this.supersedePending(userId, proposal.id);
+    return { kind: 'proposed', proposal, superseded };
   }
 
   // --- Cerebro v2 (D15): pedidos directos por el chat. Mismos topes, estados y aprobación de siempre ---

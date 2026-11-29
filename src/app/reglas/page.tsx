@@ -75,9 +75,10 @@ const when = new Intl.DateTimeFormat('es-CO', {
 export default async function ReglasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; deshecho?: string; perfil?: string; catok?: string; caterror?: string; at?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; deshecho?: string; perfil?: string; catok?: string; caterror?: string; at?: string } & Record<string, string | undefined>>;
 }) {
-  const { ok, error, deshecho, perfil, catok, caterror, at } = await searchParams;
+  const params = await searchParams;
+  const { ok, error, deshecho, perfil, catok, caterror, at } = params;
   // Si viene de "Usar este perfil" (/perfiles), el aviso dice cuál
   const profileName = perfil ? findProfile(perfil)?.name : undefined;
   const { view, values, pending, eta, changes, preview, undoable, dashboard } = await withDemoState(async () => {
@@ -131,6 +132,9 @@ export default async function ReglasPage({
 
   // "1500000" → "1.500.000" para mostrar; los porcentajes con coma; horas y horario tal cual
   const shown = (f: EditableField) => {
+    // Si guardar falló, se muestra lo que Francisco escribió y no lo guardado (antes se perdía todo)
+    const typed = error ? params[`escrito.${f}`] : undefined;
+    if (typed !== undefined) return typed;
     const v = values[f];
     return v === undefined ? '' : formatValue(f, v);
   };
@@ -139,6 +143,8 @@ export default async function ReglasPage({
       <span className="font-semibold">{EDITABLE[f].label}</span>
       <input
         name={f}
+        // key: con el error cambia el valor inicial, y el input se vuelve a montar para mostrarlo
+        key={`${f}-${error ?? ''}`}
         defaultValue={shown(f)}
         inputMode={EDITABLE[f].kind === 'money' ? 'numeric' : EDITABLE[f].kind === 'time' ? 'text' : 'decimal'}
         autoComplete="off"

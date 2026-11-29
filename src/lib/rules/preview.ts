@@ -3,6 +3,7 @@
 // motor que el agente (evaluateIncomeSplit y applyCaps), así que lo que ve es lo que va a pasar.
 // Función pura: corre en el navegador mientras escribe, sin guardar nada.
 // Supone un día sin otros movimientos (los topes empiezan en cero).
+import Decimal from 'decimal.js';
 import type { Rule } from '@/contratos';
 import { applyCaps, capRoom, copValue } from '@/lib/engine/caps';
 import { evaluateIncomeSplit } from '@/lib/engine/income-split';
@@ -10,6 +11,16 @@ import { toAmountText } from '@/lib/engine/money';
 import { crossCheck, RulesEditSchema, type EditableField } from './edit';
 
 // Los campos del formulario que cambian el reparto o los topes
+/**
+ * Income-split redondea los dólares hacia arriba para que alcancen los pesos del mes, así que a .200 llegan
+ * $3.000.018. En pantalla se muestra "unos $3.000.000" si lo que sobra es menos de un dólar. El motor no cambia.
+ */
+export function shownPesos(pesos: string, monthlyPesos: string | undefined, rate: string): { pesosShown: string; approx: boolean } {
+  const extra = monthlyPesos ? new Decimal(pesos).minus(monthlyPesos) : new Decimal(0);
+  if (monthlyPesos && extra.gt(0) && extra.lt(rate)) return { pesosShown: new Decimal(monthlyPesos).toFixed(2), approx: true };
+  return { pesosShown: pesos, approx: false };
+}
+
 export const PREVIEW_FIELDS = ['taxPercent', 'savePercent', 'monthlyPesos', 'dailyCap', 'monthlyCap'] as const;
 export type PreviewField = (typeof PREVIEW_FIELDS)[number];
 
@@ -30,6 +41,8 @@ export type SplitPreview =
       save: string;
       toPesos: string; // USD que se cambian
       pesos: string; // lo que llega en pesos
+      pesosShown: string; // lo que se muestra: los pesos del mes si el redondeo de los dólares pasó por centavos de dólar
+      approx: boolean; // true = "unos" (llega un poco más por el redondeo hacia arriba de income-split)
       free: string; // USD que quedan libres
       cap?: { binding: 'daily' | 'monthly'; limit: string }; // solo si está frenado
     };
@@ -76,6 +89,7 @@ export function previewSplit(input: PreviewInput): SplitPreview {
     save: draft.inputs.save,
     toPesos: draft.amount.amount,
     pesos: draft.inputs.copEquivalent,
+    ...shownPesos(draft.inputs.copEquivalent, values.monthlyPesos, input.rate),
     free: draft.inputs.free,
   };
   const limits = { daily: values.dailyCap ?? '0', monthly: values.monthlyCap ?? '0' };
