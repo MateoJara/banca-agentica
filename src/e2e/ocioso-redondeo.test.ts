@@ -32,7 +32,7 @@ describe('saldo ocioso y redondeo prendidos (D31)', () => {
     const r = await runPipeline(FRANCISCO_ID, await advanceClock(4));
     const p = r.created.find((x) => x.ruleType === 'idle_balance');
     expect(p, JSON.stringify(r)).toBeDefined();
-    expect(p!.calculation).toBe('1.450.000 - 300.000 = 1.150.000 × 50% = 575.000');
+    expect(p!.calculation).toBe('$1.450.000 - $300.000 = $1.150.000 × 50% = $575.000');
     expect(getOrchestrator().pendingProposal(FRANCISCO_ID)?.id).toBe(p!.id);
     expect(getNotifier().list(FRANCISCO_ID).some((m) => m.from === 'agente' && m.text.includes('575.000'))).toBe(true);
   });

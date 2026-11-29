@@ -76,14 +76,14 @@ export async function getPaymentHistory(opts: { month?: string; kind?: string } 
   const totals = {
     income: sum(counted.filter((r) => r.tipo === 'ingreso')),
     spent: sum(counted.filter((r) => r.tipo === 'gasto')),
-    changed: sum(inMonth.filter((r) => groupOf(r) === 'cambio')),
+    changed: sum(inMonth.filter((r) => groupOf(r) === 'cambio' && r.moneda === 'USDT')), // solo de dólares a pesos
     sent: sum(inMonth.filter((r) => groupOf(r) === 'envio')),
   };
 
   const shown = inMonth
     .map((r): PaymentRow => {
       const group = groupOf(r);
-      if (group === 'cambio') return { ...r, group, label: 'Cambio de dólares a pesos', color: NEUTRAL };
+      if (group === 'cambio') return { ...r, group, label: r.moneda === 'USDT' ? 'Cambio de dólares a pesos' : 'Cambio de pesos a dólares', color: NEUTRAL };
       if (group === 'envio') return { ...r, group, label: 'A tu otra cuenta', color: NEUTRAL };
       if (r.origen === 'agente') return { ...r, group, label: 'Lo movió el agente', color: AGENT_COLOR };
       if (group === 'ingreso') {

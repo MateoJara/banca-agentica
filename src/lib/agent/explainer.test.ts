@@ -81,7 +81,7 @@ describe('explainWhy ("por qué")', () => {
     expect(why).toContain('colchón $300.000');
     expect(why).toContain('4 h sin movimiento');
     expect(why).toContain('apartar el 50%');
-    expect(why).toContain('1.200.000 - 300.000 = 900.000 × 50% = 450.000');
+    expect(why).toContain('$1.200.000 - $300.000 = $900.000 × 50% = $450.000');
     expect(why).toContain('Nada se mueve sin tu aprobación');
   });
 

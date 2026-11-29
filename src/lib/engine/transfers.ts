@@ -94,7 +94,7 @@ function build(
 export function buildSendDraft(input: BaseInput & { amount: Money }): TransferDraft | null {
   if (input.amount.currency !== 'COLt') return null;
   const amount = moneyFromChat(input.amount.amount);
-  return build(input, amount, `${formatCop(amount)} a ${input.contact.name} (${input.contact.belotag})`, {
+  return build(input, amount, `$${formatCop(amount)} a ${input.contact.name} (${input.contact.belotag})`, {
     kind: 'send',
   });
 }
@@ -109,7 +109,7 @@ export function buildSplitDraft(input: BaseInput & { total: Money; people: numbe
   return build(
     input,
     share,
-    `${formatCop(total)} ÷ ${input.people} = ${formatCop(share)}${note}: tu parte para ${input.contact.name} (${input.contact.belotag})`,
+    `$${formatCop(total)} ÷ ${input.people} = $${formatCop(share)}${note}: tu parte para ${input.contact.name} (${input.contact.belotag})`,
     { kind: 'split', total: toAmountText(total), people: String(input.people) },
   );
 }

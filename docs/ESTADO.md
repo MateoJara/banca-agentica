@@ -4,25 +4,35 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** dom 29 nov, 1:40 p.m. (P2: revisión de producción en dos rondas, tabla "Qué falta para entregar" arriba, /privacidad y README al día con D29; 1.243 pruebas en verde).
+**Última actualización:** dom 29 nov, 3:00 p.m. (P2: revisión final; historial con la dirección de los cambios, cuentas con "$", ícono de Belita; 1.340 pruebas en verde).
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
-## Qué falta para entregar (dom 29 nov, 1:40 p.m.; P2 con la revisión de producción)
+## Qué falta para entregar (dom 29 nov, 3:00 p.m.; P2 con la revisión final)
 
 **Para el Claude de cada persona:** si un punto es de tu humano, díselo antes de su próxima tarea. Producción
-está en `34a931a` o después, con 1.243 pruebas en verde y `/api/salud` en `"ok":true`.
+está al día con `main`, con 1.340 pruebas en verde y `/api/salud` en `"ok":true`.
 
 | # | Qué | Quién | Cómo se sabe que quedó |
 |---|---|---|---|
-| 1 | `BELO_MCP_TOKEN` en Vercel (Production) y Redeploy. Hoy un POST sin token a `/api/belo-mcp` responde 200 | Mateo | El mismo POST da 401 y `/api/salud` sigue en `"ok":true`; marcar el aviso de abajo |
-| 2 | Decidir si la entrega queda con un solo Francisco (D29) o con uno por navegador (`DEMO_PER_SESSION=1`). Con D29, un jurado que pulse "Reiniciar" o "Usar este perfil" cambia la demo de todos, incluido WhatsApp | Mateo (PO) | Una línea en DECISIONES. Sugerencia de P2: grabar con D29 y, antes de enviar a las 4:00 p.m., volver a `DEMO_PER_SESSION=1` |
+| 1 | ~~`BELO_MCP_TOKEN` en Vercel~~ Hecho: un POST sin token a `/api/belo-mcp` da 401 (revisado a las 2:40 p.m.) | Mateo | Marcar el aviso de abajo |
+| 2 | ~~Un Francisco o uno por navegador~~ Decidido: la entrega queda con un solo Francisco (D29), a propósito. Reiniciar, "Usar este perfil" y la papelera del chat cambian la demo de todos | Equipo | El README se lo dice a los jueces |
 | 3 | Grabar con el guion 5 (`docs/GUION.md`, 2:00 con la plantilla de la mentoría): hook con pregunta y dato, "Construimos a Belita…", demo en tres momentos, MCP de Belo, qué sigue. Completar la frase del equipo [por confirmar]. Ensayar con cronómetro y grabar backup | P4 y quien grabe | Clips C0 a C4 y C6 marcados; corte final en 2:00 o menos |
 | 4 | Revisar video y diapositivas: nada de "Laura" ni mujer como personaje; el agente se llama Belita | P4 | Aviso de abajo en [x] |
 | 5 | Mirar en un celular real el inicio, `/chat`, `/reglas` y `/perfiles` (las capturas desde el navegador interno salieron con las animaciones congeladas) | Quien grabe | Se ven completas en 375 px |
 | 6 | Renombrar `LAURA_PHONE`/`LAURA_EMAIL` a `FRANCISCO_*` en Vercel | Mateo | No es urgente: el código lee las viejas |
 | 7 | Copia del documento maestro en claude.ai: la fuente de verdad ahora es `docs/DOCUMENTO-MAESTRO.md` (historia de Francisco remoto, D15 y D27) | Mateo | Actualizar el artifact o poner un aviso que mande al repo |
 | 8 | Limpieza de Meta y Supabase (incluida la fila vieja `laura`) | Jose | A más tardar el 3 dic; pasos en el aviso de abajo |
+
+**Revisión final (P2, 3:00 p.m.):** `/historial` mostraba los cambios de pesos a dólares como "Cambio de dólares a pesos"
+(con la misma cifra en las dos puntas) y los sumaba en "Cambiaste a pesos"; ahora cada uno lleva su dirección y la caja
+solo cuenta lo que pasó a pesos. En un cambio de moneda, "Te quedarían $X en pesos" decía lo libre como si fuera todo
+el saldo; ahora dice "libres, sin tocar tus sobres ni tu colchón". Las cuentas de envíos, saldo ocioso, redondeo y día
+de pago llevan "$" ("$20.000 a Primo Pipe"); `/aprobar` dice "Enviar a Primo Pipe (@pipe123)"; la pestaña tiene el
+ícono de Belita (antes el de Next). README, guion e inicio al día (Meta en el diagrama, más de 1.300 pruebas, el código
+en `/aprobar` con "¿No tienes ese correo?"). Quedan anotados para después: "Apartado por el agente" en `/resumen`
+cuenta conversiones y no los sobres del reparto (módulo de P3), el pago de Northwind sin contraparte y la hora de las
+propuestas rechazadas en la bitácora.
 
 **Chat más natural y vaciar el chat (P2, D33):** el historial se entiende con frases libres ("dame la lista de usuarios
 y movimientos pasados", "de quién he recibido plata") y la IA tiene la acción de historial; "borra el chat", "vaciar

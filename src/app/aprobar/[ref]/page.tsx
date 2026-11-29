@@ -144,7 +144,7 @@ export default async function AprobarPage({
           <p className="mt-4 text-center text-[2.6rem] font-extrabold leading-tight tracking-tight sm:text-5xl">
             {formatMoney(proposal.amount)}
           </p>
-          <p className="mt-1 text-center text-sm text-belo-muted">Pasar {destino}</p>
+          <p className="mt-1 text-center text-sm text-belo-muted">{destino}</p>
 
           <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 border-t pt-4 text-sm">
             <dt className="text-belo-muted">Regla activada</dt>

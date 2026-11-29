@@ -94,8 +94,8 @@ export function evaluateIdleBalance(input: IdleBalanceInput): ProposalDraft | nu
       percent: percent.toFixed(),
     },
     calculation:
-      `${formatCop(balance)} - ${formatCop(cushion)} = ${formatCop(excess)}` +
-      ` × ${formatPercent(percent)} = ${formatCop(amount)}`,
+      `$${formatCop(balance)} - $${formatCop(cushion)} = $${formatCop(excess)}` +
+      ` × ${formatPercent(percent)} = $${formatCop(amount)}`,
     balanceAfter: { amount: toAmountText(balanceAfter), currency: 'COLt' },
     idemKey,
   };

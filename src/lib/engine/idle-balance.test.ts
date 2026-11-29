@@ -36,7 +36,7 @@ describe('H-10 saldo ocioso con colchón', () => {
     expect(p!.amount).toEqual({ amount: '450000.00', currency: 'COLt' });
     expect(p!.ruleType).toBe('idle_balance');
     expect(p!.balanceAfter).toEqual({ amount: '750000.00', currency: 'COLt' });
-    expect(p!.calculation).toBe('1.200.000 - 300.000 = 900.000 × 50% = 450.000');
+    expect(p!.calculation).toBe('$1.200.000 - $300.000 = $900.000 × 50% = $450.000');
     expect(p!.inputs).toMatchObject({
       balance: '1200000.00',
       cushion: '300000.00',

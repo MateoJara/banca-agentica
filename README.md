@@ -13,13 +13,13 @@ Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** d
 | La aprobación con código | El link "Aprobar en Belo" abre `/aprobar`. El código le llega al correo de Francisco (el del equipo); ustedes lo ven pulsando **"¿No tienes ese correo? Ver el código de la demo"** en esa misma pantalla |
 | WhatsApp | Se ve en el video. Por las reglas de Meta, el número de prueba solo responde a números registrados (máximo 5) y el agente solo acepta órdenes del número de Francisco |
 | Facturas | Pegando el texto de una cuenta de cobro en el chat, o con el botón de factura (foto o PDF). La entrada por correo usa el Gmail del equipo, así que no la pueden probar directamente |
-| Belo | La demo usa un Belo simulado que habla el MCP de Belo con sus mismas herramientas (`docs/belo-mcp.md`). La transferencia con una cuenta real se ve en el video. Para conectarse por MCP a `/api/belo-mcp` puede hacer falta un token: pídanlo por un issue del repositorio |
+| Belo | La demo usa un Belo simulado que habla el MCP de Belo con sus mismas herramientas (`docs/belo-mcp.md`). La transferencia con una cuenta real se ve en el video. Para conectarse por MCP a `/api/belo-mcp` hace falta un token: pídanlo por un issue del repositorio |
 | Resumen, historial y reglas | `/resumen`, `/historial` y `/reglas`. Lo que el agente mueve con aprobación aparece ahí |
 | Correrlo en su computador | Ver "Cómo correrlo": sin ninguna llave corre con el Belo simulado y sin IA |
 
 **La demo publicada es compartida (D29).** Todos los navegadores y WhatsApp ven el mismo Francisco. Si al entrar
 hay una propuesta de otra persona esperando respuesta, contéstenla con "no, gracias" o pulsen **Reiniciar** en
-`/panel` (vuelve todo al inicio, para todos). Con `DEMO_PER_SESSION=1` cada navegador tendría su propio Francisco (D16).
+`/panel` (vuelve todo al inicio, para todos). La papelera del chat también vacía la conversación de todos. Con `DEMO_PER_SESSION=1` cada navegador tendría su propio Francisco (D16).
 
 **Si la IA no responde.** La conversación libre y la lectura de fotos usan Gemini con su cuota gratuita. Si se
 agota, el agente sigue funcionando con reglas: siempre entiende los botones del chat, la guía de 4 pasos y las
@@ -37,7 +37,7 @@ frases del menú (escriban *menú*). Las cifras nunca dependen de la IA.
   "Reiniciar" en el panel vuelve la demo al inicio para todos. Con `DEMO_PER_SESSION=1` cada navegador
   vuelve a tener su propio Francisco (D16).
 
-> Estado: en construcción durante el hackathon. Lo que corre hoy está en
+> Estado: versión entregada en el hackathon (29 nov). Lo que corre y lo que falta está en
 > [docs/ESTADO.md](docs/ESTADO.md).
 
 ## Qué hace
@@ -70,7 +70,9 @@ cualquier propuesta. También responde "saldo", "metas", "¿me alcanza para X?",
 y "divide 180 mil entre 4, pagó @sofi", y lee cuentas de cobro con alertas desde el panel.
 
 Además se le puede preguntar por lo que ya pasó: *¿qué pagos hiciste?*, *mis movimientos*, *¿cuánto le he enviado a
-mamá?* o *mis contactos*. Todo lo que mueve queda en el historial de pagos (Supabase) y en el resumen (D30, D32).
+mamá?* o *mis contactos*, también con frases libres ("dame la lista de usuarios y movimientos pasados"). Todo lo que mueve
+queda en el historial de pagos (Supabase) y en el resumen (D30, D32, D33). "Borra el chat" o la papelera vacían la
+conversación, sin tocar la plata.
 
 ## Cómo cumple el reto
 
@@ -91,7 +93,7 @@ de Francisco y, si falla, el agente sigue con comandos y plantillas.
   `belo_preview_swap`, `belo_confirm_transfer`…), hoy sobre un Belo simulado con las mismas formas (D14).
 - **WhatsApp Cloud API de Meta** y un chat web con el mismo agente.
 - **Gemini** solo para entender frases y conversar; las cifras las calcula un motor con **decimal.js**.
-- **Zod** para validar, **Vitest** y **fast-check** para las pruebas (más de 1.200).
+- **Zod** para validar, **Vitest** y **fast-check** para las pruebas (más de 1.300).
 
 ## Cómo correrlo
 
@@ -143,7 +145,8 @@ Una GitHub Action corre la compilación y las pruebas en cada push a `main`.
 ### Conectar Supabase en local
 
 Sin llaves todo vive en la memoria del proceso. Para guardar en Supabase como en Vercel, llena en `.env.local`
-`SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API) y pon `DEMO_PER_SESSION=1`.
+`SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API). Así todos comparten el mismo
+Francisco, como en Vercel (D29); con `DEMO_PER_SESSION=1` cada navegador tiene el suyo.
 `/api/salud` debe decir `"baseDeDatos":"ok"`.
 
 ### Base de datos (Supabase)
@@ -176,6 +179,8 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 | `WHATSAPP_PROVIDER` | `meta`: los avisos del agente salen por la WhatsApp Cloud API de Meta (lo que usa la demo). Sin valor: Twilio |
 | `META_WA_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` | WhatsApp Cloud API de Meta: token de un usuario del sistema, id del número, secreto de la app (firma del webhook) y token de verificación |
 | `TWILIO_*`, `FRANCISCO_PHONE` | Sandbox de WhatsApp de Twilio (respaldo) y el número vinculado de Francisco (el único que da órdenes) |
+| `FRANCISCO_EMAIL`, `APPROVAL_EMAIL_TO`, `APPROVAL_MAIL_URL` | Correo de Francisco y envío del código de aprobación por correo. Sin ellos, `/aprobar` muestra el código como "correo simulado" |
+| `CORREO_WEBHOOK_SECRET` | Firma de `/api/correo`, la entrada de facturas por correo |
 
 ## Arquitectura
 
@@ -185,7 +190,7 @@ Cada servicio es una carpeta de `src/lib/` con un dueño. Los tipos compartidos 
 
 ```mermaid
 flowchart LR
-  WA[WhatsApp - Twilio] --> Canales
+  WA[WhatsApp - Meta Cloud API] --> Canales
   Web[Chat web] --> Canales
   Canales[channels] --> Agente[agent: router, intérprete, explicador]
   Agente --> Motor[engine: reglas y montos]
@@ -203,7 +208,7 @@ flowchart LR
 | `src/lib/watcher/` | Vigía: detecta gasto, ingreso e inactividad con un reloj simulado |
 | `src/lib/engine/` | Reglas y cálculo de montos. Funciones puras con `decimal.js` |
 | `src/lib/orchestrator/` | Propuesta, preview, aprobación con código y estados. El único módulo que mueve plata |
-| `src/lib/channels/` | WhatsApp (Twilio) y chat web, con validación de firma |
+| `src/lib/channels/` | WhatsApp (Meta Cloud API, con Twilio de respaldo) y chat web, con validación de firma |
 | `src/lib/agent/` | Router de comandos, intérprete con IA y redacción de respuestas |
 | `src/app/panel/` | Panel de demo |
 | `src/lib/db/` | Supabase: estado de la demo por sesión (`demo-state.ts`), historial de pagos (`history-store.ts`) y migraciones |

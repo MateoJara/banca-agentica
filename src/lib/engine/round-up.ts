@@ -87,8 +87,8 @@ export function evaluateRoundUpBatch(input: RoundUpInput): ProposalDraft | null 
       day: today,
     },
     calculation:
-      `${parts.map((p) => formatCop(p.round)).join(' + ')} = ${formatCop(total)}` +
-      ` (redondeo a ${formatCop(multiple)} de ${parts.length} ${parts.length === 1 ? 'gasto' : 'gastos'})`,
+      `${parts.map((p) => `$${formatCop(p.round)}`).join(' + ')} = $${formatCop(total)}` +
+      ` (redondeo a $${formatCop(multiple)} de ${parts.length} ${parts.length === 1 ? 'gasto' : 'gastos'})`,
     // La plata sigue en tus pesos: el sobre es solo una etiqueta sobre el saldo
     balanceAfter: { amount: toAmountText(current), currency: 'COLt' },
     idemKey,

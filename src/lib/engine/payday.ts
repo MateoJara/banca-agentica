@@ -66,7 +66,7 @@ export function evaluatePayday(input: PaydayInput): ProposalDraft | null {
       percent: percent.toFixed(),
       balance: toAmountText(current),
     },
-    calculation: `${formatCop(income)} × ${formatPercent(percent)} = ${formatCop(amount)}`,
+    calculation: `$${formatCop(income)} × ${formatPercent(percent)} = $${formatCop(amount)}`,
     balanceAfter: { amount: toAmountText(current.minus(amount)), currency: 'COLt' },
     idemKey,
   };

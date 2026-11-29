@@ -1,10 +1,14 @@
 // Textos y cuentas de la pantalla /aprobar, sin React, para poder probarlos.
 import type { Proposal } from '@/contratos';
 
-/** "a dólares digitales (USDT)", "a pesos digitales (COLt)" o "a @belotag". */
-export function destinationText(p: Pick<Proposal, 'action' | 'to'>): string {
-  if (p.action === 'transfer_belotag') return `a ${p.to?.belotag ?? 'otro belotag'}`;
-  return `a ${p.to?.currency === 'USDT' ? 'dólares digitales (USDT)' : 'pesos digitales (COLt)'}`;
+/** "Pasar a dólares digitales (USDT)", "Pasar a pesos digitales (COLt)" o "Enviar a Mamá (@mama-gomez)". */
+export function destinationText(p: Pick<Proposal, 'action' | 'to'> & { inputs?: Proposal['inputs'] }): string {
+  if (p.action === 'transfer_belotag') {
+    const tag = p.to?.belotag ?? 'otro belotag';
+    const name = p.inputs?.contact ?? p.inputs?.bill;
+    return name ? `Enviar a ${name} (${tag})` : `Enviar a ${tag}`;
+  }
+  return `Pasar a ${p.to?.currency === 'USDT' ? 'dólares digitales (USDT)' : 'pesos digitales (COLt)'}`;
 }
 
 /** Segundos que le quedan a la aprobación con el reloj de la demo. Nunca negativo. */

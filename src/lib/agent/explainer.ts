@@ -83,6 +83,13 @@ function balanceAfterText(m: Money): string {
   return m.currency === 'COLt' ? `Te quedarían ${formatMoney(m)} en pesos.` : `Te quedarían ${formatMoney(m)}.`;
 }
 
+/** En un cambio de moneda el saldo después es solo lo libre (sin sobres ni colchón): decirlo así, no "en pesos". */
+function freeAfterText(m: Money): string {
+  return m.currency === 'COLt'
+    ? `Te quedarían ${formatMoney(m)} libres, sin tocar tus sobres ni tu colchón.`
+    : `Te quedarían ${formatMoney(m)} libres, sin contar tus sobres.`;
+}
+
 /** Mensaje corto de la propuesta (≤ 6 líneas para WhatsApp) y su porqué. */
 export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Explanation {
   if (p.ruleType === 'income_split') return { short: splitProposalText(p), why: explainWhy(p) };
@@ -175,7 +182,7 @@ function manualConvertText(p: ExplainableProposal): string {
   const alPromedio = toCop ? cop(i.receivedAtAvg ?? '0') : usd(i.receivedAtAvg ?? '0');
   return [
     `Te propongo cambiar ${sale} a ${toCop ? 'pesos' : 'dólares'}: con el dólar a ${cop(i.rate ?? '0')} recibes ${recibe}.`,
-    `Al promedio del mes (${cop(i.avg30d ?? '0')}) serían ${alPromedio}. ${balanceAfterText(p.balanceAfter)}`,
+    `Al promedio del mes (${cop(i.avg30d ?? '0')}) serían ${alPromedio}. ${freeAfterText(p.balanceAfter)}`,
     OPCIONES,
   ].join('\n');
 }
@@ -405,7 +412,7 @@ function resultText(op: Pick<Operation, 'status'>, p: ExplainableProposal): stri
       if (p.ruleType === 'income_split') return splitDoneText(p);
       if (p.ruleType === 'manual_transfer' && p.action === 'convert' && p.inputs.direction) {
         const toCop = p.inputs.direction === 'to_cop';
-        return `Hecho: cambié ${toCop ? usd(p.amount.amount) : cop(p.amount.amount)} y te llegaron ${toCop ? cop(p.inputs.received ?? '0') : usd(p.inputs.received ?? '0')}. ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
+        return `Hecho: cambié ${toCop ? usd(p.amount.amount) : cop(p.amount.amount)} y te llegaron ${toCop ? cop(p.inputs.received ?? '0') : usd(p.inputs.received ?? '0')}. ${freeAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
       }
       if (p.ruleType === 'bill_reminder') {
         return `Hecho: pagué ${p.inputs.bill ?? 'tu pago'}, ${formatMoney(p.amount)} a ${p.to?.belotag ?? 'tu contacto'}. ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;

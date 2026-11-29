@@ -65,6 +65,8 @@ describe('herramientas de punta a punta', () => {
   it('"cambia 20 dólares a pesos" propone con la tasa de hoy, se aprueba en Belo y no toca el sobre Ahorro', async () => {
     const r = await say('cambia 20 dólares a pesos');
     expect(r).toContain('Te propongo cambiar USD 20 a pesos: con el dólar a $4.000 recibes $80.000.');
+    // Lo que queda es lo libre (20,50 - 20), no todo el saldo en dólares
+    expect(r).toContain('Te quedarían 0,50 USDT libres, sin contar tus sobres.');
     const link = await say('sí, adelante');
     const ref = link.match(/aprobar\/([^\s/?]+)/)![1];
     const res = await getOrchestrator().approveOperation(ref, getBeloMock().getApprovalCode(ref)!);
@@ -79,6 +81,7 @@ describe('herramientas de punta a punta', () => {
     expect(await say('cambia 100 dólares a pesos')).toContain('libres tienes USD 20,50');
     // $1.450.000 - $930.000 del sobre Viaje - $300.000 de colchón = $220.000 libres
     expect(await say('pasa 500 mil a dólares')).toContain('libres tienes $220.000');
+    expect(await say('pasa 100 mil a dólares')).toContain('Te quedarían $120.000 libres, sin tocar tus sobres ni tu colchón.');
   });
 
   it('con el reparto del pago esperando, primero hay que responderlo', async () => {

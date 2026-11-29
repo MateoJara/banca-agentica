@@ -26,10 +26,14 @@ const when = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', week
 function Amount({ m }: { m: PaymentRow }) {
   const own = formatMoney({ amount: m.monto, currency: m.moneda });
   if (m.group === 'cambio') {
+    // De dólares a pesos se sabe cuántos pesos llegaron; de pesos a dólares la fila solo guarda los pesos que salieron
     return (
       <span className="text-right text-sm font-semibold text-belo-ink">
         {own} <span aria-hidden="true">→</span>
-        <span className="sr-only">a</span> <span className="block text-xs font-medium text-belo-mint-ink">+{pesos(m.monto_cop)}</span>
+        <span className="sr-only">a</span>{' '}
+        <span className="block text-xs font-medium text-belo-mint-ink">
+          {m.moneda === 'USDT' ? `+${pesos(m.monto_cop)}` : 'dólares (USDT)'}
+        </span>
       </span>
     );
   }

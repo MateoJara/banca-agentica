@@ -37,7 +37,7 @@ describe('H-36 mándale', () => {
       amount: { amount: '50000.00', currency: 'COLt' },
       to: { belotag: '@mama-gomez' },
       balanceAfter: { amount: '1400000.00', currency: 'COLt' },
-      calculation: '50.000 a Mamá (@mama-gomez)',
+      calculation: '$50.000 a Mamá (@mama-gomez)',
     });
   });
 
@@ -70,7 +70,7 @@ describe('H-36 dividir la cuenta', () => {
     const p = buildSplitDraft({ userId: 'francisco', contact: sofi, total: { amount: '180000.00', currency: 'COLt' }, people: 4, balance, now: NOW })!;
     expect(p.amount.amount).toBe('45000.00');
     expect(p.to).toEqual({ belotag: '@sofi' });
-    expect(p.calculation).toBe('180.000 ÷ 4 = 45.000: tu parte para Sofi (@sofi)');
+    expect(p.calculation).toBe('$180.000 ÷ 4 = $45.000: tu parte para Sofi (@sofi)');
     expect(p.inputs).toMatchObject({ kind: 'split', total: '180000.00', people: '4' });
   });
 

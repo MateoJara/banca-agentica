@@ -20,7 +20,7 @@ describe('H-12 quincena', () => {
   it('propone apartar el % del ingreso', () => {
     const p = evaluatePayday(input())!;
     expect(p.amount).toEqual({ amount: '180000.00', currency: 'COLt' });
-    expect(p.calculation).toBe('1.800.000 × 10% = 180.000');
+    expect(p.calculation).toBe('$1.800.000 × 10% = $180.000');
     expect(p.balanceAfter.amount).toBe('3070000.00');
     expect(p.ruleType).toBe('payday');
     expect(p.idemKey).toBe('francisco:payday:tx-001');

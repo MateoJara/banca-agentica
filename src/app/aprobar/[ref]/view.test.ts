@@ -4,10 +4,13 @@ import { beloSteps, destinationText, operationLabel, secondsLeft, showsEnvelope 
 
 describe('destinationText', () => {
   it('según la acción y la moneda', () => {
-    expect(destinationText({ action: 'convert', to: { currency: 'USDT' } })).toBe('a dólares digitales (USDT)');
-    expect(destinationText({ action: 'convert', to: { currency: 'COLt' } })).toBe('a pesos digitales (COLt)');
-    expect(destinationText({ action: 'transfer_belotag', to: { belotag: '@sofi' } })).toBe('a @sofi');
-    expect(destinationText({ action: 'transfer_belotag' })).toBe('a otro belotag');
+    expect(destinationText({ action: 'convert', to: { currency: 'USDT' } })).toBe('Pasar a dólares digitales (USDT)');
+    expect(destinationText({ action: 'convert', to: { currency: 'COLt' } })).toBe('Pasar a pesos digitales (COLt)');
+    expect(destinationText({ action: 'transfer_belotag', to: { belotag: '@sofi' } })).toBe('Enviar a @sofi');
+    expect(destinationText({ action: 'transfer_belotag' })).toBe('Enviar a otro belotag');
+    expect(destinationText({ action: 'transfer_belotag', to: { belotag: '@pipe123' }, inputs: { contact: 'Primo Pipe' } })).toBe(
+      'Enviar a Primo Pipe (@pipe123)',
+    );
   });
 });
 
