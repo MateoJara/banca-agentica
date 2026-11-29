@@ -29,7 +29,7 @@ Daniel: [por confirmar] qué hace en cámara (puede ir en el cierre o grabar la 
 | Tiempo | Quién | En pantalla | Lo que se dice | Criterio que suma |
 |---|---|---|---|---|
 | 0:00-0:15 | P4 | Cara a cámara; luego un teléfono con WhatsApp | "Si te pagan en dólares, cada mes tienes que decidir cuánto cambiar, cuánto guardar para impuestos y qué pagar primero. Casi todos lo resuelven cambiando todo de una vez." | Presentación |
-| 0:15-0:35 | P4 | Laura (ilustración o foto genérica) | "Ella es Laura. Trabaja remoto para una empresa de afuera y le pagan en dólares a su Belo. Vive en WhatsApp. Para ella hicimos un agente que le ayuda con esas decisiones desde el chat, con reglas que ella fija." | Impacto |
+| 0:15-0:35 | P4 | Laura (ilustración o foto genérica). En "con reglas que ella fija", 6 a 8 s de `/reglas` en el teléfono, bajando hasta "Lo que el agente no hace" (toma C0, sin narración nueva) | "Ella es Laura. Trabaja remoto para una empresa de afuera y le pagan en dólares a su Belo. Vive en WhatsApp. Para ella hicimos un agente que le ayuda con esas decisiones desde el chat, con reglas que ella fija." | Impacto |
 | 0:35-1:05 | P3 | C1 "saldo" y C2a: en el panel llega el pago de USD 1.800. En el chat, el reparto (ver tabla de abajo) | "Le llega su pago y el agente le escribe solo. Le propone apartar una parte para impuestos y otra para ahorro, que se quedan en dólares, y cambiar a pesos solo lo que necesita para el mes. Lo demás queda libre para cambiarlo cuando convenga." | Impacto, innovación |
 | 1:05-1:30 | P2 | C2b: "sí, adelante" → link → pantalla tipo Belo con el código del correo → "Hecho" en el chat → "metas" | "Ella le responde «sí, adelante», como le respondería a un amigo. El agente le manda el link de Belo y ella aprueba con el código que le llega al correo. El código nunca pasa por el chat y nada se mueve sin su aprobación." | Control humano |
 | 1:30-1:55 | P2 | C3: en el panel el dólar sube a $4.200. Llega la alerta. "dale" → aprobación | "Más tarde el dólar sube por encima del promedio del mes. El agente le avisa una sola vez y le muestra cuánto más recibiría si cambia la mitad de lo que tiene libre. También le dice que no sabe si va a seguir subiendo." | Transparencia, innovación |
@@ -62,9 +62,10 @@ está en $4.000 y el promedio del mes en $3.950.
 Si alguien dice una cifra en voz, que sea una de esta tabla.
 
 ## Lista de clips a grabar (dom 8:00 a.m.)
-- [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja la Laura del teléfono), pulsar Reiniciar y comprobar que abre. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
+- [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja la Laura del teléfono), pulsar Reiniciar y comprobar que abre. Reiniciar también deja `/reglas` como al inicio: si alguien cambió el colchón, el reparto o los topes, las cifras del guion no cuadran hasta reiniciar. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
 - [ ] Comprobar que Twilio y Gemini estén en Vercel (P3). Si WhatsApp no responde, C1 a C5 se graban en el chat web `/chat`, que tiene la misma conversación.
 - [ ] Correr antes `npm test -- src/e2e/guion.test.ts`: si está en verde, las cifras de la tabla salen iguales.
+- [ ] C0 `/reglas` en el teléfono (375 px), de arriba hasta "Lo que el agente no hace" (8 s). Se graba después de Reiniciar para que salgan los números del guion.
 - [ ] C1 y C2 (pantalla dividida: panel a la izquierda, teléfono o `/chat` a la derecha; luego la pantalla de aprobación; 40 s en total).
 - [ ] C3 alerta de tasa con su aprobación (20 s).
 - [ ] C4 "¿me alcanza…?" o la frase libre, y "por qué" (teléfono, 15 s).

@@ -69,7 +69,7 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 - "Tus reglas" en `/reglas` (H-70, P2, D17): qué revisa, qué propone, qué siempre pregunta y qué no
   hace el agente, con los números de las reglas de D15 (reparto 15% y 20%, $3.000.000 al mes, dólar 3%
   sobre el promedio, pagos fijos, topes de $8.000.000 y $15.000.000). Solo lectura; lee de `lauraRules`,
-  `lauraBills` y `getFxRate`. Probado en local a 375 px. Todavía sin link desde ninguna pantalla.
+  `lauraBills` y `getFxRate`. Probado en local a 375 px. Enlazada desde la página de inicio y en el README (P4); en el video sale como toma C0 sobre el bloque 0:15-0:35.
 - Reglas editables en `/reglas` (H-71, P2): colchón, reparto, alerta del dólar y topes, validados y
   guardados por sesión (D16). El orquestador ya los usa (`lauraRules` → `src/lib/rules/store.ts`) y
   Reiniciar los vuelve al seed. Probado en local: un tope diario mayor que el mensual se rechaza; ahorro
@@ -83,7 +83,7 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   (USD 270/360/750 → $3.000.000; alerta USD 220,25 → $925.050; prueba que lo compara). Cuidadosa: el
   tope frena el reparto y no recibe aviso del dólar. Ahorradora: 40% de ahorro y alerta más chica. Usa
   el motor real en memoria: no guarda nada ni toca la demo. Probado en local en computador y a 375 px.
-  Sin link desde ninguna pantalla; P4 decide si entra al video.
+  Enlazada desde la página de inicio y en el README (P4). No entra al video: se lee mejor con calma.
 - Pruebas de propiedades del dinero (H-73, P2) en `src/lib/engine/dinero.property.test.ts`, con
   `fast-check`: 1.500 casos al azar por propiedad comprueban que los topes nunca se pasan (lo recortado
   vuelve al saldo; en dólares no se recorta), que el reparto del pago suma exacto al centavo y nunca

@@ -44,6 +44,18 @@ export default async function Home() {
         </Link>
       </nav>
 
+      {/* Pantallas de P2 (H-70, H-72): las reglas de Laura y cómo cambian lo que hace el agente */}
+      <nav className="grid gap-3 sm:grid-cols-2" aria-label="Reglas">
+        <Link href="/perfiles" className="rounded-lg border border-dashed p-3 hover:bg-black/5 dark:hover:bg-white/10">
+          <span className="block font-semibold">Tres maneras de poner las reglas →</span>
+          <span className="block text-sm opacity-70">El mismo día de Laura con tres perfiles, lado a lado. Solo para ver</span>
+        </Link>
+        <Link href="/reglas" className="rounded-lg border border-dashed p-3 hover:bg-black/5 dark:hover:bg-white/10">
+          <span className="block font-semibold">Tus reglas →</span>
+          <span className="block text-sm opacity-70">Qué hace el agente con la plata, qué siempre pregunta y qué nunca hace</span>
+        </Link>
+      </nav>
+
       <section className="space-y-2">
         <h2 className="font-semibold">Cómo probarlo</h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
