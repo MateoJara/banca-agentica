@@ -11,8 +11,8 @@ import { formatCop, isDecimalText, toAmountText, toDecimal } from './money';
 export type Bill = {
   id: string;
   name: string;
-  belotag: string;
-  amount: string;
+  belotag?: string; // sin belotag (Netflix, una tarjeta) el agente solo avisa, no propone pagar
+  amount?: string; // sin monto solo avisa la fecha
   currency: 'COLt' | 'USDT';
   dueDay: number; // día del mes en que vence
 };
@@ -68,7 +68,7 @@ export function evaluateBillReminders(input: BillReminderInput): ProposalDraft |
   const window = Number(daysBefore); // días, no plata
 
   const due = bills
-    .filter((b) => b.currency === 'COLt')
+    .filter((b) => b.currency === 'COLt' && b.belotag && b.amount)
     .map((b) => ({ bill: b, dueDate: nextDueDate(b.dueDay, now) }))
     .map((x) => ({ ...x, days: daysUntil(x.dueDate, now) }))
     .filter((x) => x.days >= 0 && x.days <= window)
@@ -77,7 +77,7 @@ export function evaluateBillReminders(input: BillReminderInput): ProposalDraft |
   for (const { bill, dueDate, days } of due) {
     const idemKey = billIdemKey(userId, bill.id, dueDate);
     if (existingIdemKeys.has(idemKey)) continue;
-    const amount = toDecimal(bill.amount);
+    const amount = toDecimal(bill.amount!);
     const current = toDecimal(balance.amount);
     // Si no alcanza, no se propone un pago que Belo va a rechazar
     if (amount.lte(0) || amount.gt(current)) continue;
@@ -86,7 +86,7 @@ export function evaluateBillReminders(input: BillReminderInput): ProposalDraft |
       ruleType: 'bill_reminder',
       action: 'transfer_belotag',
       amount: { amount: toAmountText(amount), currency: 'COLt' },
-      to: { belotag: bill.belotag },
+      to: { belotag: bill.belotag! },
       inputs: {
         bill: bill.name,
         billId: bill.id,
@@ -100,4 +100,38 @@ export function evaluateBillReminders(input: BillReminderInput): ProposalDraft |
     };
   }
   return null;
+}
+
+/** Pagos que solo se avisan (sin belotag, en dólares o sin monto) y vencen dentro del plazo. */
+export function dueNotices(bills: readonly Bill[], now: string, daysBefore: number) {
+  return bills
+    .filter((b) => !(b.currency === 'COLt' && b.belotag && b.amount))
+    .map((b) => ({ bill: b, dueDate: nextDueDate(b.dueDay, now) }))
+    .map((x) => ({ ...x, days: daysUntil(x.dueDate, now) }))
+    .filter((x) => x.days >= 0 && x.days <= daysBefore);
+}
+
+/** Un pago en dólares en pesos: con la tasa de hoy y con el promedio del mes. */
+export function usdBillInPesos(amountUsd: string, copPerUsdt: string, avg30d: string) {
+  const amount = toDecimal(amountUsd);
+  return {
+    today: toAmountText(amount.times(toDecimal(copPerUsdt)).toDecimalPlaces(0, Decimal.ROUND_DOWN)),
+    atAvg: toAmountText(amount.times(toDecimal(avg30d)).toDecimalPlaces(0, Decimal.ROUND_DOWN)),
+  };
+}
+
+const NewBill = z.object({
+  name: z.string().trim().min(2).max(40),
+  dueDay: z.number().int().min(1).max(31),
+  amount: z
+    .object({ amount: z.string().regex(/^\d+(\.\d{1,2})?$/), currency: z.enum(['COLt', 'USDT']) })
+    .optional(),
+});
+
+/** Valida un recordatorio nuevo. Lanza error con el motivo en español si no sirve. */
+export function parseNewBill(input: unknown): z.infer<typeof NewBill> {
+  const r = NewBill.safeParse(input);
+  if (!r.success) throw new Error('Ese recordatorio no lo pude guardar: necesito el nombre y un día del mes entre 1 y 31');
+  if (r.data.amount && toDecimal(r.data.amount.amount).lte(0)) throw new Error('El monto debe ser mayor que cero');
+  return r.data;
 }

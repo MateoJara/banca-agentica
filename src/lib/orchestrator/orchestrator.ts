@@ -2,6 +2,7 @@
 // Es el único módulo que mueve plata, y solo a través de BeloClient. La IA nunca llega aquí.
 import type { Command, Operation, OpStatus, Proposal, Rule } from '@/contratos';
 import type { Balance, BeloClient, Contact, Tx } from '@/lib/belo';
+import { parseNewBill, type Bill } from '@/lib/engine/bills';
 import { buildSendDraft, buildSplitDraft, resolveContact } from '@/lib/engine/transfers';
 import { applyCaps, capLimitsFromRules, capRoom, copValue, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import { creditEnvelope, envelopeFor, goalsProgress, type Envelope, type GoalProgress } from '@/lib/engine/goals';
@@ -231,6 +232,26 @@ export class Orchestrator {
       out.push(expired);
     }
     return out;
+  }
+
+  // D15: recordatorio creado por Laura desde el chat. Si ya existe uno con el mismo nombre, se reemplaza.
+  addBill(userId: string, input: unknown): Bill {
+    const data = parseNewBill(input);
+    const { store } = this.deps;
+    const others = store.getBills(userId).filter((b) => b.name.toLowerCase() !== data.name.toLowerCase());
+    const bill: Bill = {
+      id: store.nextId('bill'),
+      name: data.name,
+      dueDay: data.dueDay,
+      currency: data.amount?.currency ?? 'COLt',
+      ...(data.amount ? { amount: data.amount.amount } : {}),
+    };
+    store.setBills(userId, [...others, bill]);
+    return bill;
+  }
+
+  customBills(userId: string): Bill[] {
+    return this.deps.store.getBills(userId);
   }
 
   markOnce(key: string): boolean {

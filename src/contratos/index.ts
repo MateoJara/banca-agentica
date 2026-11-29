@@ -117,6 +117,8 @@ export type Command =
   | { type: 'why' }
   | { type: 'goals' }
   | { type: 'summary' } // D15: resumen de la quincena
+  // D15: "recuérdame pagar Netflix el 4". Recordatorio mensual; el monto es opcional
+  | { type: 'add_reminder'; name: string; dueDay: number; amount?: Money }
   | { type: 'answer'; option: 1 | 2 | 3 }
   | { type: 'can_afford'; amount: Money }
   | { type: 'set_rule'; rule: Pick<Rule, 'type' | 'params'> }

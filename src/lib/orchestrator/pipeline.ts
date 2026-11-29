@@ -4,10 +4,10 @@
 // No va en index.ts para no crear un ciclo: agent → orchestrator/index, y pipeline → agent.
 import type { Proposal, Rule, WatchEvent } from '@/contratos';
 import { getBelo, type BeloClient, type Tx } from '@/lib/belo';
-import { announceProposal, explainResult, formatMoney, getNotifier, summaryFor } from '@/lib/agent';
+import { announceProposal, billNoticeText, explainResult, formatMoney, getNotifier, summaryFor } from '@/lib/agent';
 import { evaluateIdleBalance, type ProposalDraft } from '@/lib/engine/idle-balance';
 import Decimal from 'decimal.js';
-import { evaluateBillReminders, type Bill } from '@/lib/engine/bills';
+import { dueNotices, evaluateBillReminders, type Bill } from '@/lib/engine/bills';
 import { evaluateFxAlert } from '@/lib/engine/fx-alert';
 import { evaluateIncomeSplit } from '@/lib/engine/income-split';
 import { isSummaryDay, periodOf } from '@/lib/engine/summary';
@@ -174,6 +174,21 @@ export async function processWatchEvents(
     }
   }
 
+  // D15: pagos que solo se avisan (Netflix, en dólares o sin belotag), una vez por vencimiento
+  if (billRule && deps.bills) {
+    try {
+      const { daysBefore } = billRule.params;
+      const notices = dueNotices(deps.bills(userId), now, Number(daysBefore ?? '1'));
+      for (const { bill, dueDate, days } of notices) {
+        if (!orchestrator.markOnce(`bill-notice:${userId}:${bill.id}:${dueDate}`)) continue;
+        const fx = bill.currency === 'USDT' ? await belo.getFxRate(userId) : undefined;
+        await deps.notify(userId, billNoticeText(bill, dueDate, days, fx));
+      }
+    } catch (e) {
+      result.errors.push(`aviso de pago: ${messageOf(e)}`);
+    }
+  }
+
   // H-22: avisos y vencimientos, cada vez que corre el vigía
   const due = orchestrator.tick(userId);
   for (const { proposal, minutesLeft } of due.reminders) {
@@ -199,7 +214,7 @@ export function runPipeline(userId: string, events: readonly WatchEvent[]): Prom
     now: nowIso,
     announce: announceProposal,
     notify: (uid, text) => getNotifier().notify(uid, text),
-    bills: lauraBills,
+    bills: (uid) => [...lauraBills(uid), ...getOrchestrator().customBills(uid)],
     summary: summaryFor,
   });
 }
