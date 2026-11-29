@@ -12,7 +12,7 @@ import { parseTool } from './tool-parse';
 import type { ToolCommand } from './tools';
 import type { Interpreted } from './interpreter';
 import { invoiceReply, invoiceTextFrom, type InvoiceDeps } from './invoice-chat';
-import { parseSaveContact, type SaveContactRequest } from './contacts';
+import { parseSaveContact, type ContactOffer, type SaveContactRequest } from './contacts';
 import { parseDelete, type DeleteRequest } from './delete-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
@@ -31,6 +31,8 @@ export type RouterDeps = {
   saveContact?(userId: string, req: SaveContactRequest): Promise<string>;
   /** Borra una meta, un recordatorio o un contacto que creó la persona ("borra la meta Moto"). */
   deleteItem?(userId: string, req: DeleteRequest): Promise<string>;
+  /** La factura que espera "guardar contacto" (si hay). */
+  contactOffer?(userId: string): Pick<ContactOffer, 'belotag'> | undefined;
   isContact?: InvoiceDeps['isContact'];
   offerContact?: InvoiceDeps['offerContact'];
   /** Categorías del resumen (D24): responde si el mensaje es de categorías; null si no. */
@@ -256,7 +258,8 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
   }
 
   // "guarda a @admin-cerezos como Edificio Los Cerezos" o "guardar contacto" (después de una factura)
-  const saveContact = deps.saveContact ? parseSaveContact(msg.text) : null;
+  const offer = deps.contactOffer?.(msg.from);
+  const saveContact = deps.saveContact ? parseSaveContact(msg.text, offer) : null;
   if (deps.saveContact && saveContact) return deps.saveContact(msg.from, saveContact);
 
   // "borra la meta Moto", "borra el recordatorio de Netflix", "borra a @sofi-nueva de mis contactos"
@@ -394,6 +397,10 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
     case 'summary':
       return deps.getSummary ? deps.getSummary(msg.from) : 'Todavía no tengo tu resumen listo.';
     case 'answer':
+      // "sí" a la oferta de guardar el contacto de una factura, cuando no hay propuesta esperando respuesta
+      if (cmd.option === 1 && deps.saveContact && deps.contactOffer?.(msg.from) && !(await deps.hasPendingProposal?.(msg.from))) {
+        return deps.saveContact(msg.from, {});
+      }
       return deps.answerProposal ? deps.answerProposal(msg.from, cmd.option) : SIN_PROPUESTA;
     case 'can_afford': {
       const [balances, cushion] = await Promise.all([deps.getBalances(msg.from), deps.getCushion(msg.from)]);

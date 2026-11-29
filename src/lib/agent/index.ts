@@ -25,7 +25,7 @@ import { getDashboard } from '@/lib/dashboard/data';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
-import { offerContact, saveContactReply } from './contacts';
+import { isBelotag, offerContact, pendingContactOffer, saveContactReply } from './contacts';
 import { deleteReply } from './delete-chat';
 import type { InvoiceDeps } from './invoice-chat';
 import { approvalMailConfig, emailsApprovalCode, mailApprovalCode, maskEmail } from './approval-mail';
@@ -125,6 +125,10 @@ ${mailed}` : explainAnswer(res);
     // llama a announceProposal: si no, Francisco la recibiría dos veces por WhatsApp.
     async proposeTransfer(userId, cmd) {
       const res = await getOrchestrator().proposeTransfer(userId, cmd);
+      // Un envío a un belotag que no está en contactos: queda la oferta de "guardar contacto" y luego se propone
+      if (res.kind === 'contact_none' && cmd.type === 'send' && isBelotag(cmd.contact)) {
+        offerContact(userId, { name: cmd.contact.toLowerCase(), belotag: cmd.contact.toLowerCase(), amount: cmd.amount });
+      }
       if (res.kind === 'proposed') setReplyCard(proposalCard(res.proposal, undefined, supersededLines(res.superseded)));
       return res;
     },
@@ -148,6 +152,7 @@ ${mailed}` : explainAnswer(res);
     // Cuentas de cobro pegadas (issue #20): reglas fijas, con IA solo si las reglas no alcanzan
     analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
     ...contactDeps(),
+    contactOffer: pendingContactOffer,
     // Borrar lo que Francisco creó (metas, recordatorios y contactos); lo de la demo queda protegido
     async deleteItem(userId, req) {
       return deleteReply(userId, req, {

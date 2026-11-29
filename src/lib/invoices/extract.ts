@@ -205,6 +205,22 @@ function clean(s: string): string {
   return s.replace(/\s+/g, ' ').trim().slice(0, 80);
 }
 
+/**
+ * La fecha de una línea de vencimiento: lo que va después de la etiqueta. "Fecha de Vencimiento: 6 de
+ * diciembre de 2026" → "6 de diciembre de 2026" (antes quedaba "Fecha de : 6 de…"). Si la fecha va antes
+ * de la etiqueta ("30/11/2026 (fecha límite)"), se quita solo la etiqueta.
+ */
+export function dueText(line: string): string {
+  const m = DUE_LINE.exec(line);
+  if (!m) return line.trim();
+  const after = line.slice(m.index + m[0].length).replace(/^[\s:.\-–)]*(?:(?:del|de|el)\b)?\s*/i, '').trim();
+  if (after) return after;
+  return line
+    .replace(DUE_LINE, '')
+    .replace(/(fecha( de)?)?\s*[(:\-–]*\s*\)?\s*$/i, '')
+    .trim();
+}
+
 export function extractWithRules(text: string): ExtractResult {
   // "T O T A L" de algunas cajas registradoras se lee como TOTAL
   const lines = text
@@ -221,7 +237,7 @@ export function extractWithRules(text: string): ExtractResult {
   const issuer = findIssuer(text, lines) ?? ISSUER_UNKNOWN;
 
   const dueRaw = lines.find((l) => DUE_LINE.test(l));
-  const dueDate = dueRaw?.replace(DUE_LINE, '').replace(/^[\s:]*(del|el)?\s*/i, '');
+  const dueDate = dueRaw ? dueText(dueRaw) : undefined;
 
   const fields: InvoiceFields = {
     issuer: clean(issuer),

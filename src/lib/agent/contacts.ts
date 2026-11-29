@@ -38,6 +38,11 @@ export function resetContactOffers(): void {
 
 const BELOTAG = /@[a-z0-9][a-z0-9._-]{1,30}/i;
 
+/** "@juanfe_analitica" (solo el belotag, sin nada más). */
+export function isBelotag(text: string): boolean {
+  return /^@[a-z0-9][a-z0-9._-]{1,30}$/i.test(text.trim());
+}
+
 function normalize(text: string): string {
   return text
     .normalize('NFD')
@@ -48,24 +53,34 @@ function normalize(text: string): string {
     .trim();
 }
 
+// Verbos de guardar (en cualquier parte de la frase): "guarda", "guárdalo", "debes guardarlo", "agrégalo"...
+const GUARDAR = /\b(guard|agreg|anad|registr)[a-z]*\b/;
+// Sin belotag, solo cuenta como "guardar contacto" si se refiere al contacto o al belotag de la oferta
+const ESE_CONTACTO = /\b(contactos?|guardalo|guardala|guardarlo|guardarla|agregalo|agregala|agregarlo|agregarla|ese belotag|el belotag|mismo belotag)\b/;
+
 /**
- * "guardar contacto" (usa la oferta de la factura) o "guarda a @x como Nombre" / "agrega a @x" /
- * "guarda en contactos a @x". null si el mensaje no es de guardar un contacto.
+ * "guardar contacto" / "guarda el contacto y haz el pago" (usan la oferta de la factura), "guarda a @x como
+ * Nombre", "agrega a @x", "ese belotag debes guardarlo en contactos". Con una oferta pendiente, el belotag
+ * solo ("@juanfe_analitica") también la confirma. null si el mensaje no es de guardar un contacto.
  */
-export function parseSaveContact(text: string | undefined): SaveContactRequest | null {
+export function parseSaveContact(text: string | undefined, offer?: Pick<ContactOffer, 'belotag'>): SaveContactRequest | null {
   if (!text) return null;
   const t = normalize(text);
-  // Sin belotag: solo frases cortas que responden a la oferta
-  if (/^(si |dale )?(guardar|guarda|guardalo|guardala|agregalo|agregala|agregar)( el| en| a| como)?( contacto| contactos| mis contactos)?( por favor| porfa)?$/.test(t)) {
+  const tags = [...text.matchAll(new RegExp(BELOTAG.source, 'gi'))].map((m) => m[0].toLowerCase());
+
+  // Con oferta pendiente: escribir solo ese belotag es confirmarla
+  if (offer && tags.length === 1 && tags[0] === offer.belotag.toLowerCase() && normalize(text.replace(BELOTAG, '')) === '') {
     return {};
   }
-  const tag = BELOTAG.exec(text)?.[0];
-  if (!tag) return null;
-  if (!/^(por favor |porfa )?(guarda|guardar|agrega|agregar|anade|anadir|registra|registrar)\b/.test(t)) return null;
-  // "… como Nombre" después del belotag
-  const after = text.slice(text.indexOf(tag) + tag.length);
-  const name = /\bcomo\s+(.+)$/i.exec(after)?.[1]?.replace(/[.!¡¿?*]+$/g, '').trim();
-  return { belotag: tag.toLowerCase(), ...(name ? { name } : {}) };
+  if (!GUARDAR.test(t)) return null;
+  if (tags.length === 1) {
+    // "… como Nombre" después del belotag
+    const after = text.slice(text.toLowerCase().indexOf(tags[0]) + tags[0].length);
+    const name = /\bcomo\s+(.+)$/i.exec(after)?.[1]?.replace(/[.!¡¿?*]+$/g, '').trim();
+    return { belotag: tags[0], ...(name ? { name } : {}) };
+  }
+  if (tags.length > 1) return null; // dos belotags: no se adivina cuál
+  return ESE_CONTACTO.test(t) ? {} : null;
 }
 
 export type SaveContactDeps = {
