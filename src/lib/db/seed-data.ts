@@ -40,12 +40,24 @@ export function lauraSeed(): LauraSeed {
       prefs: { timezone: 'America/Bogota' },
     },
     rules: [
-      { userId: LAURA_ID, type: 'idle_balance', params: { cushion: '300000', idleHours: '4', percent: '50' }, active: true },
-      { userId: LAURA_ID, type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: true },
-      { userId: LAURA_ID, type: 'daily_cap', params: { amount: '1000000' }, active: true },
-      { userId: LAURA_ID, type: 'monthly_cap', params: { amount: '5000000' }, active: true },
+      // D15: el saldo ocioso cada 4 h y el redondeo diario quedan apagados (molestaban y no servían
+      // de noche). El colchón sigue sirviendo para "¿me alcanza?". El motor de cada regla se conserva.
+      { userId: LAURA_ID, type: 'idle_balance', params: { cushion: '300000', idleHours: '4', percent: '50' }, active: false },
+      { userId: LAURA_ID, type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: false },
+      {
+        userId: LAURA_ID,
+        type: 'income_split',
+        params: { taxPercent: '15', savePercent: '20', taxEnvelopeId: 'env-impuestos', saveEnvelopeId: 'env-ahorro' },
+        active: true,
+      },
+      // Laura gana unos USD 1.800 al mes (~7,2 millones): topes a su medida
+      { userId: LAURA_ID, type: 'daily_cap', params: { amount: '8000000' }, active: true },
+      { userId: LAURA_ID, type: 'monthly_cap', params: { amount: '15000000' }, active: true },
     ],
     envelopes: [
+      // El id de cada sobre es "env-" + nombre en minúsculas (lib/orchestrator)
+      { name: 'Impuestos', kind: 'general', target: null, balance: '0.00', currency: 'USDT' },
+      { name: 'Ahorro', kind: 'goal', target: '5000.00', balance: '1200.00', currency: 'USDT' },
       { name: 'Viaje', kind: 'goal', target: '3000000.00', balance: '930000.00', currency: 'COLt' },
       { name: 'Redondeo', kind: 'round_up', target: null, balance: '0.00', currency: 'COLt' },
     ],

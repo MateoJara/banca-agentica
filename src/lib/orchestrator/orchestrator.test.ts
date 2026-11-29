@@ -258,7 +258,7 @@ describe('H-13 sobres en el orquestador', () => {
 
   it('metas: Viaje va en 31% al arrancar', () => {
     expect(orch.getGoals('laura')).toEqual([
-      { id: 'env-viaje', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31 },
+      { id: 'env-viaje', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31, currency: 'COLt' },
     ]);
   });
 

@@ -22,9 +22,10 @@ function realDeps(): RouterDeps {
       const balances = await getBelo().getBalances(userId);
       return balances.map((b) => ({ amount: b.available, currency: b.currency }));
     },
-    // Colchón de la regla de saldo ocioso activa (seed de Laura, P1). Sin regla, 0.
+    // Colchón de Laura (seed, P1). Vive en la regla de saldo ocioso aunque esté apagada (D15): es el
+    // mínimo que no quiere tocar, y "¿me alcanza?" lo respeta. Sin regla, 0.
     async getCushion(userId) {
-      const rule = lauraSeed().rules.find((r) => r.userId === userId && r.type === 'idle_balance' && r.active);
+      const rule = lauraSeed().rules.find((r) => r.userId === userId && r.type === 'idle_balance');
       return rule?.params.cushion ?? '0';
     },
     // Orquestador compartido (issue #7, P2)

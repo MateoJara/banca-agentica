@@ -64,11 +64,22 @@ export function capRoom(limits: CapLimits, moved: MovedTotals): CapRoom {
 
 const CAP_NAME = { daily: 'diario', monthly: 'mensual' } as const;
 
+/** Lo que una propuesta cuenta contra los topes, en pesos. null si no se puede saber. */
+export function copValue(p: Pick<ProposalDraft, 'amount' | 'inputs'>): Decimal | null {
+  if (p.amount.currency === 'COLt') return toDecimal(p.amount.amount);
+  const eq = p.inputs.copEquivalent;
+  return eq && isMoneyText(eq) ? toDecimal(eq) : null;
+}
+
 // Recorta la propuesta al espacio que dejan los topes. null si no queda nada.
 export function applyCaps(draft: ProposalDraft, limits: CapLimits, moved: MovedTotals): ProposalDraft | null {
-  // Los topes se cuentan en pesos. Mientras no haya conversión USDT→COP para compararlos, una
-  // propuesta en otra moneda no se crea: así nada se salta el tope (H-36 lo resolverá si lo necesita)
-  if (draft.amount.currency !== 'COLt') return null;
+  // Los topes se cuentan en pesos. Una propuesta en otra moneda necesita su equivalente en pesos
+  // (inputs.copEquivalent, D15); sin él no se crea, así nada se salta el tope. Tampoco se recorta:
+  // un reparto del pago a medias confunde más de lo que ayuda, así que si no cabe no se propone.
+  if (draft.amount.currency !== 'COLt') {
+    const value = copValue(draft);
+    return value !== null && value.lte(capRoom(limits, moved).amount) ? draft : null;
+  }
   const original = toDecimal(draft.amount.amount);
   const room = capRoom(limits, moved);
   if (original.lte(room.amount)) return draft;

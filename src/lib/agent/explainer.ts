@@ -19,6 +19,7 @@ export const RULE_NAMES: Record<RuleType, string> = {
   idle_balance: 'saldo ocioso',
   round_up: 'redondeo',
   payday: 'quincena',
+  income_split: 'reparto de tu pago',
   daily_cap: 'tope diario',
   monthly_cap: 'tope mensual',
   manual_transfer: 'pedido tuyo', // H-36, contrato #14 (P1)
@@ -74,6 +75,7 @@ function balanceAfterText(m: Money): string {
 
 /** Mensaje corto de la propuesta (≤ 6 líneas para WhatsApp) y su porqué. */
 export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Explanation {
+  if (p.ruleType === 'income_split') return { short: splitProposalText(p), why: explainWhy(p) };
   const regla = ruleName(p.ruleType);
   const lines: string[] = [];
 
@@ -94,6 +96,55 @@ export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Exp
   return { short: lines.join('\n'), why: explainWhy(p) };
 }
 
+// --- D15 Reparto del pago en dólares ---
+const usd = (amount: string) => `USD ${formatMoney({ amount, currency: 'USDT' }).replace(' USDT', '').replace(/,00$/, '')}`;
+
+/** Los montos del reparto, leídos de lo que ya calculó el motor (no se recalcula nada aquí). */
+function splitParts(p: ExplainableProposal) {
+  const i = p.inputs;
+  return {
+    income: usd(i.income ?? '0'),
+    tax: usd(i.tax ?? '0'),
+    save: usd(i.save ?? '0'),
+    toPesos: usd(p.amount.amount),
+    pesos: cop(i.copEquivalent ?? '0'),
+    rate: cop(i.rate ?? '0'),
+    taxPct: `${(i.taxPercent ?? '0').replace('.', ',')}%`,
+    savePct: `${(i.savePercent ?? '0').replace('.', ',')}%`,
+  };
+}
+
+function splitProposalText(p: ExplainableProposal): string {
+  const s = splitParts(p);
+  return [
+    `¡Te llegó tu pago de ${s.income}! Te propongo repartirlo así:`,
+    `• Impuestos: ${s.tax} (${s.taxPct}), se quedan en dólares`,
+    `• Ahorro: ${s.save} (${s.savePct}), también en dólares`,
+    `• Para el mes: ${s.toPesos} a pesos, son ${s.pesos} con el dólar a ${s.rate}`,
+    OPCIONES,
+  ].join('\n');
+}
+
+function splitDoneText(p: ExplainableProposal): string {
+  const s = splitParts(p);
+  return (
+    `Hecho: cambié ${s.toPesos} y te llegaron ${s.pesos} en pesos. ` +
+    `Aparté ${s.tax} para impuestos y ${s.save} para tu ahorro, en dólares.`
+  );
+}
+
+function splitWhy(p: ExplainableProposal): string {
+  const s = splitParts(p);
+  return [
+    `Por qué te propuse repartir tu pago de ${s.income}:`,
+    `• Regla: ${ruleName(p.ruleType)}. Tú fijaste ${s.taxPct} para impuestos y ${s.savePct} para ahorro.`,
+    `• Cuenta: ${p.calculation}.`,
+    '• Lo de impuestos y ahorro no se cambia: queda en dólares, marcado en tus sobres.',
+    `• Solo cambio a pesos lo que necesitas para el mes, con la tasa de hoy (${s.rate}).`,
+    'Nada se mueve sin tu aprobación en Belo.',
+  ].join('\n');
+}
+
 const INPUT_LABELS: Record<string, (v: string) => string> = {
   balance: (v) => `saldo ${cop(v)}`,
   cushion: (v) => `colchón ${cop(v)}`,
@@ -104,6 +155,7 @@ const INPUT_LABELS: Record<string, (v: string) => string> = {
 
 /** El "por qué": regla, datos usados y la cuenta paso a paso. */
 export function explainWhy(p: ExplainableProposal): string {
+  if (p.ruleType === 'income_split') return splitWhy(p);
   const datos = Object.entries(p.inputs).map(([k, v]) => (INPUT_LABELS[k] ? INPUT_LABELS[k](v) : `${k}: ${v}`));
   const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${ruleName(p.ruleType)}.`];
   if (datos.length) lines.push(`• Datos: ${datos.join(' · ')}.`);
@@ -160,6 +212,7 @@ export function explainResult(op: Pick<Operation, 'status'>, p: ExplainablePropo
     case 'pending':
       return `Aprobado. Belo está procesando: ${actionText(p)}.`;
     case 'success':
+      if (p.ruleType === 'income_split') return splitDoneText(p);
       return `Hecho: se completó ${actionText(p)} (regla: ${ruleName(p.ruleType)}). ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
     case 'failed':
       return `No se pudo ${actionText(p)}. Tu plata sigue igual.`;

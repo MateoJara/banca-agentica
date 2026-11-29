@@ -76,6 +76,11 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 | P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
 ## Roto o bloqueado
+- **Rediseño D15 en curso (Mateo).** Fases 1 y 2 en `main`: el dólar se mueve desde el panel y, al
+  llegar un pago en USDT, el agente propone repartirlo (15% impuestos y 20% ahorro en dólares, el resto
+  a pesos) y Laura aprueba con "sí, adelante". El saldo ocioso cada 4 h y el redondeo quedaron
+  apagados. **`docs/GUION.md` todavía cuenta la historia vieja** (saldo ocioso de $535.700): las
+  cifras nuevas están en `src/e2e/guion.test.ts` y el guion se reescribe al final del rediseño.
 - **Regla para probar (Mateo): en producción solo maneja la demo quien va a grabar; el
   resto prueba en local.** El estado de la demo vive en Supabase (D11) y se comparte entre el panel,
   el chat y `/aprobar`, así que dos personas a la vez se pisan (a las 3:30 p.m. un "1" de P4 no
