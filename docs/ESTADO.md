@@ -66,6 +66,10 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   escondida (no la obedece). Con un emisor nuevo pide confirmar el belotag y `safeToPay` es false, para
   que el chat no proponga pagar solo. Falta que el chat la reconozca (issue #20, P3).
 - README con qué hace, cómo correrlo, rutas (incluidas `/aprobar` y `/api/belo-mcp`), variables, arquitectura y link de la demo (H-52, P4). Resumen ejecutivo en `docs/RESUMEN-EJECUTIVO.md`.
+- "Tus reglas" en `/reglas` (H-70, P2, D17): qué revisa, qué propone, qué siempre pregunta y qué no
+  hace el agente, con los números de las reglas de D15 (reparto 15% y 20%, $3.000.000 al mes, dólar 3%
+  sobre el promedio, pagos fijos, topes de $8.000.000 y $15.000.000). Solo lectura; lee de `lauraRules`,
+  `lauraBills` y `getFxRate`. Probado en local a 375 px. Todavía sin link desde ninguna pantalla.
 
 ## En curso
 | Quién | Qué |
