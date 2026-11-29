@@ -8,6 +8,20 @@ solo lo que se puede mostrar hoy.
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
+## Pulido de interfaz para la demo (dom 29 nov, madrugada; para Daniel)
+Solo presentación, sin cambiar textos del agente ni la lógica. En el chat, la lista baja sola al último
+mensaje sin mover la página, en el celular ocupa la pantalla, el campo no se corta (Enviar queda como
+ícono) y el teclado achica la pantalla en vez de taparla. "Escribiendo…" ahora es una burbuja con tres
+puntos. Los botones Sí, adelante / Después / No, gracias quedan más grandes y salen también debajo de un
+mensaje de texto que pida esa respuesta sin traer tarjeta. La tarjeta de la alerta del dólar vuelve a
+mostrar la línea de "recibes $925.050". En `/aprobar` las seis casillas caben en 375 px, el correo
+simulado va antes del código, el código pegado o escrito rápido se reparte solo y al aprobar el título
+cambia a "Operación aprobada" con Volver al chat como botón principal. En el celular hay una fila con
+Panel, Metas, Reglas e Historial debajo de la barra, y el botón flotante del chat queda solo con el ícono.
+Foco visible con teclado en enlaces y botones. Pendiente que vio el recorrido y no es de interfaz: en la
+alerta del dólar `/aprobar` muestra "Sobre: Ahorro" aunque lo que se cambia son dólares libres (sale de
+`envelopeFor` en `lib/engine/goals`).
+
 ## Sprint Goal actual
 S2: el día de Laura corre por WhatsApp: saldo, saldo ocioso con aprobación, redondeo, "¿me alcanza?"
 y metas. Depende de que estén las variables de Twilio en Vercel (P3).
