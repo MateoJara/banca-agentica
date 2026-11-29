@@ -1,4 +1,4 @@
-// formatMoney: el formato que ven Laura en el chat y en las pantallas.
+// formatMoney: el formato que ven Francisco en el chat y en las pantallas.
 import { describe, expect, it } from 'vitest';
 import { formatMoney } from './format';
 

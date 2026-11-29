@@ -11,7 +11,7 @@ import type { ConverseResult } from './conversation';
 import { parseTool } from './tool-parse';
 import type { ToolCommand } from './tools';
 import type { Interpreted } from './interpreter';
-import { invoiceReply, looksLikeInvoice, type InvoiceDeps } from './invoice-chat';
+import { invoiceReply, invoiceTextFrom, type InvoiceDeps } from './invoice-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
   ENVIO_EN_DOLARES,
@@ -25,6 +25,8 @@ import {
 
 /** Lo que el router necesita de otros módulos. Se inyecta para poder simularlo. */
 export type RouterDeps = {
+  /** Categorías del resumen (D24): responde si el mensaje es de categorías; null si no. */
+  categories?(userId: string, text: string): Promise<string | null>;
   /** Saldos de la persona (en la app real sale de BeloClient). */
   getBalances(userId: string): Promise<Money[]>;
   /** Responde a "1", "2" o "3" sobre la propuesta pendiente (orquestador, P2). Opcional mientras no exista. */
@@ -72,7 +74,7 @@ function goalsText(goals: GoalProgress[]): string {
     goals
       .map((g) => {
         const line = `• ${g.name}: ${money(g.saved, g.currency)} de ${money(g.target, g.currency)} (${g.percent}%)`;
-        // #21: si Laura gastó plata que tenía apartada, se lo decimos en vez de mostrar plata que no está
+        // #21: si Francisco gastó plata que tenía apartada, se lo decimos en vez de mostrar plata que no está
         return g.short ? `${line}. Gastaste ${money(g.short, g.currency)} de lo que tenías apartado aquí` : line;
       })
       .join('\n')
@@ -207,7 +209,7 @@ function canAffordText(balances: Money[], amount: Money, cushionText: string, se
 
 export { formatMoney };
 
-/** "Tus reglas": las frases de lo que el agente propone hoy, con los números de Laura, y dónde cambiarlas. */
+/** "Tus reglas": las frases de lo que el agente propone hoy, con los números de Francisco, y dónde cambiarlas. */
 export function rulesText(lines: readonly string[]): string {
   if (lines.length === 0) {
     return 'Ninguna regla propone nada ahora mismo. Puedes revisarlas y cambiarlas en la sección *Reglas* de la web (/reglas).';
@@ -232,15 +234,27 @@ function balanceText(balances: Money[], setAside: readonly Money[] = []): string
 
 /** Punto de entrada común de los canales: recibe el mensaje y devuelve el texto a responder. */
 export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Promise<string> {
-  // Issue #20: una cuenta de cobro pegada (varias líneas con total y monto) va a los guardianes de facturas
-  if (deps.analyzeInvoice && looksLikeInvoice(msg.text)) {
-    return invoiceReply(msg.from, msg.text ?? '', { analyzeInvoice: deps.analyzeInvoice, proposeTransfer: deps.proposeTransfer });
+  // Issue #20: una cuenta de cobro pegada (varias líneas con total y monto, o en una sola línea con monto y
+  // belotag) va a los guardianes de facturas, nunca a la IA libre
+  const invoiceText = deps.analyzeInvoice ? invoiceTextFrom(msg.text) : null;
+  if (deps.analyzeInvoice && invoiceText) {
+    return invoiceReply(msg.from, invoiceText, {
+      analyzeInvoice: deps.analyzeInvoice,
+      proposeTransfer: deps.proposeTransfer,
+      card: deps.card,
+    });
+  }
+
+  // D24: "mis categorías", "¿cuánto gasté en comida?", "crea la categoría Mascotas..." (si no es de categorías, sigue)
+  if (deps.categories && msg.text) {
+    const reply = await deps.categories(msg.from, msg.text);
+    if (reply) return reply;
   }
 
   if (deps.getRulesSummary && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRulesSummary(msg.from));
 
   // Un saludo solo merece un saludo, no el menú entero
-  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|que mas|quiubo)( parce| laura| agente)?$/.test(normalize(msg.text ?? ''))) {
+  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|que mas|quiubo)( parce| francisco| agente)?$/.test(normalize(msg.text ?? ''))) {
     return SALUDO;
   }
   // "sí, pero la mitad": cambiar el monto de una propuesta es pedir otra, no aprobar ni rechazar esta
@@ -300,10 +314,10 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
 }
 
 export const SALUDO =
-  '¡Hola, Laura! 👋 Soy Belita. ¿En qué te ayudo hoy? Puedo decirte *cómo está el dólar*, cómo van tus ' +
+  '¡Hola, Francisco! 👋 Soy Belita. ¿En qué te ayudo hoy? Puedo decirte *cómo está el dólar*, cómo van tus ' +
   '*metas*, si te *alcanza* para algo, ayudarte a *ahorrar más* o armarte un envío (*mándale 50 mil a mamá*).';
 export const ANIMO =
-  'Te entiendo, Laura. Vamos por partes: escribe *resumen* para ver cómo vas esta quincena o ' +
+  'Te entiendo, Francisco. Vamos por partes: escribe *resumen* para ver cómo vas esta quincena o ' +
   '*¿en qué he gastado?* para ver a dónde se fue la plata. Si quieres, ajustamos cuánto apartas con *quiero ahorrar más*.';
 export const CAMBIAR_MONTO =
   'Para otro monto, pídemelo con la cifra, por ejemplo *cambia 5 dólares a pesos* o *aparta 50 mil para el viaje*, ' +

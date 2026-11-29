@@ -1,5 +1,5 @@
 'use client';
-// "Tu próximo pago" en /reglas: mientras Laura cambia impuestos, ahorro, pesos del mes o topes, muestra
+// "Tu próximo pago" en /reglas: mientras Francisco cambia impuestos, ahorro, pesos del mes o topes, muestra
 // qué le propondría el agente con su próximo pago y avisa si un tope lo frenaría (lib/rules/preview).
 import Decimal from 'decimal.js';
 import { useEffect, useRef, useState } from 'react';

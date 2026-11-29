@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { explainResult, formatMoney, getNotifier } from '@/lib/agent';
-import { withDemoState } from '@/lib/db/demo-state';
+import { withApprovalState } from './state';
 import { getOrchestrator } from '@/lib/orchestrator';
 
 const refSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -25,7 +25,7 @@ export async function approveAction(ref: string, formData: FormData): Promise<vo
   const code = codeSchema.safeParse(formData.get('code') ?? '');
   if (!code.success) redirect(`${path}?error=${encodeURIComponent(code.error.issues[0].message)}`);
 
-  const result = await withDemoState(async () => {
+  const result = await withApprovalState(safeRef.data, async () => {
     const res = await getOrchestrator().approveOperation(safeRef.data, code.data);
     if (res.ok) {
       // Cierra la conversación con el resultado y el saldo final (P3)
@@ -46,7 +46,7 @@ export async function resendCodeAction(ref: string): Promise<void> {
   const safeRef = refSchema.safeParse(ref);
   if (!safeRef.success) redirect('/aprobar/no-existe');
   const path = `/aprobar/${safeRef.data}`;
-  const res = await withDemoState(async () => getOrchestrator().resendCode(safeRef.data));
+  const res = await withApprovalState(safeRef.data, async () => getOrchestrator().resendCode(safeRef.data));
   revalidatePath(path);
   if (res.ok) redirect(`${path}?resent=${res.left}`);
   const text =
@@ -56,12 +56,12 @@ export async function resendCodeAction(ref: string): Promise<void> {
   redirect(`${path}?error=${encodeURIComponent(text)}`);
 }
 
-// "Cancelar operación": Laura se arrepiente antes de poner el código. No se mueve plata y el chat lo cuenta.
+// "Cancelar operación": Francisco se arrepiente antes de poner el código. No se mueve plata y el chat lo cuenta.
 export async function cancelAction(ref: string): Promise<void> {
   const safeRef = refSchema.safeParse(ref);
   if (!safeRef.success) redirect('/aprobar/no-existe');
   const path = `/aprobar/${safeRef.data}`;
-  const res = await withDemoState(async () => {
+  const res = await withApprovalState(safeRef.data, async () => {
     const r = getOrchestrator().cancelOperation(safeRef.data);
     if (r.ok) {
       await getNotifier()

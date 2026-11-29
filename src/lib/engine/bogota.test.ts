@@ -1,4 +1,4 @@
-// Fechas de calendario en Bogotá (UTC-5): los topes del día y del mes se cuentan en hora de Laura.
+// Fechas de calendario en Bogotá (UTC-5): los topes del día y del mes se cuentan en hora de Francisco.
 import { describe, expect, it } from 'vitest';
 import { bogotaDay, bogotaMonth } from './bogota';
 

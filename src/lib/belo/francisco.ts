@@ -1,7 +1,7 @@
-// Datos ficticios de Laura para el mock. Nada aquí es real (el repo es público).
+// Datos ficticios de Francisco para el mock. Nada aquí es real (el repo es público).
 import type { Balance, Contact, FxRate, Tx } from './types';
 
-export const LAURA_ID = 'laura';
+export const FRANCISCO_ID = 'francisco';
 
 export type MockBeloState = {
   balances: Balance[];
@@ -15,7 +15,7 @@ export type MockBeloState = {
 export const INITIAL_FX: FxRate = { copPerUsdt: '4000.00', avg30d: '3950.00', at: '2026-11-28T09:00:00-05:00' };
 
 // Devuelve una copia nueva cada vez, para que reiniciar la demo deje siempre el mismo estado
-export function lauraInitialState(): MockBeloState {
+export function franciscoInitialState(): MockBeloState {
   return {
     balances: [
       { currency: 'COLt', available: '1450000.00', yield: { rate: '0.14' }, earned: '3120.55' },
@@ -37,17 +37,18 @@ export function lauraInitialState(): MockBeloState {
         type: 'transfer',
         direction: 'out',
         amount: { amount: '350000.00', currency: 'COLt' },
-        counterparty: '@arriendo-chapinero',
-        description: 'Arriendo habitación',
+        // Su parte de la administración y los servicios, que le paga a Daniel cada fin de mes (D28)
+        counterparty: '@daniel-apto',
+        description: 'Administración y servicios del apto',
         status: 'success',
         at: '2026-11-28T08:30:00-05:00',
       },
     ],
     contacts: [
-      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-laura' },
+      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-francisco' },
       { id: 'ct-sofi', name: 'Sofi', belotag: '@sofi' },
       { id: 'ct-estudio', name: 'Estudio Norte', belotag: '@estudio-norte' },
-      // Compañero de apartamento: Laura le paga su parte del arriendo
+      // Compañero de apartamento: Francisco le paga su parte del arriendo
       { id: 'ct-daniel', name: 'Daniel', belotag: '@daniel-apto' },
       { id: 'ct-internet', name: 'Conexión Hogar', belotag: '@conexion-hogar' },
     ],

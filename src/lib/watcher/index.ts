@@ -5,7 +5,7 @@
 import Decimal from 'decimal.js';
 import { z } from 'zod';
 import type { Currency, WatchEvent } from '@/contratos';
-import { getBelo, getBeloMock, LAURA_ID, type Balance, type FxRate, type Tx } from '@/lib/belo';
+import { getBelo, getBeloMock, FRANCISCO_ID, type Balance, type FxRate, type Tx } from '@/lib/belo';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import { watcherConfigFromRules } from '@/lib/rules/store';
 import { advance, nowIso, resetClock } from './clock';
@@ -56,12 +56,12 @@ registerDemoPart('watcher', {
 });
 
 // Corre el vigía sobre los movimientos y saldos de Belo (por MCP si BELO_MODE=mcp). Devuelve solo lo nuevo.
-export async function runWatcher(userId: string = LAURA_ID): Promise<WatchEvent[]> {
+export async function runWatcher(userId: string = FRANCISCO_ID): Promise<WatchEvent[]> {
   const belo = getBelo();
   const [transactions, balances] = await Promise.all([belo.listTransactions(userId), belo.getBalances(userId)]);
   const s = state();
   s.memory ??= initialMemory(transactions);
-  // Las horas quietas y la hora del lote salen de las reglas activas que Laura edita en /reglas
+  // Las horas quietas y la hora del lote salen de las reglas activas que Francisco edita en /reglas
   const fromRules = watcherConfigFromRules(userId);
   const config: WatcherConfig = {
     idleHours: fromRules.idleHours ?? s.config.idleHours,
@@ -73,13 +73,13 @@ export async function runWatcher(userId: string = LAURA_ID): Promise<WatchEvent[
   return events;
 }
 
-// Para cuando Laura cambie su regla ("deja quieto 6 h", lote a las 21:00)
+// Para cuando Francisco cambie su regla ("deja quieto 6 h", lote a las 21:00)
 export function setWatcherConfig(config: Partial<WatcherConfig>): void {
   Object.assign(state().config, config);
 }
 
 export async function resetDemo(): Promise<void> {
-  getBeloMock().reset(LAURA_ID);
+  getBeloMock().reset(FRANCISCO_ID);
   resetClock();
   globalForWatcher.demoWatcher = undefined;
 }
@@ -109,7 +109,7 @@ export async function simulateTransaction(input: SimulateInput): Promise<WatchEv
   const s = state();
   // El vigía tiene que conocer lo previo antes del movimiento nuevo, para reportarlo como nuevo
   if (!s.memory) await runWatcher();
-  getBeloMock().addTransaction(LAURA_ID, {
+  getBeloMock().addTransaction(FRANCISCO_ID, {
     direction: parsed.kind === 'expense' ? 'out' : 'in',
     amount: { amount: new Decimal(parsed.amount).toFixed(2), currency: parsed.currency as Currency },
     description: parsed.description || (parsed.kind === 'expense' ? 'Gasto simulado' : 'Ingreso simulado'),
@@ -126,7 +126,7 @@ export const dollarRateSchema = z
   .pipe(z.string().regex(/^\d{3,5}(\.\d{1,2})?$/, 'La tasa va en pesos por dólar, por ejemplo 4200'));
 
 export async function setDollarRate(copPerUsdt: string): Promise<WatchEvent[]> {
-  const fx = getBeloMock().setFxRate(LAURA_ID, dollarRateSchema.parse(copPerUsdt));
+  const fx = getBeloMock().setFxRate(FRANCISCO_ID, dollarRateSchema.parse(copPerUsdt));
   const events = await runWatcher();
   const event: WatchEvent = { kind: 'fx_rate', copPerUsdt: fx.copPerUsdt, avg30d: fx.avg30d, at: fx.at };
   state().events = [event, ...state().events].slice(0, MAX_EVENTS);
@@ -144,9 +144,9 @@ export type DemoSnapshot = {
 export async function getDemoSnapshot(): Promise<DemoSnapshot> {
   const belo = getBeloMock();
   const [balances, txs, fx] = await Promise.all([
-    belo.getBalances(LAURA_ID),
-    belo.listTransactions(LAURA_ID),
-    belo.getFxRate(LAURA_ID),
+    belo.getBalances(FRANCISCO_ID),
+    belo.listTransactions(FRANCISCO_ID),
+    belo.getFxRate(FRANCISCO_ID),
   ]);
   const transactions = txs.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { clock: nowIso(), fx, balances, transactions, events: structuredClone(state().events) };

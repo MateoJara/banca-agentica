@@ -1,6 +1,6 @@
 'use client';
 // Tarjetas del chat (Mockups estilo/chat_*): resumen de cuenta, propuesta con botones, aprobación y aviso
-// de vencimiento. Son solo presentación: los botones mandan las mismas frases que Laura escribiría
+// de vencimiento. Son solo presentación: los botones mandan las mismas frases que Francisco escribiría
 // ("sí, adelante", "después", "no, gracias"), así que todo pasa por el router y el orquestador de siempre.
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
@@ -11,7 +11,7 @@ const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour
 
 export type SendFn = (text: string) => void;
 
-function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | 'warn'; icon: 'spark' | 'lock' | 'hourglass' | 'wallet'; label: string; children: React.ReactNode }) {
+function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | 'warn'; icon: 'trend' | 'lock' | 'hourglass' | 'wallet' | 'receipt' | 'camera'; label: string; children: React.ReactNode }) {
   return (
     <div className={`w-full min-w-[240px] overflow-hidden rounded-2xl border bg-belo-card ${tone === 'warn' ? 'border-belo-warn/40' : ''}`}>
       <div className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold ${tone === 'warn' ? 'bg-belo-warn/10 text-belo-warn' : 'bg-belo-violet-soft text-belo-violet-text'}`}>
@@ -23,7 +23,7 @@ function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | '
   );
 }
 
-/** Respuestas rápidas: mandan exactamente lo que Laura escribiría. Se usan en tarjetas y en mensajes de texto. */
+/** Respuestas rápidas: mandan exactamente lo que Francisco escribiría. Se usan en tarjetas y en mensajes de texto. */
 export function Actions({ onSend }: { onSend: SendFn }) {
   return (
     <div className="mt-1 grid grid-cols-2 gap-2 border-t pt-3" role="group" aria-label="Responder">
@@ -71,8 +71,8 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
                 <span style={{ width: `${Math.max(card.goal.percent, card.goal.percent > 0 ? 3 : 0)}%` }} />
               </div>
               <p className="mt-1.5 text-xs text-belo-muted">
-                {formatMoney({ amount: card.goal.saved, currency: 'COLt' })} de{' '}
-                {formatMoney({ amount: card.goal.target, currency: 'COLt' })}
+                {formatMoney({ amount: card.goal.saved, currency: card.goal.currency ?? 'COLt' })} de{' '}
+                {formatMoney({ amount: card.goal.target, currency: card.goal.currency ?? 'COLt' })}
               </p>
             </div>
           )}
@@ -84,7 +84,7 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
       const context = proposalContext(card.lines);
       const destino = proposalDestination(card);
       return (
-        <Shell icon="spark" label={proposalLabel(card.title)}>
+        <Shell icon="trend" label={proposalLabel(card.title)}>
           <div>
             <p className="belo-label text-belo-muted">Monto a movilizar</p>
             <p className="text-3xl font-extrabold tracking-tight">{formatMoney(card.amount)}</p>
@@ -141,6 +141,83 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
           </p>
         </Shell>
       );
+
+    case 'invoice': {
+      const warn = card.warnings.length > 0;
+      return (
+        <Shell
+          tone={warn ? 'warn' : 'violet'}
+          icon={card.source === 'photo' ? 'camera' : 'receipt'}
+          label={
+            card.paid
+              ? card.source === 'photo'
+                ? 'Comprobante leído de tu foto'
+                : 'Comprobante leído'
+              : card.source === 'photo'
+                ? 'Factura leída de tu foto'
+                : 'Factura leída'
+          }
+        >
+          <div>
+            <p className="text-sm text-belo-muted">{card.issuer}</p>
+            <p className="text-3xl font-extrabold tracking-tight">{formatMoney(card.amount)}</p>
+            {card.concept && <p className="text-xs text-belo-muted">{card.concept}</p>}
+          </div>
+          {card.paid ? (
+            <p className="flex items-center gap-1.5 text-sm text-belo-mint-ink">
+              <Icon name="check" size={15} /> Ya está pagado. No hay nada que pagar.
+            </p>
+          ) : (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-belo-muted">Pagar a</dt>
+            <dd className="text-right font-mono">{card.belotag ?? '—'}</dd>
+            {card.dueDate && (
+              <>
+                <dt className="text-belo-muted">Vence</dt>
+                <dd className="text-right">{card.dueDate}</dd>
+              </>
+            )}
+          </dl>
+          )}
+          {card.paid ? null : warn ? (
+            <ul className="space-y-1.5" aria-label="Alertas">
+              {card.warnings.map((w) => (
+                <li key={w} className="rounded-xl bg-belo-error/10 p-2.5 text-sm text-belo-error">
+                  ⚠️ {w}
+                </li>
+              ))}
+              <li className="text-xs text-belo-muted">No la pago sin que la revises.</li>
+            </ul>
+          ) : card.note ? (
+            <p className="rounded-xl bg-belo-warn/10 p-2.5 text-sm text-belo-warn">
+              {card.note} Confirma que {card.belotag ?? 'el belotag'} sea de quien te cobra antes de pagar.
+            </p>
+          ) : (
+            <p className="flex items-center gap-1.5 text-sm text-belo-mint-ink">
+              <Icon name="check" size={15} /> Coincide con lo que ya pagaste.
+            </p>
+          )}
+          {card.proposal && (
+            <>
+              <p className="flex items-baseline justify-between gap-3 border-t pt-3 text-sm">
+                <span className="text-belo-muted">Saldo después de pagar</span>
+                <strong>{formatMoney(card.proposal.balanceAfter)}</strong>
+              </p>
+              {card.source === 'photo' && (
+                <p className="flex gap-1.5 text-xs text-belo-muted">
+                  <Icon name="shield" size={14} className="shrink-0 text-belo-violet-text" />
+                  Revisa que el monto y el belotag coincidan con tu foto antes de aprobar.
+                </p>
+              )}
+              <p className="flex items-center gap-1.5 text-xs text-belo-muted">
+                <Icon name="clock" size={13} /> La propuesta vence a las {hora.format(new Date(card.proposal.expiresAt))}
+              </p>
+              {open && <Actions onSend={onSend} />}
+            </>
+          )}
+        </Shell>
+      );
+    }
 
     case 'reminder':
       return (

@@ -39,7 +39,12 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
           <li>
             El número de WhatsApp de quien escribe, solo para comprobar que es un número del equipo antes de responder.
           </li>
-          <li>Datos ficticios de una usuaria inventada (&ldquo;Laura&rdquo;): saldos, metas y reglas de ahorro de mentira.</li>
+          <li>
+            Las fotos de facturas que se manden desde el chat web, solo para leer el total, a quién se paga y la fecha. La
+            foto no se guarda: se envía una vez para leerla y en la conversación solo queda el aviso &ldquo;Foto de una
+            factura&rdquo;.
+          </li>
+          <li>Datos ficticios de un usuario inventado (&ldquo;Francisco&rdquo;): saldos, metas y reglas de ahorro de mentira.</li>
         </ul>
       </section>
 
@@ -57,7 +62,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         <p>
           Para funcionar, los mensajes pasan por proveedores que actúan como encargados: Meta (WhatsApp) para enviar y
           recibir mensajes, Vercel para alojar la app, Supabase para guardar el estado de la demo y, cuando está activa,
-          Google (Gemini) para entender el texto. No se entregan datos a nadie más.
+          Google (Gemini) para entender el texto y leer las fotos de facturas. No se entregan datos a nadie más.
         </p>
       </section>
 
@@ -75,9 +80,9 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
       <section id="tus-datos" className="scroll-mt-6 space-y-3 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">Tus datos en esta demo</h2>
         <p>
-          Cada navegador tiene su propia Laura. Desde aquí puedes ver todo lo que la demo guarda de tu sesión (tu
+          Cada navegador tiene su propio Francisco. Desde aquí puedes ver todo lo que la demo guarda de tu sesión (tu
           conversación, tus reglas y sus cambios, tus propuestas y operaciones) o borrarlo. No aplica a WhatsApp ni al
-          modo grabación, que comparten una sola Laura: para eso usa el contacto de abajo.
+          modo grabación, que comparten un solo Francisco: para eso usa el contacto de abajo.
         </p>
         {error && (
           <p role="alert" className="rounded border border-red-600/40 bg-red-600/10 p-3">
@@ -86,7 +91,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         )}
         {borrado !== undefined && !error && (
           <p role="status" className="rounded border border-green-600/40 bg-green-600/10 p-3">
-            Listo, borré tus datos. Tu Laura volvió al inicio.
+            Listo, borré tus datos. Tu Francisco volvió al inicio.
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">

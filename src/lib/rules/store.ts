@@ -1,13 +1,13 @@
-// H-71 Reglas editables de Laura. Guarda solo lo que ella cambió (parámetros sobre las reglas del
-// seed) en el estado de la demo, así cada sesión tiene las suyas (D16) y WhatsApp usa la fila `laura`.
+// H-71 Reglas editables de Francisco. Guarda solo lo que él cambió (parámetros sobre las reglas del
+// seed) en el estado de la demo, así cada sesión tiene las suyas (D16) y WhatsApp usa la fila `francisco`.
 // Sin cambios, getRules devuelve exactamente las reglas del seed que ya están en main.
 import type { Rule, RuleType } from '@/contratos';
 import { registerDemoPart } from '@/lib/db/demo-state';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { franciscoSeed } from '@/lib/db/seed-data';
 import { nowIso } from '@/lib/watcher/clock';
 import { crossCheck, EDITABLE, EDITABLE_FIELDS, RulesEditSchema, type EditableField } from './edit';
 
-// Lo que Laura cambió: tipo de regla → parámetros nuevos
+// Lo que Francisco cambió: tipo de regla → parámetros nuevos
 type Overrides = Partial<Record<RuleType, Record<string, string>>>;
 
 const globalForRules = globalThis as unknown as { rulesOverrides?: Overrides; rulesHistory?: RuleChangeSet[] };
@@ -18,11 +18,11 @@ function overrides(): Overrides {
 }
 
 function seedRules(userId: string): Rule[] {
-  const seed = lauraSeed();
+  const seed = franciscoSeed();
   return seed.user.id === userId ? seed.rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` })) : [];
 }
 
-// Las reglas con lo que Laura cambió encima. El orquestador, el pipeline y /reglas leen de aquí.
+// Las reglas con lo que Francisco cambió encima. El orquestador, el pipeline y /reglas leen de aquí.
 export function getRules(userId: string): Rule[] {
   const o = overrides();
   return seedRules(userId).map((r) => (o[r.type] ? { ...r, params: { ...r.params, ...o[r.type] } } : r));

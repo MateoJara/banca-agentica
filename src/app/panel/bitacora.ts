@@ -2,14 +2,14 @@
 // Usa Orchestrator.listLog cuando exista (pedido a P2 en el issue #13). Mientras tanto muestra solo
 // la última propuesta, que es lo único que el orquestador expone hoy. Es solo lectura.
 import type { Operation, OpStatus, Proposal, RuleType } from '@/contratos';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { getOrchestrator } from '@/lib/orchestrator';
 
 export type LogEntry = { proposal: Proposal; operation?: Operation };
 
 type WithListLog = { listLog?: (userId: string) => LogEntry[] };
 
-export function getBitacora(userId: string = LAURA_ID): LogEntry[] {
+export function getBitacora(userId: string = FRANCISCO_ID): LogEntry[] {
   const orchestrator = getOrchestrator();
   const listLog = (orchestrator as unknown as WithListLog).listLog;
   if (typeof listLog === 'function') return listLog.call(orchestrator, userId);
@@ -26,7 +26,7 @@ export const RULE_LABEL: Record<RuleType, string> = {
   bill_reminder: 'Recordatorio de pago',
   daily_cap: 'Tope diario',
   monthly_cap: 'Tope mensual',
-  manual_transfer: 'Pedido de Laura', // H-36, contrato #14 (P1)
+  manual_transfer: 'Pedido de Francisco', // H-36, contrato #14 (P1)
 };
 
 export const STATUS_LABEL: Record<OpStatus, string> = {
@@ -65,12 +65,12 @@ export function toCsv(log: readonly LogEntry[]): string {
   return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
-/** Etiqueta de estado: una propuesta rechazada que ya tenía operación en Belo fue cancelada por Laura. */
+/** Etiqueta de estado: una propuesta rechazada que ya tenía operación en Belo fue cancelada por Francisco. */
 export function statusLabel(status: OpStatus, hasOperation: boolean): string {
   return status === 'rejected' && hasOperation ? 'Cancelada' : STATUS_LABEL[status];
 }
 
-/** Estados que esperan a Laura o a Belo: lo que cuenta la campana y el filtro "Pendientes". */
+/** Estados que esperan a Francisco o a Belo: lo que cuenta la campana y el filtro "Pendientes". */
 export const PENDING_STATUSES: readonly OpStatus[] = ['proposed', 'awaiting_approval', 'pending'];
 
 export function countPending(log: readonly LogEntry[]): number {

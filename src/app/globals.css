@@ -10,6 +10,9 @@
   color-scheme: dark;
   --background: #0f0f0f;
   --foreground: #e8e8e8;
+  /* Movimiento (D25, guía de Emil Kowalski): curvas fuertes; ease-in nunca en la interfaz */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @theme inline {
@@ -62,6 +65,19 @@
   h2,
   h3 {
     letter-spacing: -0.02em;
+    text-wrap: balance; /* sin una palabra sola en la última línea */
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* En el celular: sin demora de doble toque ni recuadro gris al tocar (el botón responde con su escala) */
+  a,
+  button,
+  summary,
+  select,
+  label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   /* Párrafos en el gris de belo.app; los que traen color propio (utilidades) lo conservan */
   p,
@@ -120,6 +136,12 @@
   line-height: 0.8;
 }
 
+/* Franja de campaña (D25): entra deslizando la palabra, sin degradados ni vidrio */
+.belo-strip .belo-campaign {
+  letter-spacing: -0.01em;
+  line-height: 0.82;
+}
+
 /* Insignia morada sobre los titulares ("NUEVO", "DINERO DEL EXTERIOR") */
 .belo-eyebrow {
   display: inline-block;
@@ -157,10 +179,10 @@
   line-height: 1.25rem;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform 0.1s, opacity 0.15s, background 0.15s;
+  transition: transform 160ms var(--ease-out), opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .belo-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 .belo-btn:disabled {
   opacity: 0.5;
@@ -294,33 +316,66 @@
 }
 
 /* Título y subtítulo de cada pantalla entran al abrirla */
-header .belo-display { animation: belo-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s backwards; }
-header .belo-display + p, header .belo-label { animation: belo-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
-nav[aria-label='Principal'] { animation: belo-fade-down 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+header .belo-display { animation: belo-rise 450ms var(--ease-out) 40ms backwards; }
+header .belo-display + p, header .belo-label { animation: belo-rise 450ms var(--ease-out) 110ms backwards; }
+nav[aria-label='Principal'] { animation: belo-fade-down 400ms var(--ease-out) backwards; }
 
 /* Las tarjetas de cada pantalla suben una tras otra */
-main > div > *, main > .belo-card {
-  animation: belo-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+/* Escalonado corto y no uniforme (30–80 ms entre bloques): se siente vivo sin hacer esperar */
+main > div > *, main > .belo-card, .belo-strip {
+  animation: belo-rise 420ms var(--ease-out) backwards;
 }
-main > div > *:nth-child(1) { animation-delay: 0.05s; }
-main > div > *:nth-child(2) { animation-delay: 0.12s; }
-main > div > *:nth-child(3) { animation-delay: 0.19s; }
-main > div > *:nth-child(4) { animation-delay: 0.26s; }
-main > div > *:nth-child(5) { animation-delay: 0.33s; }
-main > div > *:nth-child(n + 6) { animation-delay: 0.4s; }
+.belo-strip { animation-delay: 160ms; }
+main > div > *:nth-child(1) { animation-delay: 30ms; }
+main > div > *:nth-child(2) { animation-delay: 90ms; }
+main > div > *:nth-child(3) { animation-delay: 140ms; }
+main > div > *:nth-child(4) { animation-delay: 180ms; }
+main > div > *:nth-child(5) { animation-delay: 210ms; }
+main > div > *:nth-child(n + 6) { animation-delay: 230ms; }
 
 /* Las barras de progreso se llenan */
-.belo-bar > span { animation: belo-grow 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s backwards; }
+.belo-bar > span { animation: belo-grow 800ms var(--ease-out) 250ms backwards; }
 
-/* Tarjetas que son enlaces se levantan al pasar el mouse; los botones, un poquito */
-.belo-card, .belo-feature { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
-a.belo-card:hover { transform: translateY(-3px); border-color: rgba(169, 139, 255, 0.35); }
-.belo-btn:hover:not(:disabled) { transform: translateY(-1px); }
-.belo-btn:active:not(:disabled) { transform: scale(0.98); }
+/* Tarjetas que son enlaces se levantan al pasar el mouse; los botones, un poquito. Solo con mouse: en el
+   celular el "hover" se queda pegado después de tocar */
+.belo-card, .belo-feature { transition: transform 200ms var(--ease-out), box-shadow 200ms ease, border-color 200ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  a.belo-card:hover { transform: translateY(-2px); border-color: rgba(169, 139, 255, 0.35); }
+  .belo-btn:hover:not(:disabled) { transform: translateY(-1px); }
+}
+.belo-btn:active:not(:disabled) { transform: scale(0.97); }
 
 /* Mensajes nuevos del chat y botón flotante */
-.belo-pop { animation: belo-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-.belo-fab { animation: belo-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s backwards, belo-ring 2.6s ease-out 1.6s infinite; }
+.belo-pop { animation: belo-pop 260ms var(--ease-out) backwards; }
+.belo-fab { animation: belo-pop 400ms var(--ease-out) 600ms backwards, belo-ring 2.6s ease-out 1.6s 3; }
+
+/* Resumen (/resumen): las barras crecen desde abajo, los arcos de la dona se dibujan y la leyenda entra */
+@keyframes dash-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes dash-draw {
+  from { stroke-dasharray: 0 var(--c); }
+}
+@keyframes dash-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes dash-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash-sheen {
+  0%, 100% { background-position: 100% 100%, 0 0; }
+  50% { background-position: 80% 70%, 0 0; }
+}
+.dash-bar { transform-origin: bottom; animation: dash-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.dash-arc { animation: dash-draw 1s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+.dash-fill { transform-origin: left; animation: dash-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s backwards; }
+.dash-legend { animation: dash-in 0.45s ease-out backwards; }
+.dash-panel { animation: belo-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.dash-line { animation: belo-fade-down 0.5s ease-out 0.6s backwards; }
+.dash-glow { background-size: 160% 160%, 100% 100%; animation: dash-sheen 9s ease-in-out infinite; }
 
 /* Puntos de "escribiendo…" del agente */
 @keyframes belo-typing {
@@ -334,7 +389,8 @@ a.belo-card:hover { transform: translateY(-3px); border-color: rgba(169, 139, 25
 @media (prefers-reduced-motion: reduce) {
   .belo-typing > span,
   .belo-band, header .belo-display, header .belo-display + p, header .belo-label, nav[aria-label='Principal'],
-  main > div > *, main > .belo-card, .belo-bar > span, .belo-pop, .belo-fab {
+  main > div > *, main > .belo-card, .belo-strip, .belo-bar > span, .belo-pop, .belo-fab,
+  .dash-bar, .dash-arc, .dash-fill, .dash-legend, .dash-panel, .dash-line, .dash-glow {
     animation: none !important;
   }
   .belo-card, .belo-feature, .belo-btn { transition: none !important; }

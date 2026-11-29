@@ -1,4 +1,4 @@
-// Vista previa del próximo pago en /reglas (P2): con lo que Laura está escribiendo, qué le propondría el
+// Vista previa del próximo pago en /reglas (P2): con lo que Francisco está escribiendo, qué le propondría el
 // agente cuando le llegue su pago en dólares y si algún tope lo frenaría. Usa las MISMAS funciones del
 // motor que el agente (evaluateIncomeSplit y applyCaps), así que lo que ve es lo que va a pasar.
 // Función pura: corre en el navegador mientras escribe, sin guardar nada.

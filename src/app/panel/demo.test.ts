@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getNotifier } from '@/lib/agent';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { getOrchestrator } from '@/lib/orchestrator';
 import {
   advanceClock,
@@ -59,7 +59,7 @@ describe('panel de demo (H-50) sobre el vigía real', () => {
     expect(idle).toMatchObject({ available: { amount: '1371400.00', currency: 'COLt' } });
   });
 
-  it('Reiniciar vuelve a los datos de Laura en menos de 3 s, sin propuestas', async () => {
+  it('Reiniciar vuelve a los datos de Francisco en menos de 3 s, sin propuestas', async () => {
     const inicial = await getDemoSnapshot();
     await simulateTransaction({ kind: 'income', amount: '200000' });
     await advanceClock(6);
@@ -71,13 +71,13 @@ describe('panel de demo (H-50) sobre el vigía real', () => {
 
     expect(despues).toEqual(inicial);
     expect(despues.events).toHaveLength(0);
-    expect(getOrchestrator().latestProposal(LAURA_ID)).toBeUndefined();
+    expect(getOrchestrator().latestProposal(FRANCISCO_ID)).toBeUndefined();
   });
 
-  it('Reiniciar borra los avisos que el agente le mandó a Laura', async () => {
-    await getNotifier().notify(LAURA_ID, 'Aviso de una demo anterior');
-    expect(getNotifier().list(LAURA_ID)).toHaveLength(1);
+  it('Reiniciar borra los avisos que el agente le mandó a Francisco', async () => {
+    await getNotifier().notify(FRANCISCO_ID, 'Aviso de una demo anterior');
+    expect(getNotifier().list(FRANCISCO_ID)).toHaveLength(1);
     await resetDemo();
-    expect(getNotifier().list(LAURA_ID)).toHaveLength(0);
+    expect(getNotifier().list(FRANCISCO_ID)).toHaveLength(0);
   });
 });

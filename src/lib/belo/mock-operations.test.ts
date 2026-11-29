@@ -2,14 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import type { TransferInput } from './types';
 import { BeloMock } from './mock';
-import { LAURA_ID } from './laura';
+import { FRANCISCO_ID } from './francisco';
 
 const convert450: TransferInput = {
-  userId: LAURA_ID,
+  userId: FRANCISCO_ID,
   kind: 'convert',
   amount: { amount: '450000.00', currency: 'COLt' },
   to: { currency: 'USDT' },
-  idemKey: 'laura:idle_balance:2026-11-28',
+  idemKey: 'francisco:idle_balance:2026-11-28',
 };
 
 // Reloj controlable para probar el vencimiento
@@ -19,7 +19,7 @@ function clock(start = '2026-11-28T14:00:00.000Z') {
 }
 
 const saldo = async (m: BeloMock, c: 'COLt' | 'USDT') =>
-  (await m.getBalances(LAURA_ID)).find((b) => b.currency === c)!.available;
+  (await m.getBalances(FRANCISCO_ID)).find((b) => b.currency === c)!.available;
 
 describe('BeloMock.previewTransfer', () => {
   it('cotiza sin mover saldo y deja la operación esperando aprobación', async () => {
@@ -94,16 +94,16 @@ describe('BeloMock.approve', () => {
   it('un belotag aprobado descuenta COLt y queda en los movimientos', async () => {
     const m = new BeloMock();
     const p = await m.previewTransfer({
-      userId: LAURA_ID,
+      userId: FRANCISCO_ID,
       kind: 'transfer_belotag',
       amount: { amount: '50000.00', currency: 'COLt' },
-      to: { belotag: '@mama-laura' },
-      idemKey: 'laura:send:1',
+      to: { belotag: '@mama-francisco' },
+      idemKey: 'francisco:send:1',
     });
     await m.approve(p.beloRef, m.getApprovalCode(p.beloRef)!);
     expect(await saldo(m, 'COLt')).toBe('1400000.00');
-    const txs = await m.listTransactions(LAURA_ID);
-    expect(txs.at(-1)).toMatchObject({ id: p.beloRef, counterparty: '@mama-laura', status: 'success' });
+    const txs = await m.listTransactions(FRANCISCO_ID);
+    expect(txs.at(-1)).toMatchObject({ id: p.beloRef, counterparty: '@mama-francisco', status: 'success' });
   });
 
   it('reset borra previews y operaciones', async () => {
@@ -118,14 +118,14 @@ describe('BeloMock.approve', () => {
 
 describe('BeloMock: tasa del dólar que se mueve (fase 1 del rediseño)', () => {
   it('arranca en 4.000 con el promedio del mes en 3.950', async () => {
-    const fx = await new BeloMock().getFxRate(LAURA_ID);
+    const fx = await new BeloMock().getFxRate(FRANCISCO_ID);
     expect(fx).toMatchObject({ copPerUsdt: '4000.00', avg30d: '3950.00' });
   });
 
   it('la conversión usa la tasa del momento, en las dos direcciones', async () => {
     const c = clock();
     const m = new BeloMock(c.now);
-    m.setFxRate(LAURA_ID, '4200');
+    m.setFxRate(FRANCISCO_ID, '4200');
     const aDolares = await m.previewTransfer({ ...convert450, idemKey: 'a' });
     expect(aDolares.rate).toBe('4200.00');
     const aPesos = await m.previewTransfer({
@@ -143,17 +143,17 @@ describe('BeloMock: tasa del dólar que se mueve (fase 1 del rediseño)', () => 
 
   it('no acepta una tasa en cero ni negativa, y reiniciar vuelve a 4.000', async () => {
     const m = new BeloMock();
-    expect(() => m.setFxRate(LAURA_ID, '0')).toThrow();
-    expect(() => m.setFxRate(LAURA_ID, '-5')).toThrow();
-    m.setFxRate(LAURA_ID, '4300');
+    expect(() => m.setFxRate(FRANCISCO_ID, '0')).toThrow();
+    expect(() => m.setFxRate(FRANCISCO_ID, '-5')).toThrow();
+    m.setFxRate(FRANCISCO_ID, '4300');
     m.reset();
-    expect((await m.getFxRate(LAURA_ID)).copPerUsdt).toBe('4000.00');
+    expect((await m.getFxRate(FRANCISCO_ID)).copPerUsdt).toBe('4000.00');
   });
 
   it('un estado guardado sin tasa (de antes) carga con la tasa inicial', async () => {
     const m = new BeloMock();
     const dump = m.dumpState();
     m.loadState({ ...dump, states: dump.states.map(([id, s]) => [id, { ...s, fx: undefined }]) });
-    expect((await m.getFxRate(LAURA_ID)).copPerUsdt).toBe('4000.00');
+    expect((await m.getFxRate(FRANCISCO_ID)).copPerUsdt).toBe('4000.00');
   });
 });

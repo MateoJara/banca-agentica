@@ -13,7 +13,14 @@ export type InvoiceFields = {
 };
 
 export type ExtractResult =
-  | { ok: true; fields: InvoiceFields; source: 'rules' | 'ai'; belotagsFound: string[] }
+  | {
+      ok: true;
+      fields: InvoiceFields;
+      source: 'rules' | 'ai';
+      belotagsFound: string[];
+      // por_pagar: una cuenta o factura pendiente. pagado: un comprobante de algo que ya se pagó
+      status: 'por_pagar' | 'pagado';
+    }
   | { ok: false; reason: string };
 
 // Factura ya pagada (historial con el que se compara)

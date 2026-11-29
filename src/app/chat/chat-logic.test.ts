@@ -53,27 +53,55 @@ describe('splitAgentText', () => {
 
 describe('openCardIndex', () => {
   const agente = { from: 'agente' as const };
-  const laura = { from: 'laura' as const };
+  const francisco = { from: 'francisco' as const };
   const propuesta = { from: 'agente' as const, card: { kind: 'proposal' } };
   const aviso = { from: 'agente' as const, card: { kind: 'reminder' } };
   const saldo = { from: 'agente' as const, card: { kind: 'balance' } };
 
   it('sin tarjetas de propuesta, ninguna muestra botones', () => {
-    expect(openCardIndex([agente, laura, saldo])).toBe(-1);
+    expect(openCardIndex([agente, francisco, saldo])).toBe(-1);
   });
-  it('la última propuesta o aviso muestra botones mientras Laura no responda', () => {
+  it('la última propuesta o aviso muestra botones mientras Francisco no responda', () => {
     expect(openCardIndex([propuesta, agente])).toBe(0);
-    expect(openCardIndex([propuesta, laura, agente, aviso])).toBe(3);
+    expect(openCardIndex([propuesta, francisco, agente, aviso])).toBe(3);
     expect(openCardIndex([propuesta, saldo])).toBe(0);
   });
   it('un texto del agente que pide *sí, adelante* también muestra botones; uno con error no', () => {
     const pide = { from: 'agente' as const, text: 'Te recuerdo el internet. ¿Lo pago? Dime *sí, adelante* o *no, gracias*.' };
-    expect(openCardIndex([propuesta, laura, pide])).toBe(2);
+    expect(openCardIndex([propuesta, francisco, pide])).toBe(2);
     expect(openCardIndex([{ ...pide, error: true }])).toBe(-1);
-    expect(openCardIndex([{ from: 'laura' as const, text: 'Dime *sí, adelante*' }])).toBe(-1);
+    expect(openCardIndex([{ from: 'francisco' as const, text: 'Dime *sí, adelante*' }])).toBe(-1);
   });
-  it('si Laura escribió después, los botones se ocultan', () => {
-    expect(openCardIndex([propuesta, laura])).toBe(-1);
-    expect(openCardIndex([propuesta, laura, agente])).toBe(-1);
+  it('una factura muestra botones solo si se pudo proponer el pago', () => {
+    const conPropuesta = { from: 'agente' as const, card: { kind: 'invoice', proposal: { id: 'p' } } };
+    const sinPropuesta = { from: 'agente' as const, card: { kind: 'invoice' } };
+    expect(openCardIndex([conPropuesta])).toBe(0);
+    expect(openCardIndex([sinPropuesta])).toBe(-1);
+  });
+  it('si Francisco escribió después, los botones se ocultan', () => {
+    expect(openCardIndex([propuesta, francisco])).toBe(-1);
+    expect(openCardIndex([propuesta, francisco, agente])).toBe(-1);
+  });
+});
+
+describe('pegar texto de varias líneas', () => {
+  it('reconoce cuándo un texto pegado trae varias líneas con contenido', async () => {
+    const { isMultiline, MAX_PASTE_CHARS } = await import('./chat-logic');
+    const { MAX_INVOICE_CHARS } = await import('@/lib/invoices/extract');
+    expect(isMultiline('Cuenta de cobro\nTOTAL $89.900')).toBe(true);
+    expect(isMultiline('Cuenta de cobro\r\n\r\nTOTAL $89.900')).toBe(true);
+    expect(isMultiline('saldo')).toBe(false);
+    expect(isMultiline('saldo\n\n   ')).toBe(false);
+    expect(MAX_PASTE_CHARS).toBe(MAX_INVOICE_CHARS);
+  });
+});
+
+describe('mensajes nuevos del servidor', () => {
+  it('no repite lo ya pintado ni lo que llegó en una consulta anterior', async () => {
+    const { newServerMessages } = await import('./chat-logic');
+    const msgs = [{ id: 1 }, { id: 2 }, { id: 2 }, { id: 3 }];
+    expect(newServerMessages(msgs, 0, new Set()).map((m) => m.id)).toEqual([1, 2, 3]);
+    expect(newServerMessages(msgs, 1, new Set([3])).map((m) => m.id)).toEqual([2]);
+    expect(newServerMessages(msgs, 3, new Set())).toEqual([]);
   });
 });

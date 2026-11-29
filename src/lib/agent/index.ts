@@ -10,13 +10,18 @@ import { AGENT_OP_PREFIX, getBelo } from '@/lib/belo';
 import { setAsideByCurrency } from '@/lib/engine/goals';
 import { buildSummary } from '@/lib/engine/summary';
 import { nowIso } from '@/lib/watcher/clock';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { franciscoSeed } from '@/lib/db/seed-data';
 import { analyzeInvoice } from '@/lib/invoices';
-import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
+import { analyzeInvoicePhoto, type Photo } from '@/lib/invoices/photo';
+import { invoicePhotoReply } from './invoice-chat';
+import { getOrchestrator, franciscoBills, franciscoRules } from '@/lib/orchestrator';
 import { describeRules } from '@/lib/rules/describe';
 import { EDITABLE } from '@/lib/rules/edit';
 import { currentValues, getRules, updateRules } from '@/lib/rules/store';
 import { runTool, type ToolCommand, type ToolDeps } from './tools';
+import { categoryReply, type CategoryChatDeps } from './category-chat';
+import { addCategory, addKeywords, getCategories, removeCategory, updateCategory } from '@/lib/dashboard/category-store';
+import { getDashboard } from '@/lib/dashboard/data';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
@@ -30,14 +35,34 @@ export { formatMoney } from './router';
 export { getNotifier, resetNotifier } from './notifier';
 export { billNoticeText, explainProposal, explainResult, explainAnswer } from './explainer';
 
+const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// Las categorías viven en el estado de la demo (lib/dashboard/category-store); el gasto sale del resumen
+const categoryDeps: CategoryChatDeps = {
+  list: getCategories,
+  add: addCategory,
+  update: updateCategory,
+  addKeywords,
+  remove: removeCategory,
+  async spending(userId) {
+    const d = await getDashboard(userId);
+    const current = d.months.at(-1);
+    return {
+      monthLabel: MES_LARGO[Number(current?.key.slice(5, 7) ?? 1) - 1],
+      month: current?.byCategory ?? {},
+      year: d.totals.byCategory,
+    };
+  },
+};
+
 function realDeps(): RouterDeps {
   return {
     async getBalances(userId) {
       const balances = await getBelo().getBalances(userId);
       return balances.map((b) => ({ amount: b.available, currency: b.currency }));
     },
-    // Colchón de Laura: vive en la regla de saldo ocioso aunque esté apagada (D15) y es el mínimo que no
-    // quiere tocar; "¿me alcanza?" lo respeta. Sale de las reglas editables (H-71, P2): si Laura lo cambió
+    // Colchón de Francisco: vive en la regla de saldo ocioso aunque esté apagada (D15) y es el mínimo que no
+    // quiere tocar; "¿me alcanza?" lo respeta. Sale de las reglas editables (H-71, P2): si Francisco lo cambió
     // en /reglas o con "deja siempre…", vale el nuevo. Sin regla, 0.
     async getCushion(userId) {
       const rule = getRules(userId).find((r) => r.type === 'idle_balance');
@@ -89,21 +114,23 @@ function realDeps(): RouterDeps {
       return setAsideByCurrency(getOrchestrator().envelopes(userId), await getBelo().getBalances(userId));
     },
     // H-36 (#15): "mándale…" y "divide…". La propuesta va en la respuesta misma del chat, por eso no se
-    // llama a announceProposal: si no, Laura la recibiría dos veces por WhatsApp.
+    // llama a announceProposal: si no, Francisco la recibiría dos veces por WhatsApp.
     async proposeTransfer(userId, cmd) {
       const res = await getOrchestrator().proposeTransfer(userId, cmd);
       if (res.kind === 'proposed') setReplyCard(proposalCard(res.proposal));
       return res;
     },
-    // "reglas": lo que el agente propone hoy con los números de Laura (la misma lógica de /reglas)
+    // D24: categorías del resumen por el chat
+    categories: (userId, text) => categoryReply(userId, text, categoryDeps),
+    // "reglas": lo que el agente propone hoy con los números de Francisco (la misma lógica de /reglas)
     async getRulesSummary(userId) {
       const fx = await getBelo()
         .getFxRate(userId)
         .catch(() => null);
       const orchestrator = getOrchestrator();
       return describeRules({
-        rules: lauraRules(userId),
-        bills: [...lauraBills(userId), ...orchestrator.customBills(userId)],
+        rules: franciscoRules(userId),
+        bills: [...franciscoBills(userId), ...orchestrator.customBills(userId)],
         fx,
       }).propone;
     },
@@ -119,7 +146,7 @@ function realDeps(): RouterDeps {
           converse: async (userId: string, text: string, channel?: InboundMessage['channel']) => {
             const all = getNotifier().list(userId);
             // El mensaje actual ya quedó guardado (lib/channels/inbound): no se repite en la historia
-            const history = (all.at(-1)?.from === 'laura' && all.at(-1)?.text === text ? all.slice(0, -1) : all).map(
+            const history = (all.at(-1)?.from === 'francisco' && all.at(-1)?.text === text ? all.slice(0, -1) : all).map(
               (m) => ({ from: m.from, text: m.text }),
             );
             return converse(text, {
@@ -143,7 +170,7 @@ function toolDeps(): ToolDeps {
     fx: (u) => belo.getFxRate(u),
     transactions: (u) => belo.listTransactions(u),
     envelopes: (u) => orch.envelopes(u),
-    bills: (u) => [...lauraBills(u), ...orch.customBills(u)],
+    bills: (u) => [...franciscoBills(u), ...orch.customBills(u)],
     ruleValue: (u, field) => currentValues(u)[field],
     updateRule(u, field, value) {
       // Pesos enteros (colchón, pesos del mes): updateRules lee los puntos como separador de miles
@@ -190,7 +217,7 @@ function rulesLine(userId: string): string {
   ].join('; ');
 }
 
-// Resumen de la plata de Laura para la IA. Solo lectura. Las cifras van para que la IA entienda el
+// Resumen de la plata de Francisco para la IA. Solo lectura. Las cifras van para que la IA entienda el
 // contexto; en su respuesta no las puede repetir (barandal de conversation.ts).
 async function moneyContext(userId: string): Promise<string> {
   try {
@@ -204,7 +231,7 @@ async function moneyContext(userId: string): Promise<string> {
       .join(', ');
     const pending = orch.pendingProposal(userId);
     const hoy = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(nowIso()));
-    const recordatorios = [...lauraSeed().bills, ...orch.customBills(userId)].map((b) => `${b.name} (día ${b.dueDay})`).join(', ');
+    const recordatorios = [...franciscoSeed().bills, ...orch.customBills(userId)].map((b) => `${b.name} (día ${b.dueDay})`).join(', ');
     return [
       `Hoy es ${hoy}.`,
       `Saldo: ${saldo}.`,
@@ -239,7 +266,21 @@ export async function announceProposal(p: Proposal): Promise<NotifyResult> {
   return getNotifier().notify(p.userId, explainProposal(p, rates).short, proposalCard(p, rates));
 }
 
-/** Responde un mensaje ya normalizado. `msg.from` debe ser el id de usuario (p. ej. LAURA_ID). */
+/**
+ * Responde una foto de factura (chat web). La lee la IA (si está activa) y sigue el mismo camino que una
+ * factura pegada: guardianes, propuesta solo si todo coincide y aprobación en Belo. Nunca paga sola.
+ */
+export function replyToInvoicePhoto(userId: string, photo: Photo): Promise<string> {
+  const deps = realDeps();
+  return invoicePhotoReply(userId, photo, {
+    analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
+    proposeTransfer: deps.proposeTransfer,
+    card: setReplyCard,
+    ...(llm ? { readPhoto: (p: Photo) => analyzeInvoicePhoto(p, { userId, llm }) } : {}),
+  });
+}
+
+/** Responde un mensaje ya normalizado. `msg.from` debe ser el id de usuario (p. ej. FRANCISCO_ID). */
 export function replyTo(msg: InboundMessage): Promise<string> {
   return handleMessage(msg, realDeps());
 }

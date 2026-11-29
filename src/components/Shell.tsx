@@ -4,10 +4,11 @@ import { Icon } from './icons';
 
 const REPO_URL = 'https://github.com/MateoJara/banca-agentica';
 
-export type NavKey = 'inicio' | 'panel' | 'metas' | 'reglas' | 'historial' | 'chat';
+export type NavKey = 'inicio' | 'panel' | 'resumen' | 'metas' | 'reglas' | 'historial' | 'chat';
 
 const TABS: { href: string; label: string; key?: NavKey }[] = [
   { href: '/panel', label: 'Panel', key: 'panel' },
+  { href: '/resumen', label: 'Resumen', key: 'resumen' },
   { href: '/metas', label: 'Metas', key: 'metas' },
   { href: '/reglas', label: 'Reglas', key: 'reglas' },
   { href: '/historial', label: 'Historial', key: 'historial' },
@@ -15,7 +16,7 @@ const TABS: { href: string; label: string; key?: NavKey }[] = [
 
 /**
  * Barra superior: píldora casi negra con la marca, las secciones y quién usa la demo.
- * `pending` = propuestas que esperan a Laura; si es mayor que 0 la campana lo muestra y lleva a ellas.
+ * `pending` = propuestas que esperan a Francisco; si es mayor que 0 la campana lo muestra y lleva a ellas.
  */
 export function SiteNav({ active, pending }: { active?: NavKey; pending?: number }) {
   // En el celular las secciones no caben en la píldora: van en una fila aparte, debajo (menos en el chat
@@ -29,7 +30,7 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
       >
         <Link href="/" className="flex items-center gap-2.5">
           <span className="grid size-8 place-items-center rounded-xl bg-belo-violet">
-            <Icon name="spark" size={16} />
+            <Icon name="chat" size={16} />
           </span>
           <span className="leading-tight">
             <span className="block text-sm font-bold tracking-tight">Banca agéntica</span>
@@ -67,7 +68,7 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
           </Link>
           <span className="hidden items-center gap-2 rounded-full border border-white/10 px-3 py-1.5 text-xs sm:flex">
             <span className="size-2 rounded-full bg-belo-mint" />
-            Laura · Bogotá
+            Francisco · Bogotá
           </span>
           {/* El chat es la puerta principal de la demo: botón propio, siempre a la vista y en todos los tamaños */}
           <Link
@@ -75,7 +76,7 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
             aria-current={active === 'chat' ? 'page' : undefined}
             className={`belo-btn !py-1.5 ${active === 'chat' ? 'belo-btn-white' : 'belo-btn-mint'}`}
           >
-            <Icon name="spark" size={15} /> Chat
+            <Icon name="chat" size={15} /> Chat
           </Link>
         </div>
       </nav>

@@ -1,16 +1,16 @@
 // Vista previa del próximo pago y aviso de topes en /reglas.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { compareProfiles } from '@/lib/profiles/compare';
 import { previewSplit, type PreviewInput } from './preview';
 import { currentValues, resetRules } from './store';
 
 resetRules();
-const saved = currentValues(LAURA_ID); // reglas del seed
+const saved = currentValues(FRANCISCO_ID); // reglas del seed
 const base: PreviewInput = { form: {}, saved, income: '1800.00', rate: '4000.00', now: '2026-11-28T09:00:00-05:00' };
 
-describe('previewSplit con las reglas de Laura', () => {
+describe('previewSplit con las reglas de Francisco', () => {
   it('sin cambios: es el reparto del guion (USD 270 / 360 / 750 → $3.000.000, 420 libres)', () => {
     expect(previewSplit(base)).toEqual({
       kind: 'ok',

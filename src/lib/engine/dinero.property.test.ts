@@ -21,11 +21,11 @@ const pesos = (max: number) => fc.integer({ min: 1, max }).map(String);
 const percent = fc.integer({ min: 1, max: 100 }).map(String);
 const d = (s: string) => new Decimal(s);
 
-const rule = (type: Rule['type'], params: Record<string, string>): Rule => ({ id: type, userId: 'laura', type, params, active: true });
+const rule = (type: Rule['type'], params: Record<string, string>): Rule => ({ id: type, userId: 'francisco', type, params, active: true });
 
 describe('H-73 topes (applyCaps)', () => {
   const draftCop = (amount: string, balanceAfter: string): ProposalDraft => ({
-    userId: 'laura',
+    userId: 'francisco',
     ruleType: 'idle_balance',
     action: 'convert',
     amount: { amount, currency: 'COLt' },
@@ -86,7 +86,7 @@ describe('H-73 reparto del pago en dólares (D15)', () => {
         (income, before, tax, save, monthly, rate) => {
           const balance = d(before).plus(income).toFixed(2);
           const out = evaluateIncomeSplit({
-            userId: 'laura',
+            userId: 'francisco',
             rule: rule('income_split', { taxPercent: String(tax), savePercent: String(save), taxEnvelopeId: 'env-impuestos', saveEnvelopeId: 'env-ahorro', monthlyPesos: monthly }),
             event: { kind: 'income_detected', txId: 't', amount: { amount: income, currency: 'USDT' }, at: '2026-11-28T09:00:00-05:00' },
             usdtBalance: { amount: balance, currency: 'USDT' },
@@ -122,7 +122,7 @@ describe('H-73 alerta del dólar (D15)', () => {
       fc.property(cents(20_000_00), cents(20_000_00), percent, fc.integer({ min: 3_000_00, max: 6_000_00 }), (balance, reserved, convert, rateCents) => {
         const rate = new Decimal(rateCents).div(100).toFixed(2);
         const out = evaluateFxAlert({
-          userId: 'laura',
+          userId: 'francisco',
           rule: rule('fx_alert', { minAboveAvgPercent: '0', convertPercent: convert, minFreeUsdt: '0' }),
           event: { kind: 'fx_rate', copPerUsdt: rate, avg30d: '3000.00', at: '2026-11-28T15:00:00-05:00' },
           usdtBalance: { amount: balance, currency: 'USDT' },
@@ -150,7 +150,7 @@ describe('H-73 saldo ocioso y colchón', () => {
     fc.assert(
       fc.property(cents(50_000_000_00), pesos(10_000_000), percent, (balance, cushion, pct) => {
         const out = evaluateIdleBalance({
-          userId: 'laura',
+          userId: 'francisco',
           event: { kind: 'idle_balance', available: { amount: balance, currency: 'COLt' }, idleSince: '2026-11-28T08:00:00-05:00' },
           rule: rule('idle_balance', { cushion, idleHours: '4', percent: pct }),
           now: '2026-11-28T13:00:00-05:00',

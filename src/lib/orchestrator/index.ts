@@ -2,7 +2,7 @@
 // Una sola por proceso, igual que getBeloMock(), para que todos vean las mismas propuestas.
 import { getBelo, getBeloMock } from '@/lib/belo';
 import { registerDemoPart } from '@/lib/db/demo-state';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { franciscoSeed } from '@/lib/db/seed-data';
 import type { Envelope } from '@/lib/engine/goals';
 import { getRules, resetRules } from '@/lib/rules/store';
 import { nowIso } from '@/lib/watcher/clock';
@@ -51,20 +51,20 @@ registerDemoPart('orchestrator', {
   },
 });
 
-// Reglas y sobres del seed de Laura (lib/db, P1). Cuando el estado viva en Supabase se leen de ahí.
-// H-71: las reglas del seed con lo que Laura cambió en /reglas (por sesión). Sin cambios, son el seed.
-export function lauraRules(userId: string) {
+// Reglas y sobres del seed de Francisco (lib/db, P1). Cuando el estado viva en Supabase se leen de ahí.
+// H-71: las reglas del seed con lo que Francisco cambió en /reglas (por sesión). Sin cambios, son el seed.
+export function franciscoRules(userId: string) {
   return getRules(userId);
 }
 
-// Pagos fijos de Laura (seed, D15) para los recordatorios
-export function lauraBills(userId: string) {
-  const seed = lauraSeed();
+// Pagos fijos de Francisco (seed, D15) para los recordatorios
+export function franciscoBills(userId: string) {
+  const seed = franciscoSeed();
   return seed.user.id === userId ? seed.bills : [];
 }
 
-function lauraEnvelopes(userId: string): Envelope[] {
-  const seed = lauraSeed();
+function franciscoEnvelopes(userId: string): Envelope[] {
+  const seed = franciscoSeed();
   if (seed.user.id !== userId) return [];
   return seed.envelopes.map((e) => ({ ...e, id: `env-${e.name.toLowerCase()}` }));
 }
@@ -77,8 +77,8 @@ export function getOrchestrator(): Orchestrator {
     approver: mockApprover,
     store: s.store,
     now: nowIso, // reloj simulado del vigía (H-03): los vencimientos siguen la hora de la demo
-    getCapRules: lauraRules,
-    initialEnvelopes: lauraEnvelopes,
+    getCapRules: franciscoRules,
+    initialEnvelopes: franciscoEnvelopes,
   });
   return s.orchestrator;
 }

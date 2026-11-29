@@ -56,15 +56,15 @@ describe('¿me alcanza? (H-33)', () => {
   });
 });
 
-const saldosLaura: Money[] = [
+const saldosFrancisco: Money[] = [
   { amount: '1450000.00', currency: 'COLt' },
   { amount: '12.5', currency: 'USDT' },
 ];
-const deps: RouterDeps = { getBalances: async () => saldosLaura, getCushion: async () => '300000' };
+const deps: RouterDeps = { getBalances: async () => saldosFrancisco, getCushion: async () => '300000' };
 
 const msg = (text: string, channel: InboundMessage['channel'] = 'web'): InboundMessage => ({
   channel,
-  from: 'laura',
+  from: 'francisco',
   text,
   at: '2026-11-28T15:00:00-05:00',
 });
@@ -192,7 +192,7 @@ describe('handleMessage', () => {
       setCushion,
       interpret: async () => ({ type: 'set_cushion', amount: { amount: '500000', currency: 'COLt' } }),
     });
-    expect(setCushion).toHaveBeenCalledWith('laura', { amount: '500000', currency: 'COLt' });
+    expect(setCushion).toHaveBeenCalledWith('francisco', { amount: '500000', currency: 'COLt' });
     expect(r).toBe('Listo: tu colchón ahora es $500.000.');
   });
 

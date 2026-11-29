@@ -1,5 +1,5 @@
 // Exportar la bitácora a CSV (botón de /historial). Solo lectura; usa el mismo estado compartido que el panel.
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { getBitacora, toCsv } from '@/app/panel/bitacora';
@@ -10,7 +10,7 @@ export async function GET() {
   try {
     const csv = await withDemoState(async () => {
       getOrchestrator();
-      return toCsv(getBitacora(LAURA_ID));
+      return toCsv(getBitacora(FRANCISCO_ID));
     });
     return new Response(`﻿${csv}`, {
       headers: {

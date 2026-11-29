@@ -8,8 +8,8 @@ import {
   WhatsAppCloudSender,
 } from './whatsapp-cloud';
 
-const LAURA = 'whatsapp:+573001112233';
-const opts = { linkedPhone: LAURA, userId: 'laura', now: new Date('2026-11-28T20:00:00Z') };
+const FRANCISCO = 'whatsapp:+573001112233';
+const opts = { linkedPhone: FRANCISCO, userId: 'francisco', now: new Date('2026-11-28T20:00:00Z') };
 
 // Forma del webhook de mensajes de la documentación de Meta
 const payload = (from: string, body = 'saldo', extra: object = {}) => ({
@@ -23,7 +23,7 @@ const payload = (from: string, body = 'saldo', extra: object = {}) => ({
           value: {
             messaging_product: 'whatsapp',
             metadata: { display_phone_number: '15550001111', phone_number_id: 'PNID' },
-            contacts: [{ wa_id: from, profile: { name: 'Laura' } }],
+            contacts: [{ wa_id: from, profile: { name: 'Francisco' } }],
             messages: [{ id: 'wamid.ABC', from, timestamp: '1795900000', type: 'text', text: { body }, ...extra }],
           },
         },
@@ -66,9 +66,9 @@ describe('isValidMetaSignature', () => {
 });
 
 describe('parseCloudWebhook', () => {
-  it('mensaje de Laura → InboundMessage con su id de usuario', () => {
+  it('mensaje de Francisco → InboundMessage con su id de usuario', () => {
     expect(parseCloudWebhook(payload('573001112233', ' saldo '), opts)).toEqual({
-      linked: [{ id: 'wamid.ABC', msg: { channel: 'whatsapp', from: 'laura', text: 'saldo', at: '2026-11-28T20:00:00.000Z' } }],
+      linked: [{ id: 'wamid.ABC', msg: { channel: 'whatsapp', from: 'francisco', text: 'saldo', at: '2026-11-28T20:00:00.000Z' } }],
       unlinked: [],
     });
   });
@@ -102,8 +102,8 @@ describe('WhatsAppCloudSender', () => {
   it('manda el texto a la Graph API con el token Bearer', async () => {
     const fetchFn = vi.fn(async () => new Response('{"messages":[{"id":"wamid.1"}]}', { status: 200 }));
     await new WhatsAppCloudSender({ token: 'tok', phoneNumberId: 'PNID', graphVersion: 'v27.0' }, fetchFn as unknown as typeof fetch).send(
-      LAURA,
-      'Hola, Laura',
+      FRANCISCO,
+      'Hola, Francisco',
     );
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://graph.facebook.com/v27.0/PNID/messages');
@@ -113,7 +113,7 @@ describe('WhatsAppCloudSender', () => {
       recipient_type: 'individual',
       to: '+573001112233',
       type: 'text',
-      text: { preview_url: true, body: 'Hola, Laura' },
+      text: { preview_url: true, body: 'Hola, Francisco' },
     });
   });
   it('si Meta rechaza, lanza error con el código y sin el token', async () => {

@@ -2,9 +2,12 @@
 // nunca tiene herramientas de dinero. LLM_PROVIDER=gemini | none (groq queda pendiente).
 // Con `none`, o si falla o tarda más de 5 s, el agente sigue con regex y plantillas.
 
+/** Imagen para el modelo (fotos de facturas): tipo MIME y contenido en base64, sin el prefijo data:. */
+export type LlmImage = { mimeType: string; data: string };
+
 export interface LlmClient {
   /** Devuelve el texto del modelo. Lanza error si falla o se pasa del tiempo. */
-  complete(input: { system: string; user: string; json?: boolean; timeoutMs?: number; files?: LlmFile[] }): Promise<string>;
+  complete(input: { system: string; user: string; json?: boolean; timeoutMs?: number; image?: LlmImage; files?: LlmFile[] }): Promise<string>;
 }
 
 /** Archivo para que el modelo lo lea (PDF o imagen de una factura), en base64. */
@@ -22,7 +25,14 @@ export class GeminiClient implements LlmClient {
     private fetchFn: typeof fetch = fetch,
   ) {}
 
-  async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS, files = [] }: Parameters<LlmClient['complete']>[0]) {
+  async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS, image, files = [] }: Parameters<LlmClient['complete']>[0]) {
+    // Archivos (PDF o foto del flujo #20) antes del texto, como recomienda Gemini para documentos; la foto de la
+    // factura del chat web (D22) va después del texto. Las dos son inlineData en el mismo mensaje.
+    const parts: Record<string, unknown>[] = [
+      ...files.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })),
+      { text: user },
+      ...(image ? [{ inlineData: { mimeType: image.mimeType, data: image.data } }] : []),
+    ];
     // Un solo plazo para todo, reintentos incluidos
     const deadline = Date.now() + timeoutMs;
     let lastError: Error = new Error('Gemini no respondió');
@@ -35,10 +45,7 @@ export class GeminiClient implements LlmClient {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          // Los archivos van antes del texto, como recomienda Gemini para documentos
-          contents: [
-            { role: 'user', parts: [...files.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })), { text: user }] },
-          ],
+          contents: [{ role: 'user', parts }],
           generationConfig: {
             temperature: 0,
             ...(json ? { responseMimeType: 'application/json' } : {}),

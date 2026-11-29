@@ -3,17 +3,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { InboundMessage } from '@/contratos';
 import { getNotifier } from '@/lib/agent';
-import { getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getBeloMock, FRANCISCO_ID } from '@/lib/belo';
 import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
 import { advanceClock, resetDemo, setDollarRate, simulateTransaction } from '@/lib/watcher';
 import { processInbound } from './inbound';
 
 const say = (text: string, channel: InboundMessage['channel'] = 'web') =>
-  processInbound({ channel, from: LAURA_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
+  processInbound({ channel, from: FRANCISCO_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
 
-// Avisos de propuesta en la conversación (también guarda lo que escribe Laura y las respuestas)
-const propuestas = () => getNotifier().list(LAURA_ID).filter((m) => m.text.includes('Te propongo'));
+// Avisos de propuesta en la conversación (también guarda lo que escribe Francisco y las respuestas)
+const propuestas = () => getNotifier().list(FRANCISCO_ID).filter((m) => m.text.includes('Te propongo'));
 
 // D15: le llega su pago en dólares (lo simula el presentador en el panel)
 const llegaElPago = () => simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT', description: 'Pago Northwind' });
@@ -28,7 +28,7 @@ describe('flujo central: pago en dólares → reparto → "sí, adelante" → ap
   it('corre de punta a punta por el chat', async () => {
     // El presentador simula el pago en el panel: el vigía lo detecta y el pipeline anuncia el reparto
     await say('saldo'); // el vigía conoce el estado inicial
-    await runPipeline(LAURA_ID, await llegaElPago());
+    await runPipeline(FRANCISCO_ID, await llegaElPago());
 
     const avisos = propuestas();
     expect(avisos).toHaveLength(1);
@@ -44,15 +44,15 @@ describe('flujo central: pago en dólares → reparto → "sí, adelante" → ap
     expect(r1).toContain('apruébalo en Belo');
     expect(r1).toContain('nunca aquí');
 
-    // Laura aprueba en la pantalla tipo Belo con el código del "correo"
-    const proposal = getOrchestrator().latestProposal(LAURA_ID)!;
+    // Francisco aprueba en la pantalla tipo Belo con el código del "correo"
+    const proposal = getOrchestrator().latestProposal(FRANCISCO_ID)!;
     expect(proposal.status).toBe('awaiting_approval');
     const ref = r1.match(/aprobar\/([^\s/?]+)/)?.[1] ?? r1.match(/ref=([^\s&]+)/)?.[1];
     expect(ref, `no encontré la referencia en: ${r1}`).toBeTruthy();
     const code = getBeloMock().getApprovalCode(ref!);
     const approved = await getOrchestrator().approveOperation(ref!, code!);
     expect(approved.ok).toBe(true);
-    expect(getOrchestrator().latestProposal(LAURA_ID)!.status).toBe('success');
+    expect(getOrchestrator().latestProposal(FRANCISCO_ID)!.status).toBe('success');
 
     // Ya no queda nada pendiente
     expect(await say('1')).toContain('No tienes ninguna propuesta pendiente');
@@ -60,7 +60,7 @@ describe('flujo central: pago en dólares → reparto → "sí, adelante" → ap
 
   it('el mensaje entrante también corre el vigía (D9) sin duplicar la propuesta', async () => {
     await say('saldo');
-    await runPipeline(LAURA_ID, await llegaElPago());
+    await runPipeline(FRANCISCO_ID, await llegaElPago());
     await say('hola', 'whatsapp');
     await say('saldo', 'whatsapp');
     expect(propuestas()).toHaveLength(1);
@@ -68,7 +68,7 @@ describe('flujo central: pago en dólares → reparto → "sí, adelante" → ap
 
   it('H-36: "mándale 50 mil a mamá" → propuesta → "1" → aprobación, sin aviso doble', async () => {
     const r = await say('mándale 50 mil a mamá', 'whatsapp');
-    expect(r).toContain('enviar $50.000 a @mama-laura (regla: pedido tuyo)');
+    expect(r).toContain('enviar $50.000 a @mama-francisco (regla: pedido tuyo)');
     expect(r).toContain('*sí, adelante*');
     // La propuesta va solo en la respuesta: una vez en la conversación, no dos
     expect(propuestas()).toHaveLength(1);
@@ -86,16 +86,16 @@ describe('flujo central: pago en dólares → reparto → "sí, adelante" → ap
 
   it('la conversación queda guardada en orden para el chat web (#16)', async () => {
     await say('saldo');
-    await runPipeline(LAURA_ID, await llegaElPago());
+    await runPipeline(FRANCISCO_ID, await llegaElPago());
     await say('por qué', 'whatsapp');
     const conv = getNotifier()
-      .list(LAURA_ID)
+      .list(FRANCISCO_ID)
       .map((m) => `${m.from}: ${m.text.split('\n')[0]}`);
     expect(conv).toEqual([
-      'laura: saldo',
+      'francisco: saldo',
       'agente: Tu saldo disponible:',
       'agente: ¡Te llegó tu pago de USD 1.800! Te propongo repartirlo así:',
-      'laura: por qué',
+      'francisco: por qué',
       expect.stringMatching(/^agente: Por qué te propuse/),
     ]);
   });
@@ -108,22 +108,22 @@ describe('D15: nunca dos propuestas esperando a la vez', () => {
     getNotifier().reset();
   });
 
-  const esperando = () => getOrchestrator().listLog(LAURA_ID).filter((x) => x.proposal.status === 'proposed');
+  const esperando = () => getOrchestrator().listLog(FRANCISCO_ID).filter((x) => x.proposal.status === 'proposed');
 
   it('con el reparto sin responder, el dólar alto no manda la alerta', async () => {
     await say('saldo');
-    await runPipeline(LAURA_ID, await llegaElPago());
-    await runPipeline(LAURA_ID, await setDollarRate('4300'));
+    await runPipeline(FRANCISCO_ID, await llegaElPago());
+    await runPipeline(FRANCISCO_ID, await setDollarRate('4300'));
     expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['income_split']);
   });
 
   it('si llega el pago con un recordatorio pendiente, el recordatorio se vence y queda solo el reparto', async () => {
     await say('saldo');
-    await runPipeline(LAURA_ID, await advanceClock(24)); // dom 29: recordatorio del internet
+    await runPipeline(FRANCISCO_ID, await advanceClock(24)); // dom 29: recordatorio del internet
     expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['bill_reminder']);
-    await runPipeline(LAURA_ID, await llegaElPago());
+    await runPipeline(FRANCISCO_ID, await llegaElPago());
     expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['income_split']);
-    expect(getNotifier().list(LAURA_ID).map((m) => m.text).join('\n')).toContain(
+    expect(getNotifier().list(FRANCISCO_ID).map((m) => m.text).join('\n')).toContain(
       'Dejé de lado la propuesta de $89.900 para que veas primero tu pago. No se movió nada.',
     );
   });

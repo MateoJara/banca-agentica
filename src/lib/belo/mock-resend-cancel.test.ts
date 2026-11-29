@@ -1,15 +1,15 @@
 // "Reenviar código" y "Cancelar operación" del BeloMock (pantalla /aprobar).
 import { describe, expect, it } from 'vitest';
 import { BeloMock, MAX_CODE_RESENDS } from './mock';
-import { LAURA_ID } from './laura';
+import { FRANCISCO_ID } from './francisco';
 import type { TransferInput } from './types';
 
 const convert: TransferInput = {
-  userId: LAURA_ID,
+  userId: FRANCISCO_ID,
   kind: 'convert',
   amount: { amount: '450000.00', currency: 'COLt' },
   to: { currency: 'USDT' },
-  idemKey: 'laura:idle_balance:2026-11-28',
+  idemKey: 'francisco:idle_balance:2026-11-28',
 };
 
 describe('resendApprovalCode', () => {
@@ -44,7 +44,7 @@ describe('cancel', () => {
     const m = new BeloMock();
     const { beloRef } = await m.previewTransfer(convert);
     expect(m.cancel(beloRef)).toEqual({ ok: true });
-    expect((await m.getBalances(LAURA_ID)).find((b) => b.currency === 'COLt')!.available).toBe('1450000.00');
+    expect((await m.getBalances(FRANCISCO_ID)).find((b) => b.currency === 'COLt')!.available).toBe('1450000.00');
     expect(await m.approve(beloRef, m.getApprovalCode(beloRef)!)).toMatchObject({ ok: false, reason: 'already_done' });
     expect(m.cancel(beloRef)).toEqual({ ok: false });
   });

@@ -1,4 +1,4 @@
-// El Belo simulado de Laura como servidor MCP por HTTP (Streamable HTTP, sin sesión).
+// El Belo simulado de Francisco como servidor MCP por HTTP (Streamable HTTP, sin sesión).
 // Cualquier cliente MCP (Claude Desktop, un inspector, el jurado) puede conectarse a
 // https://banca-agentica-sandy.vercel.app/api/belo-mcp y usar las mismas herramientas que el MCP de Belo.
 // Si BELO_MCP_TOKEN está definido, exige `Authorization: Bearer <token>`.

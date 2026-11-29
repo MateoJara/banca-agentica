@@ -3,7 +3,7 @@ import { WhatsAppCloudSender } from '@/lib/channels/whatsapp-cloud';
 import { WhatsAppSender } from '@/lib/channels/whatsapp-sender';
 import { Notifier, whatsappFromEnv } from './notifier';
 
-const phoneFor = (u: string) => (u === 'laura' ? 'whatsapp:+573001112233' : undefined);
+const phoneFor = (u: string) => (u === 'francisco' ? 'whatsapp:+573001112233' : undefined);
 
 describe('whatsappFromEnv', () => {
   const meta = { META_WA_TOKEN: 't', META_WA_PHONE_NUMBER_ID: 'p', META_APP_SECRET: 's', META_WEBHOOK_VERIFY_TOKEN: 'v' };
@@ -24,15 +24,15 @@ describe('Notifier', () => {
   it('guarda el aviso para la web y lo manda por WhatsApp', async () => {
     const send = vi.fn(async () => {});
     const n = new Notifier({ whatsapp: { send }, phoneFor, now: () => 't1' });
-    expect(await n.notify('laura', 'Tengo una propuesta')).toEqual({ id: 1, whatsapp: 'sent' });
+    expect(await n.notify('francisco', 'Tengo una propuesta')).toEqual({ id: 1, whatsapp: 'sent' });
     expect(send).toHaveBeenCalledWith('whatsapp:+573001112233', 'Tengo una propuesta');
-    expect(n.list('laura')).toEqual([{ id: 1, text: 'Tengo una propuesta', at: 't1', from: 'agente' }]);
+    expect(n.list('francisco')).toEqual([{ id: 1, text: 'Tengo una propuesta', at: 't1', from: 'agente' }]);
   });
 
   it('sin Twilio el aviso igual queda en la web', async () => {
     const n = new Notifier({ whatsapp: null, phoneFor });
-    expect((await n.notify('laura', 'hola')).whatsapp).toBe('skipped');
-    expect(n.list('laura')).toHaveLength(1);
+    expect((await n.notify('francisco', 'hola')).whatsapp).toBe('skipped');
+    expect(n.list('francisco')).toHaveLength(1);
   });
 
   it('si WhatsApp falla, no lanza error y el aviso queda en la web', async () => {
@@ -45,67 +45,67 @@ describe('Notifier', () => {
       phoneFor,
     });
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect((await n.notify('laura', 'hola')).whatsapp).toBe('failed');
-    expect(n.list('laura')).toHaveLength(1);
+    expect((await n.notify('francisco', 'hola')).whatsapp).toBe('failed');
+    expect(n.list('francisco')).toHaveLength(1);
   });
 
   it('list devuelve solo lo nuevo después de un id', async () => {
     const n = new Notifier({ whatsapp: null, phoneFor });
-    await n.notify('laura', 'a');
-    await n.notify('laura', 'b');
+    await n.notify('francisco', 'a');
+    await n.notify('francisco', 'b');
     await n.notify('otro', 'c');
-    expect(n.list('laura', 1).map((m) => m.text)).toEqual(['b']);
+    expect(n.list('francisco', 1).map((m) => m.text)).toEqual(['b']);
   });
 
   it('dump/load conserva la bandeja entre instancias (issue #11)', async () => {
     const a = new Notifier({ whatsapp: null, phoneFor, now: () => 't1' });
-    await a.notify('laura', 'propuesta');
+    await a.notify('francisco', 'propuesta');
     const saved = JSON.parse(JSON.stringify(a.dump())); // como pasa por Supabase
 
     const b = new Notifier({ whatsapp: null, phoneFor });
     b.load(saved);
-    expect(b.list('laura')).toEqual([{ id: 1, text: 'propuesta', at: 't1', from: 'agente' }]);
-    expect((await b.notify('laura', 'otra')).id).toBe(2); // los ids siguen, no se repiten
+    expect(b.list('francisco')).toEqual([{ id: 1, text: 'propuesta', at: 't1', from: 'agente' }]);
+    expect((await b.notify('francisco', 'otra')).id).toBe(2); // los ids siguen, no se repiten
   });
 
   it('record guarda la conversación sin mandar WhatsApp (#16)', async () => {
     const send = vi.fn(async () => {});
     const n = new Notifier({ whatsapp: { send }, phoneFor, now: () => 't' });
-    n.record('laura', 'laura', 'saldo');
-    n.record('laura', 'agente', 'Tu saldo…');
+    n.record('francisco', 'francisco', 'saldo');
+    n.record('francisco', 'agente', 'Tu saldo…');
     expect(send).not.toHaveBeenCalled();
-    expect(n.list('laura').map((m) => [m.from, m.text])).toEqual([
-      ['laura', 'saldo'],
+    expect(n.list('francisco').map((m) => [m.from, m.text])).toEqual([
+      ['francisco', 'saldo'],
       ['agente', 'Tu saldo…'],
     ]);
   });
 
   it('guarda solo los últimos 100 mensajes', () => {
     const n = new Notifier({ whatsapp: null, phoneFor });
-    for (let i = 1; i <= 105; i++) n.record('laura', 'laura', `m${i}`);
-    const list = n.list('laura');
+    for (let i = 1; i <= 105; i++) n.record('francisco', 'francisco', `m${i}`);
+    const list = n.list('francisco');
     expect(list).toHaveLength(100);
     expect(list[0].text).toBe('m6');
   });
 
   it('un estado guardado antes del #16 (sin from) se lee como avisos del agente', () => {
     const n = new Notifier({ whatsapp: null, phoneFor });
-    n.load({ lastId: 1, outbox: { laura: [{ id: 1, text: 'viejo', at: 't' }] } });
-    expect(n.list('laura')[0].from).toBe('agente');
+    n.load({ lastId: 1, outbox: { francisco: [{ id: 1, text: 'viejo', at: 't' }] } });
+    expect(n.list('francisco')[0].from).toBe('agente');
   });
 
   it('load(undefined) es arranque en frío: bandeja vacía', async () => {
     const n = new Notifier({ whatsapp: null, phoneFor });
-    await n.notify('laura', 'a');
+    await n.notify('francisco', 'a');
     n.load(undefined);
-    expect(n.list('laura')).toEqual([]);
-    expect((await n.notify('laura', 'b')).id).toBe(1);
+    expect(n.list('francisco')).toEqual([]);
+    expect((await n.notify('francisco', 'b')).id).toBe(1);
   });
 
   it('reset deja la bandeja vacía', async () => {
     const n = new Notifier({ whatsapp: null, phoneFor });
-    await n.notify('laura', 'a');
+    await n.notify('francisco', 'a');
     n.reset();
-    expect(n.list('laura')).toEqual([]);
+    expect(n.list('francisco')).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
 // WhatsApp; la tarjeta es solo datos (montos como string decimal, fechas ISO) para que el chat web
 // dibuje mejor la propuesta, la aprobación, el aviso de vencimiento y el resumen de cuenta.
 // Archivo sin dependencias de servidor: el chat del navegador importa estos tipos.
-import type { Money, RuleType } from '@/contratos';
+import type { Currency, Money, RuleType } from '@/contratos';
 
 export type ChatCard =
   | {
@@ -22,10 +22,26 @@ export type ChatCard =
   | { kind: 'approval'; beloRef: string; href: string; amount: Money; destination: string; expiresAt: string }
   | { kind: 'reminder'; amount: Money; minutesLeft: number; expiresAt: string }
   | {
+      // Factura leída (pegada como texto o desde una foto). Si se pudo proponer el pago, trae la propuesta
+      // y la tarjeta muestra los botones de respuesta.
+      kind: 'invoice';
+      source: 'photo' | 'text';
+      issuer: string;
+      amount: Money;
+      belotag?: string;
+      dueDate?: string;
+      concept?: string;
+      warnings: string[]; // alertas que piden revisar (subida, otro belotag, sin belotag…)
+      note?: string; // aviso informativo (emisor nuevo)
+      paid?: true; // comprobante de algo que ya se pagó: no hay nada que pagar
+      proposal?: { id: string; expiresAt: string; balanceAfter: Money };
+    }
+  | {
       kind: 'balance';
       balances: Money[];
       cushion?: string;
-      goal?: { name: string; saved: string; target: string; percent: number };
+      // currency: la meta Ahorro va en dólares (P2); sin ella se asume pesos (tarjetas guardadas antes)
+      goal?: { name: string; saved: string; target: string; percent: number; currency?: Currency };
     };
 
 export type { RuleType };

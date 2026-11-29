@@ -1,9 +1,9 @@
 // "A tu ritmo llegas en…" (/metas): los abonos que el motor lee de la bitácora tienen que ser los mismos
-// que el orquestador sumó a cada sobre. Si no, la fecha estimada no cuadra con lo que Laura ve.
+// que el orquestador sumó a cada sobre. Si no, la fecha estimada no cuadra con lo que Francisco ve.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { runDemoStep } from '@/app/chat/demo-actions';
 import { getBitacora } from '@/app/panel/bitacora';
-import { getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getBeloMock, FRANCISCO_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { goalDeposits, goalEtaFromPace } from '@/lib/engine/goal-eta';
 import { getOrchestrator } from '@/lib/orchestrator';
@@ -14,15 +14,15 @@ beforeEach(async () => {
 });
 
 async function apruebaLoPendiente() {
-  const r = await getOrchestrator().answerProposal(LAURA_ID, 1);
+  const r = await getOrchestrator().answerProposal(FRANCISCO_ID, 1);
   if (r.kind !== 'awaiting_approval') return r.kind; // un abono a un sobre puede no pasar por Belo
   const ref = r.operation.beloRef;
   expect((await getOrchestrator().approveOperation(ref, getBeloMock().getApprovalCode(ref)!)).ok).toBe(true);
   return 'aprobada';
 }
 
-const sobre = (name: string) => getOrchestrator().envelopes(LAURA_ID).find((e) => e.name === name)!;
-const depositos = (name: string) => goalDeposits(sobre(name).id, getBitacora(LAURA_ID), getOrchestrator().envelopes(LAURA_ID));
+const sobre = (name: string) => getOrchestrator().envelopes(FRANCISCO_ID).find((e) => e.name === name)!;
+const depositos = (name: string) => goalDeposits(sobre(name).id, getBitacora(FRANCISCO_ID), getOrchestrator().envelopes(FRANCISCO_ID));
 const suma = (ds: { amount: string }[]) => ds.reduce((s, d) => s + Number(d.amount), 0);
 
 describe('abonos de cada meta, leídos de la bitácora', () => {
@@ -48,7 +48,7 @@ describe('abonos de cada meta, leídos de la bitácora', () => {
 
   it('"aparta 200 mil para viaje" abona al Viaje y cuadra con su saldo', async () => {
     const antes = Number(sobre('Viaje').balance);
-    await processInbound({ channel: 'web', from: LAURA_ID, text: 'aparta 200 mil para viaje', at: new Date().toISOString() });
+    await processInbound({ channel: 'web', from: FRANCISCO_ID, text: 'aparta 200 mil para viaje', at: new Date().toISOString() });
     await apruebaLoPendiente();
     const despues = Number(sobre('Viaje').balance);
     expect(despues - antes).toBe(200000);

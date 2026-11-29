@@ -27,8 +27,8 @@ export type WatchInput = {
   config: WatcherConfig;
 };
 
-// Los movimientos que crea el propio agente (conversiones o envíos aprobados) no son gastos de Laura
-const isLauraMovement = (t: Tx) => t.status === 'success' && !t.id.startsWith(AGENT_OP_PREFIX);
+// Los movimientos que crea el propio agente (conversiones o envíos aprobados) no son gastos de Francisco
+const isFranciscoMovement = (t: Tx) => t.status === 'success' && !t.id.startsWith(AGENT_OP_PREFIX);
 
 // Memoria inicial: lo que ya existe al arrancar no se reporta como nuevo
 export function initialMemory(transactions: Tx[]): WatcherMemory {
@@ -43,7 +43,7 @@ export function runWatch(input: WatchInput, memory: WatcherMemory): WatchEvent[]
 
   // 1. Gastos e ingresos nuevos, en orden de llegada
   const fresh = transactions
-    .filter((t) => !memory.seenTxIds.has(t.id) && isLauraMovement(t))
+    .filter((t) => !memory.seenTxIds.has(t.id) && isFranciscoMovement(t))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   for (const t of fresh) {
     events.push({
@@ -55,8 +55,8 @@ export function runWatch(input: WatchInput, memory: WatcherMemory): WatchEvent[]
   }
   for (const t of transactions) memory.seenTxIds.add(t.id);
 
-  // 2. Saldo quieto: desde el último movimiento de Laura, una sola vez por periodo
-  const movements = transactions.filter(isLauraMovement);
+  // 2. Saldo quieto: desde el último movimiento de Francisco, una sola vez por periodo
+  const movements = transactions.filter(isFranciscoMovement);
   const colt = balances.find((b) => b.currency === 'COLt');
   if (movements.length > 0 && colt) {
     const last = movements.reduce((a, b) => (Date.parse(b.at) > Date.parse(a.at) ? b : a));

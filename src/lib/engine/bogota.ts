@@ -1,5 +1,5 @@
 // Fechas de calendario en Bogotá (UTC-5, sin horario de verano). Los periodos de idempotencia y
-// de topes se cuentan en hora de Laura, no en UTC.
+// de topes se cuentan en hora de Francisco, no en UTC.
 const formatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Bogota',
   year: 'numeric',

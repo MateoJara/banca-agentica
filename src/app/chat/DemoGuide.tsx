@@ -133,7 +133,7 @@ export function DemoGuideAside({ onRun }: { onRun: RunStep }) {
         Prueba la demo en 4 pasos
       </h2>
       <p className="mb-4 mt-1 text-xs text-belo-muted">
-        Cada botón hace que pase algo en la cuenta de Laura. El agente te escribe en el chat.
+        Cada botón hace que pase algo en la cuenta de Francisco. El agente te escribe en el chat.
       </p>
       <Pasos onRun={onRun} />
     </aside>
@@ -162,7 +162,7 @@ export function DemoGuideInline({
         aria-controls="demo-pasos"
         className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-bold text-belo-violet-text"
       >
-        <Icon name="spark" size={15} />
+        <Icon name="chat" size={15} />
         Prueba la demo en 4 pasos
         <span className={`ml-auto transition ${open ? 'rotate-90' : ''}`} aria-hidden>
           <Icon name="forward" size={15} />

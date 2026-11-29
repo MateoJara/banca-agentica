@@ -1,13 +1,13 @@
 // Tus reglas (H-70, H-71, P2): qué revisa, qué propone, qué siempre pregunta y qué no hace el agente,
-// con los números reales de Laura, y el formulario para cambiarlos. Layout de Mockups estilo ("Reglas IA")
-// con la identidad de belo.app (D18). Lee de lo que ya está en main (reglas, pagos fijos y tasa de Belo)
-// dentro de withDemoState, así cada sesión ve su propia Laura (D16).
+// con los números reales de Francisco, y el formulario para cambiarlos. Layout de Mockups estilo ("Reglas IA")
+// con la identidad de belo.app (D18). Abajo, el presupuesto, los topes por categoría y las categorías del resumen (D28). Lee de lo que ya está en main (reglas, pagos fijos y tasa de Belo)
+// dentro de withDemoState, así cada sesión ve su propia Francisco (D16).
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
-import { getBelo, LAURA_ID } from '@/lib/belo';
+import { getBelo, FRANCISCO_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
-import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
+import { getOrchestrator, franciscoBills, franciscoRules } from '@/lib/orchestrator';
 import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
 import { canUndo, currentValues, rulesHistory } from '@/lib/rules/store';
@@ -20,6 +20,14 @@ import { saveRulesAction, undoRulesAction } from './actions';
 import { GoalEta, type GoalEtaProps } from './goal-eta';
 import { SaveButton } from './save-button';
 import { SplitPreview, type SplitPreviewProps } from './split-preview';
+import { CategoryBudgets } from './category-budgets';
+import { Categories } from '@/app/resumen/Categories';
+import { Flash } from '@/app/resumen/Flash';
+import { getDashboard } from '@/lib/dashboard/data';
+import { pesos } from '@/lib/dashboard/format';
+import type { Dashboard } from '@/lib/dashboard/types';
+
+const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 // El último pago en dólares que entró (no una operación del agente), o USD 1.800 si aún no hay (como el chat)
 function lastIncomeUsdt(txs: Tx[]): string {
@@ -67,23 +75,23 @@ const when = new Intl.DateTimeFormat('es-CO', {
 export default async function ReglasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; deshecho?: string; perfil?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; deshecho?: string; perfil?: string; catok?: string; caterror?: string; at?: string }>;
 }) {
-  const { ok, error, deshecho, perfil } = await searchParams;
+  const { ok, error, deshecho, perfil, catok, caterror, at } = await searchParams;
   // Si viene de "Usar este perfil" (/perfiles), el aviso dice cuál
   const profileName = perfil ? findProfile(perfil)?.name : undefined;
-  const { view, values, pending, eta, changes, preview, undoable } = await withDemoState(async () => {
+  const { view, values, pending, eta, changes, preview, undoable, dashboard } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
     const belo = getBelo();
     // Si Belo no responde la tasa o los movimientos, la pantalla sigue sin esa parte
     const [fx, txs] = await Promise.all([
-      belo.getFxRate(LAURA_ID).catch(() => null),
-      belo.listTransactions(LAURA_ID).catch(() => null),
+      belo.getFxRate(FRANCISCO_ID).catch(() => null),
+      belo.listTransactions(FRANCISCO_ID).catch(() => null),
     ]);
     // La meta a la que va el ahorro del pago (income_split), si está activa y en dólares
-    const split = lauraRules(LAURA_ID).find((r) => r.type === 'income_split' && r.active);
+    const split = franciscoRules(FRANCISCO_ID).find((r) => r.type === 'income_split' && r.active);
     const goal = orchestrator
-      .envelopes(LAURA_ID)
+      .envelopes(FRANCISCO_ID)
       .find((e) => e.id === split?.params.saveEnvelopeId && e.kind === 'goal' && e.target !== null && e.currency === 'USDT');
     const eta: GoalEtaProps | null =
       goal && split && txs
@@ -102,18 +110,24 @@ export default async function ReglasPage({
     return {
       eta,
       preview,
-      changes: rulesHistory(LAURA_ID).slice(0, HISTORY_SHOWN),
-      undoable: canUndo(LAURA_ID),
-      // Pagos fijos del seed más los que Laura creó desde el chat ("recuérdame pagar…", D15)
+      changes: rulesHistory(FRANCISCO_ID).slice(0, HISTORY_SHOWN),
+      undoable: canUndo(FRANCISCO_ID),
+      // Pagos fijos del seed más los que Francisco creó desde el chat ("recuérdame pagar…", D15)
       view: describeRules({
-        rules: lauraRules(LAURA_ID),
-        bills: [...lauraBills(LAURA_ID), ...orchestrator.customBills(LAURA_ID)],
+        rules: franciscoRules(FRANCISCO_ID),
+        bills: [...franciscoBills(FRANCISCO_ID), ...orchestrator.customBills(FRANCISCO_ID)],
         fx,
       }),
-      values: currentValues(LAURA_ID),
+      values: currentValues(FRANCISCO_ID),
       pending: countPending(getBitacora()),
+      // D28: presupuesto, topes y categorías del resumen; si el historial no carga, la página sigue sin esa parte
+      dashboard: await getDashboard(FRANCISCO_ID).catch((err: unknown): Dashboard | null => {
+        console.error('[reglas] resumen', err);
+        return null;
+      }),
     };
   });
+  const thisMonth = dashboard?.months.at(-1);
 
   // "1500000" → "1.500.000" para mostrar; los porcentajes con coma; horas y horario tal cual
   const shown = (f: EditableField) => {
@@ -140,7 +154,7 @@ export default async function ReglasPage({
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
         <SiteNav active="reglas" pending={pending} />
         <div className="mx-auto mt-8 max-w-[1280px]">
-          <p className="belo-eyebrow">Laura · tú fijas las reglas</p>
+          <p className="belo-eyebrow">Francisco · tú fijas las reglas</p>
           <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
             Tus <span className="text-belo-violet-text">reglas</span>
           </h1>
@@ -282,8 +296,48 @@ export default async function ReglasPage({
             </section>
           </section>
         </div>
+
+        {/* D28: todo lo del resumen se cambia aquí también: presupuesto del mes, topes por categoría y categorías */}
+        {dashboard && thisMonth && (
+          <section id="resumen" className="mx-auto mt-8 max-w-[1280px] scroll-mt-6 space-y-4" aria-labelledby="sec-resumen">
+            <div>
+              <h2 id="sec-resumen" className="text-2xl font-bold text-belo-ink">
+                Tu resumen: presupuesto, topes y categorías
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm">
+                Tu presupuesto del mes son los <strong>Pesos para el mes</strong> de arriba ({pesos(dashboard.budget)}). Aquí lo
+                repartes por categoría y cambias las categorías con que se ordenan tus gastos en el{' '}
+                <Link href="/resumen" className="font-semibold text-belo-violet-text hover:underline">
+                  Resumen
+                </Link>{' '}
+                y el{' '}
+                <Link href="/historial#pagos" className="font-semibold text-belo-violet-text hover:underline">
+                  Historial
+                </Link>
+                . Los topes al día y al mes de arriba son otra cosa: frenan lo que el agente te propone mover.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+              <CategoryBudgets
+                key={JSON.stringify(dashboard.categories.map((c) => [c.id, c.budget]))}
+                categories={dashboard.categories}
+                spent={thisMonth.byCategory}
+                monthName={MES_LARGO[Number(thisMonth.key.slice(5, 7)) - 1]}
+                monthlyPesos={dashboard.budget}
+              />
+              <Categories
+                categories={dashboard.categories}
+                month={thisMonth.byCategory}
+                monthKey={thisMonth.key}
+                error={caterror}
+                returnTo="/reglas"
+              />
+            </div>
+          </section>
+        )}
         <SiteFooter />
       </main>
+      <Flash ok={catok} error={caterror} at={at} />
     </div>
   );
 }

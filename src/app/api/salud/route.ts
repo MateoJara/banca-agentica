@@ -1,5 +1,5 @@
 // Diagnóstico: GET /api/salud dice si la base de datos responde y qué está configurado (src/lib/health.ts).
-// Sin llaves ni datos de Laura. Responde 503 si la base de datos está configurada y no contesta.
+// Sin llaves ni datos de Francisco. Responde 503 si la base de datos está configurada y no contesta.
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db/client';
 import { checkDb, healthReport } from '@/lib/health';

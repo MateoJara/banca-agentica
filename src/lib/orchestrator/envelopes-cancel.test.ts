@@ -45,7 +45,7 @@ class FakeBelo implements BeloClient, MockApprover {
 }
 
 const draft: ProposalDraft = {
-  userId: 'laura',
+  userId: 'francisco',
   ruleType: 'idle_balance',
   action: 'convert',
   amount: { amount: '450000.00', currency: 'COLt' },
@@ -53,7 +53,7 @@ const draft: ProposalDraft = {
   inputs: {},
   calculation: 'x',
   balanceAfter: { amount: '750000.00', currency: 'COLt' },
-  idemKey: 'laura:idle_balance:2026-11-28',
+  idemKey: 'francisco:idle_balance:2026-11-28',
 };
 
 const seedEnvelopes = (): Envelope[] => [
@@ -75,50 +75,50 @@ beforeEach(() => {
 
 describe('createGoal', () => {
   it('crea una meta nueva en 0 con su fecha y la deja en getGoals', () => {
-    const r = orch.createGoal('laura', { name: 'Moto', target: '4000000', deadline: '2027-06-30' });
+    const r = orch.createGoal('francisco', { name: 'Moto', target: '4000000', deadline: '2027-06-30' });
     expect(r).toMatchObject({ ok: true, goal: { kind: 'goal', balance: '0.00', target: '4000000.00', deadline: '2027-06-30' } });
-    const goals = orch.getGoals('laura');
+    const goals = orch.getGoals('francisco');
     expect(goals.map((g) => g.name)).toEqual(['Viaje', 'Moto']);
     expect(goals[1]).toMatchObject({ percent: 0, deadline: '2027-06-30' });
   });
   it('rechaza nombre repetido, objetivo con puntos y fecha pasada', () => {
-    expect(orch.createGoal('laura', { name: 'viaje', target: '1000000' })).toMatchObject({ ok: false });
-    expect(orch.createGoal('laura', { name: 'Moto', target: '4.000.000' })).toMatchObject({ ok: false });
-    expect(orch.createGoal('laura', { name: 'Moto', target: '4000000', deadline: '2026-01-01' })).toMatchObject({ ok: false });
-    expect(orch.getGoals('laura')).toHaveLength(1);
+    expect(orch.createGoal('francisco', { name: 'viaje', target: '1000000' })).toMatchObject({ ok: false });
+    expect(orch.createGoal('francisco', { name: 'Moto', target: '4.000.000' })).toMatchObject({ ok: false });
+    expect(orch.createGoal('francisco', { name: 'Moto', target: '4000000', deadline: '2026-01-01' })).toMatchObject({ ok: false });
+    expect(orch.getGoals('francisco')).toHaveLength(1);
   });
 });
 
 describe('moveBetweenEnvelopes', () => {
   it('pasa todo el sobre de redondeo al viaje y queda en la bitácora sin tocar Belo', async () => {
-    const r = await orch.moveBetweenEnvelopes('laura', { fromId: 'env-redondeo', toId: 'env-viaje' });
+    const r = await orch.moveBetweenEnvelopes('francisco', { fromId: 'env-redondeo', toId: 'env-viaje' });
     expect(r.ok).toBe(true);
-    const byId = Object.fromEntries(orch.envelopes('laura').map((e) => [e.id, e.balance]));
+    const byId = Object.fromEntries(orch.envelopes('francisco').map((e) => [e.id, e.balance]));
     expect(byId).toEqual({ 'env-viaje': '1114200.00', 'env-redondeo': '0.00' });
-    const log = orch.listLog('laura');
+    const log = orch.listLog('francisco');
     expect(log).toHaveLength(1);
     expect(log[0].proposal).toMatchObject({ action: 'envelope_only', ruleType: 'manual_transfer', status: 'success' });
     expect(log[0].operation?.status).toBe('success');
     expect(belo.txs.size).toBe(0);
   });
   it('un monto parcial mueve solo eso; de más o inválido no mueve nada', async () => {
-    expect((await orch.moveBetweenEnvelopes('laura', { fromId: 'env-redondeo', toId: 'env-viaje', amount: '4200' })).ok).toBe(true);
-    expect(orch.envelopes('laura').find((e) => e.id === 'env-redondeo')!.balance).toBe('180000.00');
+    expect((await orch.moveBetweenEnvelopes('francisco', { fromId: 'env-redondeo', toId: 'env-viaje', amount: '4200' })).ok).toBe(true);
+    expect(orch.envelopes('francisco').find((e) => e.id === 'env-redondeo')!.balance).toBe('180000.00');
     for (const amount of ['999999999', '-5', 'abc', '0']) {
-      expect(await orch.moveBetweenEnvelopes('laura', { fromId: 'env-redondeo', toId: 'env-viaje', amount })).toMatchObject({ ok: false });
+      expect(await orch.moveBetweenEnvelopes('francisco', { fromId: 'env-redondeo', toId: 'env-viaje', amount })).toMatchObject({ ok: false });
     }
-    expect(orch.envelopes('laura').find((e) => e.id === 'env-redondeo')!.balance).toBe('180000.00');
+    expect(orch.envelopes('francisco').find((e) => e.id === 'env-redondeo')!.balance).toBe('180000.00');
   });
   it('mismo sobre o sobre inexistente falla', async () => {
-    expect(await orch.moveBetweenEnvelopes('laura', { fromId: 'env-viaje', toId: 'env-viaje' })).toMatchObject({ ok: false });
-    expect(await orch.moveBetweenEnvelopes('laura', { fromId: 'nada', toId: 'env-viaje' })).toMatchObject({ ok: false });
+    expect(await orch.moveBetweenEnvelopes('francisco', { fromId: 'env-viaje', toId: 'env-viaje' })).toMatchObject({ ok: false });
+    expect(await orch.moveBetweenEnvelopes('francisco', { fromId: 'nada', toId: 'env-viaje' })).toMatchObject({ ok: false });
   });
 });
 
 describe('cancelar y reenviar código', () => {
   async function awaiting() {
     const p = orch.createProposal(draft)!;
-    const res = await orch.answerProposal('laura', 1);
+    const res = await orch.answerProposal('francisco', 1);
     expect(res.kind).toBe('awaiting_approval');
     return { p, ref: 'ref-1' };
   }

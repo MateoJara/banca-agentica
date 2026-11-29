@@ -9,7 +9,7 @@ import type { ChatCard } from './cards';
 
 const proposal: Proposal = {
   id: 'prop-001',
-  userId: 'laura',
+  userId: 'francisco',
   ruleType: 'idle_balance',
   action: 'convert',
   amount: { amount: '525000.00', currency: 'COLt' },
@@ -40,9 +40,9 @@ describe('proposalCard', () => {
     expect(card.lines[0]).toContain('4,5 h quieto');
   });
   it('un envío por belotag se titula Envío y lleva el belotag', () => {
-    const send = { ...proposal, ruleType: 'manual_transfer' as const, action: 'transfer_belotag' as const, to: { belotag: '@mama-laura' } };
+    const send = { ...proposal, ruleType: 'manual_transfer' as const, action: 'transfer_belotag' as const, to: { belotag: '@mama-francisco' } };
     expect(proposalTitle(send)).toBe('Envío por belotag');
-    expect(proposalCard(send)).toMatchObject({ belotag: '@mama-laura' });
+    expect(proposalCard(send)).toMatchObject({ belotag: '@mama-francisco' });
   });
 });
 
@@ -89,7 +89,7 @@ describe('card-slot', () => {
 });
 
 describe('processInbound con tarjeta', () => {
-  const msg: InboundMessage = { channel: 'web', from: 'laura', text: 'saldo', at: '' };
+  const msg: InboundMessage = { channel: 'web', from: 'francisco', text: 'saldo', at: '' };
   it('la tarjeta que deja el router se guarda con la respuesta y sale en el resultado', async () => {
     const card = balanceCard([{ amount: '1450000.00', currency: 'COLt' }]);
     const saved: { text: string; card?: ChatCard }[] = [];
@@ -123,7 +123,7 @@ describe('comando reglas', () => {
   it('"reglas" y "ver reglas" las piden por el router', async () => {
     const deps: RouterDeps = { getBalances: async () => [], getCushion: async () => '0', getRulesSummary: async () => lines };
     for (const text of ['reglas', 'Ver reglas', 'mis reglas activas']) {
-      expect(await handleMessage({ channel: 'web', from: 'laura', text, at: '' }, deps)).toContain('Esto es lo que te propongo hoy');
+      expect(await handleMessage({ channel: 'web', from: 'francisco', text, at: '' }, deps)).toContain('Esto es lo que te propongo hoy');
     }
   });
   it('el saldo deja una tarjeta de resumen con colchón y meta', async () => {
@@ -134,8 +134,17 @@ describe('comando reglas', () => {
       getGoals: async () => [{ id: 'g', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31, currency: 'COLt' }],
       card: (c) => (card = c),
     };
-    const text = await handleMessage({ channel: 'web', from: 'laura', text: 'saldo', at: '' }, deps);
+    const text = await handleMessage({ channel: 'web', from: 'francisco', text: 'saldo', at: '' }, deps);
     expect(text).toContain('$1.450.000');
     expect(card).toMatchObject({ kind: 'balance', cushion: '300000', goal: { name: 'Viaje', percent: 31 } });
+  });
+});
+
+describe('tarjeta de saldo con meta en dólares', () => {
+  it('lleva la moneda de la meta para no mostrar dólares con signo de pesos', () => {
+    const card = balanceCard([{ amount: '1450000.00', currency: 'COLt' }], '300000', {
+      id: 'env-ahorro', name: 'Ahorro', saved: '460.00', target: '5000.00', percent: 9, currency: 'USDT',
+    });
+    expect(card.kind === 'balance' && card.goal?.currency).toBe('USDT');
   });
 });

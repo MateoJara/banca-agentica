@@ -1,7 +1,7 @@
 // D15 fase 5: conversación tipo amigo con barandales. La IA es falsa: devuelve lo que le pidamos.
 import { describe, expect, it, vi } from 'vitest';
 import type { InboundMessage, Money } from '@/contratos';
-import { converse, safeReply } from './conversation';
+import { converse, hasSaveIntent, safeReply } from './conversation';
 import type { LlmClient } from './llm';
 import { handleMessage, NO_ENTENDI, type RouterDeps } from './router';
 
@@ -17,7 +17,7 @@ const fakeLlm = (reply: string | Error): LlmClient & { calls: { user: string }[]
   };
 };
 const ctx = { context: 'Saldo: $4.450.000 y 1.170,50 USDT.', history: [] };
-const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'laura', text, at: '2026-11-28T15:00:00Z' });
+const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'francisco', text, at: '2026-11-28T15:00:00Z' });
 const balances: Money[] = [
   { amount: '1450000.00', currency: 'COLt' },
   { amount: '120.50', currency: 'USDT' },
@@ -43,7 +43,7 @@ describe('safeReply: la IA no dice cifras, links ni pide datos sensibles', () =>
 describe('converse', () => {
   it('manda el contexto y la conversación reciente, y devuelve la frase y la acción', async () => {
     const llm = fakeLlm('{"reply":"¡Uy, qué antojo! Déjame ver 👟","action":{"type":"can_afford","amount":"280000"}}');
-    const r = await converse('ando antojada de unos tenis de 280 lucas', {
+    const r = await converse('ando antojado de unos tenis de 280 lucas', {
       llm,
       ...ctx,
       history: [{ from: 'agente', text: 'Hecho: cambié USD 750' }],
@@ -87,7 +87,7 @@ describe('router con conversación', () => {
   });
 
   it('frase de la IA + respuesta exacta del motor debajo', async () => {
-    const r = await handleMessage(msg('ando antojada de unos tenis de 280 lucas'), {
+    const r = await handleMessage(msg('ando antojado de unos tenis de 280 lucas'), {
       ...deps,
       converse: async () => ({ reply: '¡Uy, qué antojo! 👟', command: { type: 'can_afford', amount: { amount: '280000.00', currency: 'COLt' } } }),
     });
@@ -95,7 +95,7 @@ describe('router con conversación', () => {
   });
 
   it('solo conversación: responde la frase de la IA', async () => {
-    const r = await handleMessage(msg('estoy estresada con la plata'), {
+    const r = await handleMessage(msg('estoy estresado con la plata'), {
       ...deps,
       converse: async () => ({ reply: 'Te entiendo. Vamos paso a paso, ¿quieres ver cómo van tus metas?', command: null }),
     });
@@ -114,7 +114,7 @@ describe('router con conversación', () => {
       proposeTransfer,
       converse: async () => ({ reply: '¡Qué lindo! 🎂', command: { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' } }),
     });
-    expect(proposeTransfer).toHaveBeenCalledWith('laura', { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' });
+    expect(proposeTransfer).toHaveBeenCalledWith('francisco', { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' });
   });
 });
 
@@ -132,5 +132,58 @@ describe('la IA no aprueba ni rechaza (revisión)', () => {
       type: 'answer',
       option: 2,
     });
+  });
+});
+
+describe('la IA solo guarda lo que Francisco pidió (recordatorios, metas, reglas)', () => {
+  const factura = 'Administración Edificio Los Cerezos, cuota de diciembre, se paga antes del cinco';
+  const con = (reply: string, action: object) => fakeLlm(JSON.stringify({ reply, action }));
+  const recordatorio = { type: 'add_reminder', name: 'Administración', dueDay: 5 };
+  const pregunta = '¿Quieres que te ayude a ponerle un recordatorio cada mes?';
+
+  it('ante una factura pegada descarta add_reminder y deja la pregunta', async () => {
+    const r = await converse(factura, { llm: con(pregunta, recordatorio), ...ctx });
+    expect(r).toEqual({ reply: pregunta, command: null });
+  });
+
+  it('con "recuérdame…" sí pasa la acción', async () => {
+    const r = await converse('recuérdame pagar la administración el cinco', { llm: con('Dale 🙌', recordatorio), ...ctx });
+    expect(r?.command).toMatchObject({ type: 'add_reminder', dueDay: 5 });
+  });
+
+  it('si en el mismo mensaje pregunta si lo quiere, espera el "sí" aunque Francisco lo haya mencionado', async () => {
+    const r = await converse('recuérdame lo de la administración', { llm: con('¿Quieres que te lo recuerde cada mes?', recordatorio), ...ctx });
+    expect(r?.command).toBeNull();
+  });
+
+  it('el "sí" después de la pregunta del agente cuenta como intención; sin pregunta, no', async () => {
+    const history = [
+      { from: 'francisco' as const, text: factura },
+      { from: 'agente' as const, text: pregunta },
+    ];
+    expect((await converse('sí', { llm: con('¡Perfecto! 🙌', recordatorio), context: ctx.context, history }))?.command).toMatchObject({ type: 'add_reminder' });
+    const sinPregunta = [{ from: 'agente' as const, text: 'Uy, la administración.' }];
+    expect((await converse('sí', { llm: con('¡Perfecto! 🙌', recordatorio), context: ctx.context, history: sinPregunta }))?.command).toBeNull();
+  });
+
+  it('lo mismo para metas y reglas', async () => {
+    const meta = { type: 'create_goal', name: 'Cartagena', target: '2000000' };
+    expect((await converse('me encanta Cartagena', { llm: con('¡Qué lindo destino! 🌊', meta), ...ctx }))?.command).toBeNull();
+    expect((await converse('quiero ahorrar para Cartagena, dos millones', { llm: con('¡Vamos! 🌊', meta), ...ctx }))?.command).toMatchObject({ type: 'create_goal' });
+    const regla = { type: 'edit_rule', field: 'savePercent', value: '25' };
+    expect((await converse('estoy pensando en mi ahorro', { llm: con('Buena pregunta 🤔', regla), ...ctx }))?.command).toBeNull();
+    expect((await converse('sube el ahorro a veinticinco', { llm: con('Hecho 💪', regla), ...ctx }))?.command).toMatchObject({ type: 'edit_rule' });
+  });
+
+  it('hasSaveIntent reconoce las palabras de cada acción', () => {
+    expect(hasSaveIntent('add_reminder', 'avísame cuando toque pagar el arriendo')).toBe(true);
+    expect(hasSaveIntent('add_reminder', 'Cuenta de cobro de la administración')).toBe(false);
+    expect(hasSaveIntent('set_cushion', 'deja siempre quinientos mil')).toBe(true);
+  });
+
+  it('safeReply descarta un texto que pregunta y a la vez dice que ya lo hizo', () => {
+    expect(safeReply('¿Quieres que te lo recuerde? Listo, guardé tu recordatorio.', { hasAction: true, actionType: 'add_reminder' })).toBeNull();
+    expect(safeReply('¿Te parece si lo dejamos así? Ya lo anoté.', { hasAction: true, actionType: 'add_reminder' })).toBeNull();
+    expect(safeReply(pregunta)).toBe(pregunta);
   });
 });

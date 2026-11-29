@@ -7,14 +7,14 @@ import { evaluateIncomeSplit } from './income-split';
 
 const rule: Rule = {
   id: 'r-fx',
-  userId: 'laura',
+  userId: 'francisco',
   type: 'fx_alert',
   params: { minAboveAvgPercent: '3', convertPercent: '50', minFreeUsdt: '50' },
   active: true,
 };
 const now = '2026-11-28T15:00:00-05:00';
 const base = {
-  userId: 'laura',
+  userId: 'francisco',
   rule,
   event: { kind: 'fx_rate' as const, copPerUsdt: '4200.00', avg30d: '3950.00', at: now },
   usdtBalance: { amount: '1170.50', currency: 'USDT' as const },
@@ -29,12 +29,12 @@ describe('evaluateFxAlert', () => {
     expect(d.amount).toEqual({ amount: '220.25', currency: 'USDT' }); // (1.170,50 - 730) / 2
     expect(d.to).toEqual({ currency: 'COLt' });
     expect(d.inputs).toMatchObject({ abovePercent: '6,3', free: '440.50', copEquivalent: '925050.00', extraVsAvg: '55062.00' });
-    expect(d.idemKey).toBe(fxAlertIdemKey('laura', now));
+    expect(d.idemKey).toBe(fxAlertIdemKey('francisco', now));
   });
 
   it('no molesta si el dólar no pasa el umbral, si ya avisó hoy o si casi no hay dólares libres', () => {
     expect(evaluateFxAlert({ ...base, event: { ...base.event, copPerUsdt: '4050.00' } })).toBeNull(); // 2,5%
-    expect(evaluateFxAlert({ ...base, existingIdemKeys: new Set([fxAlertIdemKey('laura', now)]) })).toBeNull();
+    expect(evaluateFxAlert({ ...base, existingIdemKeys: new Set([fxAlertIdemKey('francisco', now)]) })).toBeNull();
     expect(evaluateFxAlert({ ...base, reservedUsdt: '1130.00' })).toBeNull(); // 40,50 libres < 50
     expect(evaluateFxAlert({ ...base, rule: { ...rule, active: false } })).toBeNull();
   });
@@ -55,13 +55,13 @@ describe('evaluateFxAlert', () => {
 describe('reparto con lo del mes (monthlyPesos)', () => {
   const split: Rule = {
     id: 'r-split',
-    userId: 'laura',
+    userId: 'francisco',
     type: 'income_split',
     params: { taxPercent: '15', savePercent: '20', taxEnvelopeId: 'env-impuestos', saveEnvelopeId: 'env-ahorro', monthlyPesos: '3000000' },
     active: true,
   };
   const input = {
-    userId: 'laura',
+    userId: 'francisco',
     rule: split,
     event: { kind: 'income_detected' as const, txId: 'tx-1', amount: { amount: '1800.00', currency: 'USDT' as const }, at: now },
     usdtBalance: { amount: '1920.50', currency: 'USDT' as const },

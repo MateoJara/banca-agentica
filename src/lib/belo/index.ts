@@ -12,7 +12,7 @@ import { BeloMock, type BeloMockDump } from './mock';
 import type { BeloClient } from './types';
 
 export type { Balance, BeloClient, Contact, FxRate, Preview, TransferInput, Tx } from './types';
-export { LAURA_ID } from './laura';
+export { FRANCISCO_ID } from './francisco';
 export { AGENT_OP_PREFIX, MOCK_COLT_PER_USDT, PREVIEW_TTL_MS, type ApproveResult, type ExternalTxInput } from './mock';
 export { createBeloMcpServer } from './mcp-server';
 

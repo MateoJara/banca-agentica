@@ -65,7 +65,7 @@ class FakeBelo implements BeloClient, MockApprover {
 }
 
 const draft: ProposalDraft = {
-  userId: 'laura',
+  userId: 'francisco',
   ruleType: 'idle_balance',
   action: 'convert',
   amount: { amount: '450000.00', currency: 'COLt' },
@@ -73,7 +73,7 @@ const draft: ProposalDraft = {
   inputs: { balance: '1200000.00', cushion: '300000.00' },
   calculation: '1.200.000 - 300.000 = 900.000 × 50% = 450.000',
   balanceAfter: { amount: '750000.00', currency: 'COLt' },
-  idemKey: 'laura:idle_balance:2026-11-28',
+  idemKey: 'francisco:idle_balance:2026-11-28',
 };
 
 let clock: string;
@@ -93,7 +93,7 @@ describe('H-20 propuesta y aprobación', () => {
     const p = orch.createProposal(draft)!;
     expect(p.status).toBe('proposed');
 
-    const answer = await orch.answerProposal('laura', 1);
+    const answer = await orch.answerProposal('francisco', 1);
     expect(answer.kind).toBe('awaiting_approval');
     if (answer.kind !== 'awaiting_approval') return;
     expect(answer.operation.status).toBe('awaiting_approval');
@@ -110,28 +110,28 @@ describe('H-20 propuesta y aprobación', () => {
 
   it('rechazo: "3" marca rejected y no llama a Belo', async () => {
     orch.createProposal(draft);
-    const answer = await orch.answerProposal('laura', 3);
+    const answer = await orch.answerProposal('francisco', 3);
     expect(answer.kind).toBe('rejected');
-    expect(store.listProposals('laura')[0].status).toBe('rejected');
+    expect(store.listProposals('francisco')[0].status).toBe('rejected');
     expect(belo.previews).toHaveLength(0);
   });
 
   it('código incorrecto: sigue en awaiting_approval', async () => {
     orch.createProposal(draft);
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     const res = await orch.approveOperation('ref-1', '000000');
     expect(res).toEqual({ ok: false, reason: 'bad_code' });
     expect(store.getOperationByRef('ref-1')!.status).toBe('awaiting_approval');
-    expect(store.listProposals('laura')[0].status).toBe('awaiting_approval');
+    expect(store.listProposals('francisco')[0].status).toBe('awaiting_approval');
   });
 
   it('transición inválida: un pending tardío no cambia un success', async () => {
     orch.createProposal(draft);
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     await orch.approveOperation('ref-1', CODE);
     const op = orch.applyStatus(store.getOperationByRef('ref-1')!, 'pending');
     expect(op.status).toBe('success');
-    expect(store.listProposals('laura')[0].status).toBe('success');
+    expect(store.listProposals('francisco')[0].status).toBe('success');
   });
 });
 
@@ -139,37 +139,37 @@ describe('H-20 bordes', () => {
   it('no duplica propuestas con la misma idemKey', () => {
     expect(orch.createProposal(draft)).not.toBeNull();
     expect(orch.createProposal(draft)).toBeNull();
-    expect(store.listProposals('laura')).toHaveLength(1);
+    expect(store.listProposals('francisco')).toHaveLength(1);
   });
 
   it('sin propuesta pendiente responde no_pending', async () => {
-    expect((await orch.answerProposal('laura', 1)).kind).toBe('no_pending');
+    expect((await orch.answerProposal('francisco', 1)).kind).toBe('no_pending');
   });
 
   it('"2" deja la propuesta pendiente', async () => {
     orch.createProposal(draft);
-    expect((await orch.answerProposal('laura', 2)).kind).toBe('postponed');
-    expect(store.listProposals('laura')[0].status).toBe('proposed');
+    expect((await orch.answerProposal('francisco', 2)).kind).toBe('postponed');
+    expect(store.listProposals('francisco')[0].status).toBe('proposed');
   });
 
   it('una propuesta vencida no se puede aceptar', async () => {
     orch.createProposal(draft);
     clock = '2026-11-28T16:15:00-05:00';
-    expect((await orch.answerProposal('laura', 1)).kind).toBe('expired');
-    expect(store.listProposals('laura')[0].status).toBe('expired');
+    expect((await orch.answerProposal('francisco', 1)).kind).toBe('expired');
+    expect(store.listProposals('francisco')[0].status).toBe('expired');
     expect(belo.previews).toHaveLength(0);
   });
 
   it('si Belo falla al crear el preview, la propuesta sigue en proposed', async () => {
     orch.createProposal(draft);
     belo.failPreview = true;
-    expect((await orch.answerProposal('laura', 1)).kind).toBe('belo_error');
-    expect(store.listProposals('laura')[0].status).toBe('proposed');
+    expect((await orch.answerProposal('francisco', 1)).kind).toBe('belo_error');
+    expect(store.listProposals('francisco')[0].status).toBe('proposed');
   });
 
   it('no se aprueba dos veces ni después de vencer', async () => {
     orch.createProposal(draft);
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     clock = '2026-11-28T16:20:00-05:00';
     expect(await orch.approveOperation('ref-1', CODE)).toEqual({ ok: false, reason: 'expired' });
     expect(store.getOperationByRef('ref-1')!.status).toBe('expired');
@@ -179,12 +179,12 @@ describe('H-20 bordes', () => {
   it('tras el "1" el plazo para aprobar es el del preview de Belo', async () => {
     orch.createProposal(draft); // vence 16:15
     clock = '2026-11-28T16:14:00-05:00';
-    const answer = await orch.answerProposal('laura', 1);
+    const answer = await orch.answerProposal('francisco', 1);
     expect(answer.kind).toBe('awaiting_approval');
     // El preview falso vence 16:15; con el reloj en 16:14:30 todavía se puede aprobar
     clock = '2026-11-28T16:14:30-05:00';
     expect((await orch.approveOperation('ref-1', CODE)).ok).toBe(true);
-    expect(store.listProposals('laura')[0].expiresAt).toBe('2026-11-28T16:15:00-05:00');
+    expect(store.listProposals('francisco')[0].expiresAt).toBe('2026-11-28T16:15:00-05:00');
   });
 
   it('referencia desconocida', async () => {
@@ -201,7 +201,7 @@ describe('H-23 topes en el orquestador', () => {
 
   it('recorta al crear según lo que ya se movió hoy', async () => {
     orch.createProposal(other('800000.00', 'k1'));
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     await orch.approveOperation('ref-1', CODE);
 
     const p = orch.createProposal(draft)!; // 450.000 con 800.000 movidos y tope de 1.000.000
@@ -211,19 +211,19 @@ describe('H-23 topes en el orquestador', () => {
 
   it('no crea propuesta si el tope ya está lleno', async () => {
     orch.createProposal(other('1000000.00', 'k1'));
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     expect(orch.createProposal(draft)).toBeNull();
     // La llave no se gasta: si mañana hay espacio se puede volver a proponer
     expect(store.hasIdemKey(draft.idemKey)).toBe(false);
   });
 
-  it('usa los topes de las reglas de Laura', () => {
+  it('usa los topes de las reglas de Francisco', () => {
     orch = new Orchestrator({
       belo,
       approver: belo,
       store,
       now: () => clock,
-      getCapRules: () => [{ id: 'c', userId: 'laura', type: 'daily_cap', params: { amount: '100000' }, active: true }],
+      getCapRules: () => [{ id: 'c', userId: 'francisco', type: 'daily_cap', params: { amount: '100000' }, active: true }],
     });
     expect(orch.createProposal(draft)!.amount.amount).toBe('100000.00');
   });
@@ -231,9 +231,9 @@ describe('H-23 topes en el orquestador', () => {
   it('al responder "1" bloquea si otra operación ya ocupó el tope', async () => {
     orch.createProposal(draft); // 450.000, cabe
     orch.createProposal(other('700000.00', 'k2')); // cabe sola
-    expect((await orch.answerProposal('laura', 1)).kind).toBe('awaiting_approval'); // la de 700.000
+    expect((await orch.answerProposal('francisco', 1)).kind).toBe('awaiting_approval'); // la de 700.000
 
-    const answer = await orch.answerProposal('laura', 1); // la de 450.000: quedan 300.000
+    const answer = await orch.answerProposal('francisco', 1); // la de 450.000: quedan 300.000
     expect(answer).toMatchObject({ kind: 'blocked', room: '300000.00' });
     expect(store.getProposal(answer.kind === 'blocked' ? answer.proposal.id : '')!.status).toBe('blocked');
     expect(belo.previews).toHaveLength(1);
@@ -241,7 +241,7 @@ describe('H-23 topes en el orquestador', () => {
 
   it('las propuestas rechazadas no cuentan contra el tope', async () => {
     orch.createProposal(other('900000.00', 'k1'));
-    await orch.answerProposal('laura', 3);
+    await orch.answerProposal('francisco', 3);
     expect(orch.createProposal(draft)!.amount.amount).toBe('450000.00');
   });
 });
@@ -257,34 +257,34 @@ describe('H-13 sobres en el orquestador', () => {
   });
 
   it('metas: Viaje va en 31% al arrancar', () => {
-    expect(orch.getGoals('laura')).toEqual([
+    expect(orch.getGoals('francisco')).toEqual([
       { id: 'env-viaje', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31, currency: 'COLt' },
     ]);
   });
 
   it('al aprobar, lo apartado suma a la meta una sola vez', async () => {
     orch.createProposal(draft);
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     await orch.approveOperation('ref-1', CODE);
-    expect(orch.getGoals('laura')[0]).toMatchObject({ saved: '1380000.00', percent: 46 });
+    expect(orch.getGoals('francisco')[0]).toMatchObject({ saved: '1380000.00', percent: 46 });
 
     // Un success repetido no vuelve a sumar
     orch.applyStatus(store.getOperationByRef('ref-1')!, 'success');
-    expect(orch.getGoals('laura')[0].saved).toBe('1380000.00');
+    expect(orch.getGoals('francisco')[0].saved).toBe('1380000.00');
   });
 
   it('rechazar no suma nada', async () => {
     orch.createProposal(draft);
-    await orch.answerProposal('laura', 3);
-    expect(orch.getGoals('laura')[0].saved).toBe('930000.00');
+    await orch.answerProposal('francisco', 3);
+    expect(orch.getGoals('francisco')[0].saved).toBe('930000.00');
   });
 
   it('el reinicio vuelve a los sobres del seed', async () => {
     orch.createProposal(draft);
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     await orch.approveOperation('ref-1', CODE);
     store.reset();
-    expect(orch.getGoals('laura')[0].saved).toBe('930000.00');
+    expect(orch.getGoals('francisco')[0].saved).toBe('930000.00');
   });
 });
 
@@ -292,51 +292,51 @@ describe('H-22 vencimiento y aviso', () => {
   it('antes de los 10 min no avisa nada', () => {
     orch.createProposal(draft); // 16:00, vence 16:15
     clock = '2026-11-28T16:09:00-05:00';
-    expect(orch.tick('laura')).toEqual({ reminders: [], expired: [] });
+    expect(orch.tick('francisco')).toEqual({ reminders: [], expired: [] });
   });
 
   it('a los 10 min avisa una sola vez cuántos minutos quedan', () => {
     const p = orch.createProposal(draft)!;
     clock = '2026-11-28T16:10:00-05:00';
-    expect(orch.tick('laura').reminders).toEqual([{ proposal: p, minutesLeft: 5 }]);
+    expect(orch.tick('francisco').reminders).toEqual([{ proposal: p, minutesLeft: 5 }]);
     clock = '2026-11-28T16:12:00-05:00';
-    expect(orch.tick('laura').reminders).toEqual([]);
+    expect(orch.tick('francisco').reminders).toEqual([]);
   });
 
   it('a los 15 min vence, avisa una sola vez y ya no se puede aceptar', async () => {
     orch.createProposal(draft);
     clock = '2026-11-28T16:15:00-05:00';
-    const first = orch.tick('laura');
+    const first = orch.tick('francisco');
     expect(first.expired.map((p) => p.status)).toEqual(['expired']);
-    expect(orch.tick('laura').expired).toEqual([]);
-    expect((await orch.answerProposal('laura', 1)).kind).toBe('no_pending');
+    expect(orch.tick('francisco').expired).toEqual([]);
+    expect((await orch.answerProposal('francisco', 1)).kind).toBe('no_pending');
   });
 
   it('una operación esperando aprobación también vence', async () => {
     orch.createProposal(draft);
-    await orch.answerProposal('laura', 1); // el preview falso vence 16:15
+    await orch.answerProposal('francisco', 1); // el preview falso vence 16:15
     clock = '2026-11-28T16:16:00-05:00';
-    expect(orch.tick('laura').expired).toHaveLength(1);
+    expect(orch.tick('francisco').expired).toHaveLength(1);
     expect(store.getOperationByRef('ref-1')!.status).toBe('expired');
     expect(await orch.approveOperation('ref-1', CODE)).toEqual({ ok: false, reason: 'already_done' });
   });
 
   it('las propuestas ya respondidas no generan avisos', async () => {
     orch.createProposal(draft);
-    await orch.answerProposal('laura', 3);
+    await orch.answerProposal('francisco', 3);
     clock = '2026-11-28T16:20:00-05:00';
-    expect(orch.tick('laura')).toEqual({ reminders: [], expired: [] });
+    expect(orch.tick('francisco')).toEqual({ reminders: [], expired: [] });
   });
 
   it('después del reinicio se puede volver a avisar', () => {
     orch.createProposal(draft);
     clock = '2026-11-28T16:10:00-05:00';
-    orch.tick('laura');
+    orch.tick('francisco');
     store.reset();
     clock = '2026-11-28T16:00:00-05:00';
     orch.createProposal(draft);
     clock = '2026-11-28T16:10:00-05:00';
-    expect(orch.tick('laura').reminders).toHaveLength(1);
+    expect(orch.tick('francisco').reminders).toHaveLength(1);
   });
 });
 
@@ -348,7 +348,7 @@ describe('D12 sobres virtuales (redondeo en COLt)', () => {
     amount: { amount: '11400.00', currency: 'COLt' },
     to: undefined,
     balanceAfter: { amount: '1200000.00', currency: 'COLt' },
-    idemKey: 'laura:round_up:2026-11-28',
+    idemKey: 'francisco:round_up:2026-11-28',
   };
   const envelopes = () => [
     { id: 'env-viaje', name: 'Viaje', kind: 'goal' as const, target: '3000000.00', balance: '930000.00', currency: 'COLt' as const },
@@ -361,21 +361,21 @@ describe('D12 sobres virtuales (redondeo en COLt)', () => {
 
   it('"1" lo completa sin pasar por Belo y suma al sobre de redondeo', async () => {
     orch.createProposal(sobre);
-    const answer = await orch.answerProposal('laura', 1);
+    const answer = await orch.answerProposal('francisco', 1);
     expect(answer).toMatchObject({ kind: 'envelope_done', proposal: { status: 'success' } });
     expect(belo.previews).toHaveLength(0);
-    expect(orch.envelopes('laura').find((e) => e.id === 'env-redondeo')!.balance).toBe('11400.00');
+    expect(orch.envelopes('francisco').find((e) => e.id === 'env-redondeo')!.balance).toBe('11400.00');
   });
 
   it('no cuenta contra los topes ni se recorta', async () => {
     // Tope diario casi lleno por una conversión real
     orch.createProposal({ ...draft, amount: { amount: '990000.00', currency: 'COLt' }, idemKey: 'k1' });
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     await orch.approveOperation('ref-1', CODE);
 
     const p = orch.createProposal(sobre)!;
     expect(p.amount.amount).toBe('11400.00');
-    expect((await orch.answerProposal('laura', 1)).kind).toBe('envelope_done');
+    expect((await orch.answerProposal('francisco', 1)).kind).toBe('envelope_done');
 
     // Y el sobre no ocupó tope: una conversión de 10.000 todavía cabe
     expect(orch.createProposal({ ...draft, amount: { amount: '10000.00', currency: 'COLt' }, idemKey: 'k3' })!.amount.amount).toBe(
@@ -385,15 +385,15 @@ describe('D12 sobres virtuales (redondeo en COLt)', () => {
 
   it('"3" lo rechaza sin tocar el sobre', async () => {
     orch.createProposal(sobre);
-    expect((await orch.answerProposal('laura', 3)).kind).toBe('rejected');
-    expect(orch.envelopes('laura').find((e) => e.id === 'env-redondeo')!.balance).toBe('0.00');
+    expect((await orch.answerProposal('francisco', 3)).kind).toBe('rejected');
+    expect(orch.envelopes('francisco').find((e) => e.id === 'env-redondeo')!.balance).toBe('0.00');
   });
 });
 
 describe('H-36 transferencias pedidas por el chat', () => {
   beforeEach(() => {
     belo.listContacts = async () => [
-      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-laura' },
+      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-francisco' },
       { id: 'ct-sofi', name: 'Sofi', belotag: '@sofi' },
     ];
   });
@@ -402,18 +402,18 @@ describe('H-36 transferencias pedidas por el chat', () => {
     ({ type: 'send', amount: { amount, currency: 'COLt' }, contact }) as const;
 
   it('"mándale 50 mil a mamá": propuesta por belotag que se aprueba con el flujo de siempre', async () => {
-    const r = await orch.proposeTransfer('laura', send('50000', 'mamá'));
+    const r = await orch.proposeTransfer('francisco', send('50000', 'mamá'));
     expect(r).toMatchObject({
       kind: 'proposed',
-      proposal: { ruleType: 'manual_transfer', action: 'transfer_belotag', to: { belotag: '@mama-laura' }, status: 'proposed' },
+      proposal: { ruleType: 'manual_transfer', action: 'transfer_belotag', to: { belotag: '@mama-francisco' }, status: 'proposed' },
     });
-    const answer = await orch.answerProposal('laura', 1);
+    const answer = await orch.answerProposal('francisco', 1);
     expect(answer.kind).toBe('awaiting_approval');
-    expect(belo.previews[0]).toMatchObject({ kind: 'transfer_belotag', to: { belotag: '@mama-laura' } });
+    expect(belo.previews[0]).toMatchObject({ kind: 'transfer_belotag', to: { belotag: '@mama-francisco' } });
   });
 
   it('"divide 180 mil entre 4, pagó @sofi": 45.000 para Sofi', async () => {
-    const r = await orch.proposeTransfer('laura', {
+    const r = await orch.proposeTransfer('francisco', {
       type: 'split',
       total: { amount: '180000', currency: 'COLt' },
       people: 4,
@@ -423,37 +423,37 @@ describe('H-36 transferencias pedidas por el chat', () => {
   });
 
   it('contacto que no existe o ambiguo', async () => {
-    expect(await orch.proposeTransfer('laura', send('50000', 'papá'))).toEqual({ kind: 'contact_none', query: 'papá' });
+    expect(await orch.proposeTransfer('francisco', send('50000', 'papá'))).toEqual({ kind: 'contact_none', query: 'papá' });
     belo.listContacts = async () => [
       { id: 'a', name: 'Sofi', belotag: '@sofi' },
       { id: 'b', name: 'Sofía', belotag: '@sofia-r' },
     ];
-    expect((await orch.proposeTransfer('laura', send('50000', 'sof'))).kind).toBe('contact_ambiguous');
+    expect((await orch.proposeTransfer('francisco', send('50000', 'sof'))).kind).toBe('contact_ambiguous');
   });
 
   it('"divide entre 1" o un total en cero se explican sin romper el chat', async () => {
     const split = (amount: string, people: number) =>
-      orch.proposeTransfer('laura', { type: 'split', total: { amount, currency: 'COLt' }, people, payer: '@sofi' });
+      orch.proposeTransfer('francisco', { type: 'split', total: { amount, currency: 'COLt' }, people, payer: '@sofi' });
     expect(await split('180000', 1)).toEqual({ kind: 'invalid', reason: 'Se divide entre 2 y 20 personas' });
     expect(await split('180000', 30)).toMatchObject({ kind: 'invalid' });
     expect(await split('0', 4)).toMatchObject({ kind: 'invalid', reason: 'El total debe ser mayor que cero' });
-    expect(await orch.proposeTransfer('laura', send('50.000', 'mamá'))).toMatchObject({ kind: 'invalid' });
+    expect(await orch.proposeTransfer('francisco', send('50.000', 'mamá'))).toMatchObject({ kind: 'invalid' });
   });
 
   it('no alcanza el saldo', async () => {
-    expect(await orch.proposeTransfer('laura', send('5000000', 'mamá'))).toEqual({ kind: 'insufficient' });
+    expect(await orch.proposeTransfer('francisco', send('5000000', 'mamá'))).toEqual({ kind: 'insufficient' });
   });
 
   it('el mismo pedido dos veces en el mismo minuto no se duplica', async () => {
-    await orch.proposeTransfer('laura', send('50000', 'mamá'));
-    expect(await orch.proposeTransfer('laura', send('50000', 'mamá'))).toEqual({ kind: 'duplicate' });
+    await orch.proposeTransfer('francisco', send('50000', 'mamá'));
+    expect(await orch.proposeTransfer('francisco', send('50000', 'mamá'))).toEqual({ kind: 'duplicate' });
   });
 
   it('si no cabe en los topes lo dice en vez de recortar', async () => {
     orch.createProposal({ ...draft, amount: { amount: '980000.00', currency: 'COLt' }, idemKey: 'k1' });
-    await orch.answerProposal('laura', 1);
+    await orch.answerProposal('francisco', 1);
     await orch.approveOperation('ref-1', CODE);
-    expect(await orch.proposeTransfer('laura', send('50000', 'mamá'))).toEqual({ kind: 'capped', room: '20000.00' });
+    expect(await orch.proposeTransfer('francisco', send('50000', 'mamá'))).toEqual({ kind: 'capped', room: '20000.00' });
   });
 });
 

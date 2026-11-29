@@ -1,5 +1,5 @@
 // "Descargar mis datos" (/privacidad, Ley 1581): un JSON con lo que la demo guarda de TU sesión.
-// Solo con tu propia Laura (cookie demo_session, D16); nunca la fila compartida de WhatsApp.
+// Solo con tu propio Francisco (cookie demo_session, D16); nunca la fila compartida de WhatsApp.
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db/client';

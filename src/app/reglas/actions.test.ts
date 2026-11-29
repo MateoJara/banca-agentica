@@ -1,6 +1,6 @@
 // Guardar reglas desde /reglas: solo campos editables, errores visibles y nada a medias.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { getRules } from '@/lib/rules/store';
 import { resetDemo } from '@/app/panel/demo';
 import { destino, form } from '@/test/next-mocks';
@@ -12,7 +12,7 @@ vi.mock('next/navigation', async () => {
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 
 const { saveRulesAction, undoRulesAction } = await import('./actions');
-const param = (type: string, key: string) => getRules(LAURA_ID).find((r) => r.type === type)?.params[key];
+const param = (type: string, key: string) => getRules(FRANCISCO_ID).find((r) => r.type === type)?.params[key];
 
 beforeEach(async () => {
   await resetDemo();
@@ -26,7 +26,7 @@ describe('saveRulesAction', () => {
 
   it('un campo que no es editable en el formulario se ignora', async () => {
     expect(await destino(() => saveRulesAction(form({ cushion: '400000', active: 'true', userId: 'otra' })))).toBe('/reglas?ok=1#cambiar');
-    expect(getRules(LAURA_ID).find((r) => r.type === 'idle_balance')?.active).toBe(false);
+    expect(getRules(FRANCISCO_ID).find((r) => r.type === 'idle_balance')?.active).toBe(false);
   });
 
   it('el formulario sin cambios responde ok=0', async () => {

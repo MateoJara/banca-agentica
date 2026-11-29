@@ -1,6 +1,6 @@
 // "¿Cuándo llego a mi meta?" (/reglas, P2). Con el % de ahorro del reparto del pago (income_split),
 // cuántos meses le faltan a la meta de ahorro y en qué mes llega. Función pura, sin base ni red:
-// /reglas la usa en el navegador mientras Laura escribe, antes de guardar.
+// /reglas la usa en el navegador mientras Francisco escribe, antes de guardar.
 // Supone un pago al mes del mismo tamaño que el último. Es una estimación, no una promesa.
 import Decimal from 'decimal.js';
 import type { Proposal } from '@/contratos';
@@ -43,7 +43,7 @@ export function goalEta(input: GoalEtaInput): GoalEta | null {
 }
 
 // --- Metas que se llenan a mano (Viaje en pesos, abonos desde el chat) ------------------------------
-// Sin una regla que aparte cada mes, el ritmo sale de lo que Laura de verdad le abonó en los últimos
+// Sin una regla que aparte cada mes, el ritmo sale de lo que Francisco de verdad le abonó en los últimos
 // días. Lista para que el chat o /metas la usen; el motor no guarda nada.
 
 export type Deposit = { amount: string; at: string }; // abono al sobre, en su moneda

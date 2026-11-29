@@ -1,7 +1,7 @@
 // H-72 Comparador de perfiles: tres maneras de configurar las MISMAS reglas de main. Un perfil solo
-// cambia parámetros de reglas que ya existen en el seed de Laura; no hay lógica de plata nueva.
+// cambia parámetros de reglas que ya existen en el seed de Francisco; no hay lógica de plata nueva.
 import type { Rule, RuleType } from '@/contratos';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { franciscoSeed } from '@/lib/db/seed-data';
 
 export type ProfileId = 'cuidadosa' | 'equilibrada' | 'ahorradora';
 
@@ -27,7 +27,7 @@ export const PROFILES: readonly Profile[] = [
   {
     id: 'equilibrada',
     name: 'Equilibrada',
-    idea: 'Las reglas de Laura tal como están hoy: es la historia del video.',
+    idea: 'Las reglas de Francisco tal como están hoy: es la historia del video.',
     changes: {},
   },
   {
@@ -43,7 +43,7 @@ export const PROFILES: readonly Profile[] = [
 
 // Las reglas del seed con los cambios del perfil. Solo se cambian parámetros que ya existen.
 export function profileRules(profile: Profile): Rule[] {
-  const seed = lauraSeed();
+  const seed = franciscoSeed();
   return seed.rules.map((r, i) => {
     const change = profile.changes[r.type];
     if (!change) return { ...r, id: `seed-rule-${i}` };

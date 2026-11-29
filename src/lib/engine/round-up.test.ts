@@ -6,7 +6,7 @@ import { evaluateRoundUpBatch, roundUpIdemKey, roundUpOf, type Expense, type Rou
 
 const rule: Rule = {
   id: 'rule-round',
-  userId: 'laura',
+  userId: 'francisco',
   type: 'round_up',
   params: { multiple: '10000', batchAt: '20:00' },
   active: true,
@@ -21,7 +21,7 @@ const expense = (id: string, amount: string, at = '2026-11-28T12:00:00-05:00'): 
 
 function input(overrides: Partial<RoundUpInput> = {}): RoundUpInput {
   return {
-    userId: 'laura',
+    userId: 'francisco',
     rule,
     expenses: [expense('g1', '23400.00'), expense('g2', '8200.00'), expense('g3', '47000.00')],
     balance: { amount: '1450000.00', currency: 'COLt' },
@@ -41,7 +41,7 @@ describe('H-11 redondeo en lote', () => {
     expect(p.to).toBeUndefined();
     expect(p.balanceAfter.amount).toBe('1450000.00');
     expect(p.ruleType).toBe('round_up');
-    expect(p.idemKey).toBe('laura:round_up:2026-11-28');
+    expect(p.idemKey).toBe('francisco:round_up:2026-11-28');
     expect(p.inputs).toMatchObject({ expenses: '3', expenseIds: 'g1,g2,g3' });
   });
 
@@ -67,7 +67,7 @@ describe('H-11 redondeo en lote', () => {
   });
 
   it('una sola propuesta por día', () => {
-    const existing = new Set([roundUpIdemKey('laura', NOW)]);
+    const existing = new Set([roundUpIdemKey('francisco', NOW)]);
     expect(evaluateRoundUpBatch(input({ existingIdemKeys: existing }))).toBeNull();
   });
 

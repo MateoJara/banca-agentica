@@ -10,5 +10,12 @@
   "enabledPlugins": {
     "founder@emotix": true,
     "marketing-skills@marketingskills": true
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "node scripts/claude-session-start.mjs", "timeout": 20 }]
+      }
+    ]
   }
 }

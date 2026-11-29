@@ -13,7 +13,7 @@
  *      CORREO_WEBHOOK_SECRET = la misma clave que está en Vercel (nunca en el repo)
  * 3. En el editor, elegir la función `configurar` → Ejecutar → aceptar los permisos de Gmail.
  *    Eso crea el activador de cada minuto. `revisarFacturas` se puede ejecutar a mano para probar.
- * LAURA_EMAIL en Vercel debe ser el Gmail donde corre este script (lo manda como remitente).
+ * FRANCISCO_EMAIL (o LAURA_EMAIL) en Vercel debe ser el Gmail donde corre este script (lo manda como remitente).
  */
 
 const ETIQUETA_LISTA = 'belita-procesada';
@@ -60,7 +60,7 @@ function revisarFacturas() {
           muteHttpExceptions: true,
           payload: JSON.stringify({
             id: m.getId(),
-            from: yo, // el buzón de Laura: la app solo atiende LAURA_EMAIL
+            from: yo, // el buzón de Francisco: la app solo atiende FRANCISCO_EMAIL
             subject: m.getSubject(),
             text: m.getPlainBody().slice(0, 20000),
             attachments: adjuntos,

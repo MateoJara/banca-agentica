@@ -1,6 +1,6 @@
 // Mensajes salientes por WhatsApp (Twilio sandbox) usando la API REST, sin SDK.
 // Se usan para lo que el agente dice por iniciativa propia (propuestas, resultados).
-// Recordatorio del sandbox: solo llega si Laura escribió en las últimas 24 h (D10).
+// Recordatorio del sandbox: solo llega si Francisco escribió en las últimas 24 h (D10).
 import type { Channel } from '@/contratos';
 
 export type TwilioConfig = { accountSid: string; authToken: string; from: string };

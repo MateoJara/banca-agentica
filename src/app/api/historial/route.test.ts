@@ -1,13 +1,13 @@
 // Exportar la bitácora a CSV (/historial).
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { resetDemo } from '@/app/panel/demo';
 import { GET } from './route';
 
 const draft: ProposalDraft = {
-  userId: LAURA_ID,
+  userId: FRANCISCO_ID,
   ruleType: 'idle_balance',
   action: 'convert',
   amount: { amount: '450000.00', currency: 'COLt' },
@@ -15,7 +15,7 @@ const draft: ProposalDraft = {
   inputs: {},
   calculation: '1.200.000 - 300.000 = 900.000 × 50% = 450.000',
   balanceAfter: { amount: '1000000.00', currency: 'COLt' },
-  idemKey: 'laura:idle_balance:prueba-csv',
+  idemKey: 'francisco:idle_balance:prueba-csv',
 };
 
 beforeEach(async () => {

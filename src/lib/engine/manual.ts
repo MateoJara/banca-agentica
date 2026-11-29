@@ -1,4 +1,4 @@
-// Pedidos directos de Laura por el chat (D15, cerebro v2): "cambia 100 dólares a pesos" y "aparta 200 mil
+// Pedidos directos de Francisco por el chat (D15, cerebro v2): "cambia 100 dólares a pesos" y "aparta 200 mil
 // para el viaje". Funciones puras: arman el borrador con la cuenta; el orquestador aplica topes y estados,
 // y lo que mueve plata se aprueba en Belo como siempre.
 import Decimal from 'decimal.js';

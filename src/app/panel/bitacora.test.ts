@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { getBitacora, RULE_LABEL, STATUS_LABEL, toCsv } from './bitacora';
 import { resetDemo } from './demo';
 
 const draft: ProposalDraft = {
-  userId: LAURA_ID,
+  userId: FRANCISCO_ID,
   ruleType: 'idle_balance',
   action: 'convert',
   amount: { amount: '100000.00', currency: 'COLt' },
@@ -14,7 +14,7 @@ const draft: ProposalDraft = {
   inputs: { available: '1371400.00', cushion: '300000' },
   calculation: '1.371.400 - 300.000 = 1.071.400 × 50% = 535.700',
   balanceAfter: { amount: '1271400.00', currency: 'COLt' },
-  idemKey: 'laura:idle_balance:test-bitacora',
+  idemKey: 'francisco:idle_balance:test-bitacora',
 };
 
 describe('bitácora del panel (H-24)', () => {

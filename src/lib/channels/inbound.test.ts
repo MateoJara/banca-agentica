@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { InboundMessage, WatchEvent } from '@/contratos';
 import { processInbound, type InboundDeps } from './inbound';
 
-const msg: InboundMessage = { channel: 'whatsapp', from: 'laura', text: 'saldo', at: '' };
+const msg: InboundMessage = { channel: 'whatsapp', from: 'francisco', text: 'saldo', at: '' };
 const idle: WatchEvent = { kind: 'idle_balance', available: { amount: '1371400.00', currency: 'COLt' }, idleSince: '' };
 
 /** Conversación en memoria para ver qué se guarda. */
 function fakeRecord() {
   const saved: { from: string; text: string }[] = [];
-  return { saved, record: (_u: string, from: 'laura' | 'agente', text: string) => saved.push({ from, text }) };
+  return { saved, record: (_u: string, from: 'francisco' | 'agente', text: string) => saved.push({ from, text }) };
 }
 
 describe('processInbound', () => {
@@ -23,9 +23,9 @@ describe('processInbound', () => {
     };
     const r = await processInbound(msg, deps);
     expect(r).toEqual({ reply: 'Tu saldo…', ids: [1, 2] });
-    expect(order).toEqual(['record:laura', 'watch', 'pipeline:1', 'reply', 'record:agente']);
+    expect(order).toEqual(['record:francisco', 'watch', 'pipeline:1', 'reply', 'record:agente']);
     expect(conv.saved).toEqual([
-      { from: 'laura', text: 'saldo' },
+      { from: 'francisco', text: 'saldo' },
       { from: 'agente', text: 'Tu saldo…' },
     ]);
   });
@@ -33,7 +33,7 @@ describe('processInbound', () => {
   it('sin eventos igual corre el pipeline (vencimientos y recordatorios de pago)', async () => {
     const pipeline = vi.fn();
     await processInbound(msg, { watch: async () => [], pipeline, reply: async () => 'ok', record: fakeRecord().record });
-    expect(pipeline).toHaveBeenCalledWith('laura', []);
+    expect(pipeline).toHaveBeenCalledWith('francisco', []);
   });
 
   it('si el vigía o el pipeline fallan, igual responde', async () => {
@@ -55,6 +55,6 @@ describe('processInbound', () => {
       { ...msg, text: undefined, mediaUrl: 'https://api.twilio.com/m/1' },
       { watch: async () => [], pipeline: vi.fn(), reply: async () => 'ok', record: conv.record },
     );
-    expect(conv.saved[0]).toEqual({ from: 'laura', text: '[imagen]' });
+    expect(conv.saved[0]).toEqual({ from: 'francisco', text: '[imagen]' });
   });
 });

@@ -39,8 +39,8 @@ describe('estado compartido', () => {
     resetClock();
     expect(await withDemoState(async () => nowIso(), storage)).toBe('2026-11-28T13:00:00-05:00');
 
-    const row = storage.rows.get('laura')!;
-    storage.rows.set('laura', { ...row, data: { ...row.data, clock: 'no es un número' } });
+    const row = storage.rows.get('francisco')!;
+    storage.rows.set('francisco', { ...row, data: { ...row.data, clock: 'no es un número' } });
     expect(await withDemoState(async () => nowIso(), storage)).toBe(DEMO_START);
   });
 });

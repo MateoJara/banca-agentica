@@ -31,7 +31,7 @@ describe('showsEnvelope', () => {
 });
 
 describe('cambios de moneda y reparto (D15, D20)', () => {
-  it('un cambio pedido por Laura o por la alerta del dólar no va a un sobre', () => {
+  it('un cambio pedido por Francisco o por la alerta del dólar no va a un sobre', () => {
     expect(showsEnvelope({ action: 'convert', ruleType: 'manual_transfer' })).toBe(false);
     expect(showsEnvelope({ action: 'convert', ruleType: 'fx_alert' })).toBe(false);
   });
