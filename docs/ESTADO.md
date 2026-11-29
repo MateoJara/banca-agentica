@@ -468,3 +468,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
 
 ## Acciones de las mini-retros
 - (Se anotan una o dos al cerrar cada sprint.)
+
+## Un solo Francisco para todos (D29, dom 29, 1:00 p.m.)
+
+Producción ya no separa por navegador: todos ven y cambian el mismo Francisco (metas, resumen, historial, chat y propuestas), guardado en Supabase. Si dos personas usan el chat al mismo tiempo se cruzan, y "Reiniciar todo" le reinicia la demo a todos. Antes de grabar, quien graba reinicia y avisa al grupo que nadie más use la demo.
