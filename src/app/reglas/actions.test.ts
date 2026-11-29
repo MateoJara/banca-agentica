@@ -25,8 +25,8 @@ describe('saveRulesAction', () => {
   });
 
   it('un campo que no es editable en el formulario se ignora', async () => {
-    expect(await destino(() => saveRulesAction(form({ cushion: '400000', active: 'true', userId: 'otra' })))).toBe('/reglas?ok=1#cambiar');
-    expect(getRules(FRANCISCO_ID).find((r) => r.type === 'idle_balance')?.active).toBe(false);
+    expect(await destino(() => saveRulesAction(form({ cushion: '400000', active: 'false', userId: 'otra' })))).toBe('/reglas?ok=1#cambiar');
+    expect(getRules(FRANCISCO_ID).find((r) => r.type === 'idle_balance')?.active).toBe(true); // "active" del formulario no la apaga
   });
 
   it('el formulario sin cambios responde ok=0', async () => {

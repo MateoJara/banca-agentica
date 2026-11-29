@@ -12,7 +12,7 @@ export const EDITABLE = {
   monthlyPesos: { rule: 'income_split', param: 'monthlyPesos', kind: 'money', label: 'Pesos para el mes' },
   minAboveAvgPercent: { rule: 'fx_alert', param: 'minAboveAvgPercent', kind: 'percent', label: 'Avisarme si el dólar sube sobre el promedio (%)' },
   convertPercent: { rule: 'fx_alert', param: 'convertPercent', kind: 'percent', label: 'Cuánto de lo libre cambiar (%)' },
-  // Saldo ocioso y redondeo: hoy apagados (D15), pero Francisco puede dejarlos listos para cuando los prenda
+  // Saldo ocioso y redondeo (prendidos desde D31): Francisco cambia horas, porcentaje, múltiplo y hora del lote
   idleHours: { rule: 'idle_balance', param: 'idleHours', kind: 'hours', label: 'Saldo ocioso: horas sin movimiento' },
   idlePercent: { rule: 'idle_balance', param: 'percent', kind: 'percent', label: 'Saldo ocioso: % del excedente que propone ahorrar' },
   roundMultiple: { rule: 'round_up', param: 'multiple', kind: 'money', label: 'Redondeo: múltiplo al que redondea' },

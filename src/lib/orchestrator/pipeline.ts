@@ -85,6 +85,22 @@ export async function processWatchEvents(
     const colt = balances.find((b) => b.currency === 'COLt');
     const balance = { amount: colt?.available ?? '0.00', currency: 'COLt' as const };
 
+    // Saldo ocioso y redondeo son sugerencias: nunca le quitan el lugar a otra propuesta que espera respuesta
+    // ni a un pago fijo que hay que recordar hoy (solo puede haber una propuesta viva, D15).
+    const billRuleForPriority = ruleOf('bill_reminder');
+    const lowPriorityBlocked = () =>
+      !!orchestrator.pendingProposal(userId) ||
+      (!!billRuleForPriority &&
+        !!deps.bills &&
+        evaluateBillReminders({
+          userId,
+          rule: billRuleForPriority,
+          bills: deps.bills(userId),
+          balance,
+          now,
+          existingIdemKeys: orchestrator.existingIdemKeys(userId),
+        }) !== null);
+
     for (const event of events) {
       let proposal: Proposal | null = null;
       try {
@@ -114,9 +130,9 @@ export async function processWatchEvents(
             now,
             existingIdemKeys,
           });
-        } else if (event.kind === 'idle_balance' && idle) {
+        } else if (event.kind === 'idle_balance' && idle && !lowPriorityBlocked()) {
           draft = evaluateIdleBalance({ userId, event, rule: idle, now, existingIdemKeys });
-        } else if (event.kind === 'round_up_batch' && roundUp) {
+        } else if (event.kind === 'round_up_batch' && roundUp && !lowPriorityBlocked()) {
           draft = evaluateRoundUpBatch({ userId, rule: roundUp, expenses: expensesFrom(txs), balance, now, existingIdemKeys });
         } else if (event.kind === 'income_detected' && event.amount.currency === 'USDT' && incomeSplit) {
           // D15: el pago en dólares se reparte en sobres y lo del mes pasa a pesos a la tasa de hoy

@@ -40,10 +40,10 @@ export function franciscoSeed(): FranciscoSeed {
       prefs: { timezone: 'America/Bogota' },
     },
     rules: [
-      // D15: el saldo ocioso cada 4 h y el redondeo diario quedan apagados (molestaban y no servían
-      // de noche). El colchón sigue sirviendo para "¿me alcanza?". El motor de cada regla se conserva.
-      { userId: FRANCISCO_ID, type: 'idle_balance', params: { cushion: '300000', idleHours: '4', percent: '50' }, active: false },
-      { userId: FRANCISCO_ID, type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: false },
+      // D31: saldo ocioso y redondeo prendidos otra vez. Para que no molesten (por eso D15 los había apagado),
+      // el pipeline solo los propone si no hay otra propuesta esperando ni un pago fijo por recordar.
+      { userId: FRANCISCO_ID, type: 'idle_balance', params: { cushion: '300000', idleHours: '4', percent: '50' }, active: true },
+      { userId: FRANCISCO_ID, type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: true },
       {
         userId: FRANCISCO_ID,
         type: 'income_split',

@@ -25,7 +25,19 @@ export type ToolCommand =
   | { type: 'rules' }; // lo resuelve el router con describeRules (H-70)
 
 // Los campos de las reglas que el chat puede cambiar (los mismos de /reglas, H-71)
-export const CHAT_EDITABLE = ['savePercent', 'taxPercent', 'monthlyPesos', 'cushion', 'minAboveAvgPercent', 'convertPercent'] as const;
+export const CHAT_EDITABLE = [
+  'savePercent',
+  'taxPercent',
+  'monthlyPesos',
+  'cushion',
+  'minAboveAvgPercent',
+  'convertPercent',
+  // Saldo ocioso y redondeo (D31)
+  'idleHours',
+  'idlePercent',
+  'roundMultiple',
+  'roundBatchAt',
+] as const;
 export type EditableRuleField = (typeof CHAT_EDITABLE)[number];
 
 const FIELD_TEXT: Record<EditableRuleField, (v: string) => string> = {
@@ -35,6 +47,10 @@ const FIELD_TEXT: Record<EditableRuleField, (v: string) => string> = {
   cushion: (v) => `tu colchón es ${formatMoney({ amount: v, currency: 'COLt' })}`,
   minAboveAvgPercent: (v) => `te aviso cuando el dólar pase ${v}% sobre el promedio del mes`,
   convertPercent: (v) => `en la alerta del dólar te propongo cambiar el ${v}% de lo libre`,
+  idleHours: (v) => `si tus pesos llevan ${v} horas quietos te propongo pasar una parte a dólares`,
+  idlePercent: (v) => `del saldo quieto te propongo ahorrar el ${v}% de lo que pasa del colchón`,
+  roundMultiple: (v) => `redondeo tus gastos a ${formatMoney({ amount: v, currency: 'COLt' })} y aparto la diferencia`,
+  roundBatchAt: (v) => `el redondeo del día te lo propongo a las ${v}`,
 };
 
 export type ManualResultLike =

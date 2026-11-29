@@ -93,6 +93,26 @@ export function describeRules({ rules, bills, fx }: DescribeInput): RulesView {
     if (payable.length > 0) view.propone.push(`Recordarte y proponerte tus pagos fijos ${when}: ${list(payable)}.`);
     if (onlyNotice.length > 0) view.propone.push(`Avisarte ${when} de: ${list(onlyNotice)}. Esos los pagas tú.`);
   }
+  const idleRule = active(rules, 'idle_balance');
+  if (idleRule) {
+    const hours = num(idleRule.params, 'idleHours');
+    const percent = num(idleRule.params, 'percent');
+    if (hours && percent) {
+      view.propone.push(
+        `Si tus pesos llevan ${hours} horas sin moverse: pasar a dólares el ${pct(percent)} de lo que tienes por encima del colchón, como ahorro.`,
+      );
+    }
+  }
+  const roundRule = active(rules, 'round_up');
+  if (roundRule) {
+    const multiple = num(roundRule.params, 'multiple');
+    const at = roundRule.params.batchAt;
+    if (multiple && at && /^\d{2}:\d{2}$/.test(at)) {
+      view.propone.push(
+        `Redondear tus gastos del día a ${cop(multiple)} y, a las ${at}, apartar la diferencia en un sobre de microahorro.`,
+      );
+    }
+  }
   view.propone.push('Pagarle a alguien de tus contactos de Belo cuando tú se lo pides ("mándale 50 mil a mamá").');
 
   // Lo que siempre te pregunta

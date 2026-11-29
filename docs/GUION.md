@@ -93,6 +93,8 @@ está en $4.000 y el promedio del mes en $3.950.
 
 Si alguien dice una cifra en voz, que sea una de esta tabla.
 
+**Saldo ocioso y redondeo están prendidos (D31).** No cambian ninguna cifra de esta tabla: solo proponen si no hay otra propuesta esperando ni un pago fijo por recordar. Pero si quien graba pulsa **+4 h** (o deja pasar horas de la demo sin movimientos), Belita propone pasar a dólares parte del saldo quieto; y al pasar las 8 p.m. de la demo, el redondeo de los gastos del día. Para grabar el guion, usen solo los pasos de esta tabla (+24 h en C5 y C6). Si quieren mostrarlos: después de Reiniciar, **+4 h** da "saldo quieto" con $575.000 (1.450.000 − 300.000 = 1.150.000 × 50%).
+
 ## Lista de clips a grabar (dom, hasta las 12:30 p.m.)
 - [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja el Francisco del teléfono), pulsar Reiniciar y comprobar que abre. Reiniciar también deja `/reglas` como al inicio: si alguien cambió el colchón, el reparto o los topes, las cifras del guion no cuadran hasta reiniciar. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
 - [x] WhatsApp (Meta) y Gemini activos en producción (dom 29, 10:30 a.m.). Si WhatsApp falla al grabar, C1 a C5 se graban en el chat web `/chat`, que tiene la misma conversación.

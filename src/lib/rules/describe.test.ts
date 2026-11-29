@@ -30,9 +30,17 @@ describe('H-70 Tus reglas con los datos de Francisco', () => {
     expect(view.noHace.join('\n')).toContain('sin tu código de Belo no se mueve nada');
   });
 
-  it('las reglas apagadas no aparecen (saldo ocioso y redondeo, D15)', () => {
-    const text = Object.values(view).flat().join('\n');
-    expect(text).not.toMatch(/redondeo|4 h|saldo ocioso/i);
+  it('saldo ocioso y redondeo aparecen, prendidos desde D31', () => {
+    expect(view.propone).toContain(
+      'Si tus pesos llevan 4 horas sin moverse: pasar a dólares el 50% de lo que tienes por encima del colchón, como ahorro.',
+    );
+    expect(view.propone).toContain('Redondear tus gastos del día a $10.000 y, a las 20:00, apartar la diferencia en un sobre de microahorro.');
+  });
+
+  it('si se apagan, sus líneas no aparecen', () => {
+    const off = rules.map((r) => (r.type === 'idle_balance' || r.type === 'round_up' ? { ...r, active: false } : r));
+    const text = describeRules({ rules: off, bills: seed.bills, fx }).propone.join('\n');
+    expect(text).not.toMatch(/redonde|sin moverse/i);
   });
 });
 

@@ -39,10 +39,10 @@ describe('H-71 cambios válidos', () => {
     expect(param('daily_cap', 'amount')).toBe('2000000');
   });
 
-  it('no prende reglas apagadas ni toca lo demás', () => {
+  it('no prende ni apaga reglas ni toca lo demás', () => {
     updateRules(FRANCISCO_ID, { cushion: '500000' });
     const idle = getRules(FRANCISCO_ID).find((r) => r.type === 'idle_balance')!;
-    expect(idle.active).toBe(false);
+    expect(idle.active).toBe(true); // prendida desde el seed; editar el colchón no la cambia
     expect(idle.params).toMatchObject({ idleHours: '4', percent: '50' });
     expect(param('income_split', 'taxPercent')).toBe('15');
   });
@@ -106,9 +106,9 @@ describe('H-71 estado de la demo', () => {
 
   it('un estado guardado con parámetros raros no mete reglas nuevas', async () => {
     const storage = memoryStorage();
-    storage.rows.set(FRANCISCO_ID, { data: { rules: { idle_balance: { active: 'true', cushion: '1' }, nueva: { x: '1' } } }, version: 1 });
+    storage.rows.set(FRANCISCO_ID, { data: { rules: { idle_balance: { active: 'false', cushion: '1' }, nueva: { x: '1' } } }, version: 1 });
     await withDemoState(async () => undefined, storage);
-    expect(getRules(FRANCISCO_ID).find((r) => r.type === 'idle_balance')!.active).toBe(false);
+    expect(getRules(FRANCISCO_ID).find((r) => r.type === 'idle_balance')!.active).toBe(true); // "active" guardado no cuenta
     expect(param('idle_balance', 'cushion')).toBe('1');
     expect(getRules(FRANCISCO_ID).some((r) => (r.type as string) === 'nueva')).toBe(false);
   });
@@ -123,14 +123,14 @@ describe('H-71 estado de la demo', () => {
 });
 
 describe('campos de saldo ocioso y redondeo (D18/D19)', () => {
-  it('se editan aunque esas reglas estén apagadas, sin prenderlas', () => {
+  it('se editan sin cambiar si la regla está prendida', () => {
     const r = updateRules(FRANCISCO_ID, { idleHours: '2', idlePercent: '40', roundMultiple: '5.000', roundBatchAt: '21:30' });
     expect(r).toEqual({ ok: true, changed: ['idleHours', 'idlePercent', 'roundMultiple', 'roundBatchAt'] });
     expect(param('idle_balance', 'idleHours')).toBe('2');
     expect(param('idle_balance', 'percent')).toBe('40');
     expect(param('round_up', 'multiple')).toBe('5000');
     expect(param('round_up', 'batchAt')).toBe('21:30');
-    expect(getRules(FRANCISCO_ID).find((x) => x.type === 'idle_balance')!.active).toBe(false);
+    expect(getRules(FRANCISCO_ID).find((x) => x.type === 'idle_balance')!.active).toBe(true);
   });
   it('valida horas, porcentaje, múltiplo y hora del lote', () => {
     expect(updateRules(FRANCISCO_ID, { idleHours: '0' }).ok).toBe(false);
@@ -142,9 +142,9 @@ describe('campos de saldo ocioso y redondeo (D18/D19)', () => {
     expect(updateRules(FRANCISCO_ID, { roundBatchAt: '25:00' }).ok).toBe(false);
     expect(param('idle_balance', 'idleHours')).toBe('4');
   });
-  it('el vigía usa las horas y el lote solo si la regla está activa', async () => {
+  it('el vigía usa las horas y el lote de las reglas (prendidas desde el seed)', async () => {
     const { watcherConfigFromRules } = await import('./store');
-    updateRules(FRANCISCO_ID, { idleHours: '2' });
-    expect(watcherConfigFromRules(FRANCISCO_ID)).toEqual({ idleHours: undefined, batchAt: undefined });
+    updateRules(FRANCISCO_ID, { idleHours: '2', roundBatchAt: '21:30' });
+    expect(watcherConfigFromRules(FRANCISCO_ID)).toEqual({ idleHours: '2', batchAt: '21:30' });
   });
 });

@@ -46,7 +46,7 @@ const SECTIONS: { key: keyof RulesView; title: string; icon: 'search' | 'bot' | 
   { key: 'noHace', title: 'Lo que el agente no hace', icon: 'lock' },
 ];
 
-// Los campos de saldo ocioso y redondeo van aparte: esas reglas están apagadas (D15)
+// Los campos de saldo ocioso y redondeo van aparte (prendidas desde D31; ceden el lugar a otras propuestas)
 const ADVANCED: readonly EditableField[] = ['idleHours', 'idlePercent', 'roundMultiple', 'roundBatchAt'];
 
 // Cuántos cambios recientes se muestran
@@ -245,10 +245,10 @@ export default async function ReglasPage({
               {advanced.length > 0 && (
                 <details className="rounded-2xl border p-4">
                   <summary className="cursor-pointer text-sm font-semibold">
-                    Saldo ocioso y redondeo <span className="font-normal text-belo-muted">(apagados por ahora)</span>
+                    Saldo ocioso y redondeo <span className="font-normal text-belo-muted">(activas)</span>
                   </summary>
                   <p className="mt-2 text-xs text-belo-muted">
-                    Estas dos reglas no proponen nada mientras estén apagadas. Puedes dejar listos sus valores.
+                    Son sugerencias: solo te escriben si no tienes otra propuesta esperando ni un pago fijo por recordar.
                   </p>
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">{advanced.map(field)}</div>
                 </details>

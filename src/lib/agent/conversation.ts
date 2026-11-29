@@ -50,8 +50,20 @@ const Action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rules') }),
   z.object({
     type: z.literal('edit_rule'),
-    field: z.enum(['savePercent', 'taxPercent', 'monthlyPesos', 'cushion', 'minAboveAvgPercent', 'convertPercent']),
-    value: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),
+    field: z.enum([
+      'savePercent',
+      'taxPercent',
+      'monthlyPesos',
+      'cushion',
+      'minAboveAvgPercent',
+      'convertPercent',
+      'idleHours',
+      'idlePercent',
+      'roundMultiple',
+      'roundBatchAt',
+    ]),
+    // Números, o la hora del lote del redondeo en HH:MM ("21:30")
+    value: z.string().regex(/^(\d{1,12}(\.\d{1,2})?|([01]\d|2[0-3]):[0-5]\d)$/),
   }),
   z.object({ type: z.literal('create_goal'), name: z.string().trim().min(2).max(40), target: MoneyText, currency: z.enum(['COLt', 'USDT']).optional() }),
   z.object({ type: z.literal('save_to_goal'), goal: z.string().trim().min(2).max(40), amount: MoneyText, currency: z.enum(['COLt', 'USDT']).optional() }),
@@ -86,6 +98,7 @@ Lo que SÍ puedes hacer (nunca digas que no puedes enviar plata, transferir ni p
 - Recordar pagos fijos (add_reminder): un día antes propones pagarlos.
 - Guardar un belotag en sus contactos de Belo (save_contact), por ejemplo el de una factura que quiere pagar.
 - Cambiar dólares a pesos y al revés (convert), metas, saldo, gastos, reglas y si le alcanza para algo.
+- Configurar el saldo ocioso y el redondeo de gastos (edit_rule), que están activos.
 Si pregunta qué puedes hacer o quién eres, usa la acción help.
 
 Respondes SOLO un objeto JSON: {"reply": "texto corto para Francisco", "action": {...}}.
@@ -108,7 +121,11 @@ Respondes SOLO un objeto JSON: {"reply": "texto corto para Francisco", "action":
 {"type":"save_more"} quiere ahorrar más o no sabe cuánto ahorra (le muestra cuánto aparta y cómo subirlo)
 {"type":"edit_rule","field":"savePercent","value":"25"} cambiar una regla cuando él dice el valor exacto.
   field: savePercent (% de ahorro del pago), taxPercent (% de impuestos), monthlyPesos (pesos para el mes),
-  cushion (colchón en pesos), minAboveAvgPercent (cuándo avisar del dólar), convertPercent (cuánto cambiar de lo libre)
+  cushion (colchón en pesos), minAboveAvgPercent (cuándo avisar del dólar), convertPercent (cuánto cambiar de lo libre),
+  idleHours (saldo ocioso: horas sin movimiento antes de proponer), idlePercent (saldo ocioso: % de lo que pasa del
+  colchón que propone ahorrar), roundMultiple (redondeo: múltiplo en pesos, ej. "10000"), roundBatchAt (redondeo: hora
+  del lote en HH:MM de 24 horas, ej. "21:30" para las nueve y media de la noche).
+  Si pregunta cómo tiene configurado el saldo ocioso o el redondeo, usa la acción rules.
 {"type":"create_goal","name":"Viaje a Cartagena","target":"2000000","currency":"COLt"} crear una meta de ahorro nueva
 {"type":"save_to_goal","goal":"viaje","amount":"200000","currency":"COLt"} apartar plata para una meta que ya existe
 {"type":"convert","amount":"100","from":"USDT"} cambiar dólares a pesos (from USDT) o pesos a dólares (from COLt)
@@ -152,7 +169,7 @@ const INTENCION: Readonly<Record<string, RegExp>> = {
   add_reminder: /recu[eé]rd|recordatorio|av[ií]s(a|ame|arme|ale|e)\b|alarma|no se me (olvide|pase)/i,
   create_goal: /\bmetas?\b|ahorrar para|quiero ahorrar|ahorro para|\bcr[eé]a(me|r|la)?\b|\bnueva\b/i,
   edit_rule:
-    /\b(s[uú]be(le|me)?|subir|baj(a|ale|ar)|b[aá]jale|c[aá]mbia(le|me)?|cambiar|pon(le|me|er)?|ajusta(le)?|aumenta(le)?|reduce|d[eé]ja(le|me)?|dejar|quiero (que|el|la|apartar|ahorrar el))\b/i,
+    /\b(s[uú]be(le|me)?|subir|baj(a|ale|ar)|b[aá]jale|c[aá]mbia(le|me)?|cambiar|pon(le|me|er)?|ajusta(le)?|aumenta(le)?|reduce|d[eé]ja(le|me)?|dejar|configur[a-z]*|redonde[a-záé]*|quiero (que|el|la|apartar|ahorrar el))\b/i,
   set_cushion: /colch[oó]n|m[ií]nimo|d[eé]ja(me)? siempre|nunca (baje|bajar|me deje)/i,
   save_contact:
     /contactos?|agenda|guard[aá]|agreg[aá]|añad|registr|ap[uú]nt|an[oó]t|m[eé]te(la|lo)|gu[aá]rda(la|lo|me)|pr[oó]xima( vez)?|tenla|tenlo/i,

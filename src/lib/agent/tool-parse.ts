@@ -71,6 +71,16 @@ export function parseTool(text: string): ToolCommand | null {
     return { type: 'edit_rule', field: pct[1] === 'ahorro' ? 'savePercent' : 'taxPercent', value: pct[2] };
   }
 
+  // D31: "redondea mis gastos a 5 mil", "pon el redondeo en 20000"
+  const round = /^(?:redondea(?:me)?|redondear|(?:sube|baja|pon|ponle|cambia|deja) (?:el )?redondeo) (?:mis gastos |los gastos )?(?:a|al|en|de) (.+)$/.exec(t);
+  if (round) {
+    const amount = parseAmountCop(round[1]);
+    if (amount) return { type: 'edit_rule', field: 'roundMultiple', value: new Decimal(amount).toFixed(0) };
+  }
+  // D31: "el saldo ocioso a 6 horas", "avísame del saldo quieto cada 8 horas"
+  const idle = /\bsaldo (?:ocioso|quieto)\b.*?\b(?:a|cada|en|despues de) (\d{1,2}) horas?$/.exec(t);
+  if (idle) return { type: 'edit_rule', field: 'idleHours', value: idle[1] };
+
   // Cambia 100 dólares a pesos
   const toCop = new RegExp(`^(?:cambia|cambiame|cambiar|pasa|pasame|pasar|convierte|convierteme|vende|vendeme) (.+?) ${DOLARES} a pesos$`).exec(t);
   // "la mitad de mis 100 dolares" o "todo" no es un monto claro: eso lo resuelve la conversacion
