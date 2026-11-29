@@ -6,6 +6,8 @@ import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { countPending, getBitacora, PENDING_STATUSES } from '@/app/panel/bitacora';
 import { LogRow } from '@/app/panel/LogRow';
+import { formatMoney } from '@/lib/format';
+import { getPaymentHistory, MOVEMENT_STATUS, ORIGIN_LABEL } from '@/lib/dashboard/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,9 +21,9 @@ const FILTERS = [
 export default async function HistorialPage({ searchParams }: { searchParams: Promise<{ f?: string; error?: string }> }) {
   const { f, error } = await searchParams;
   const filter = FILTERS.find((x) => x.key === f) ?? FILTERS[0];
-  const log = await withDemoState(async () => {
+  const { log, payments } = await withDemoState(async () => {
     getOrchestrator(); // registra el estado del orquestador antes de leer
-    return getBitacora();
+    return { log: getBitacora(), payments: await getPaymentHistory() };
   });
   const shown = log.filter(({ proposal: p, operation: op }) => filter.match(op?.status ?? p.status));
 
@@ -77,6 +79,52 @@ export default async function HistorialPage({ searchParams }: { searchParams: Pr
                 ))}
               </ul>
             )}
+          </section>
+
+          {/* D26: el historial de pagos sale de sus tablas en Supabase (o de la memoria sin llaves) */}
+          <section className="belo-card mt-6 p-6" aria-label="Historial de pagos" id="pagos">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-belo-ink">Historial de pagos</h2>
+                <p className="mt-1 text-sm">
+                  Lo que entró y salió de tu cuenta en Belo, con las operaciones que aprobaste. También alimenta el{' '}
+                  <Link href="/resumen" className="font-semibold text-belo-violet-text hover:underline">
+                    Resumen
+                  </Link>
+                  .
+                </p>
+              </div>
+              <a href="/api/historial/pagos" download className="belo-btn belo-btn-ghost !py-1.5 text-sm">
+                <Icon name="receipt" size={15} /> Pagos en CSV
+              </a>
+            </div>
+            {payments.live.length === 0 ? (
+              <p className="mt-4 text-sm text-belo-muted">Todavía no hay pagos en esta demo.</p>
+            ) : (
+              <ul className="mt-4 divide-y divide-white/[0.06]" data-testid="pagos">
+                {payments.live.map((m) => (
+                  <li key={m.id} className="flex items-center gap-3 py-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-belo-ink">{m.descripcion}</span>
+                      <span className="text-xs text-belo-faint">
+                        {new Date(m.fecha).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                        {' · '}
+                        {ORIGIN_LABEL[m.origen]}
+                        {m.estado !== 'success' ? ` · ${MOVEMENT_STATUS[m.estado] ?? m.estado}` : ''}
+                      </span>
+                    </span>
+                    <span className={`text-sm font-semibold ${m.tipo === 'ingreso' ? 'text-belo-mint-ink' : 'text-belo-ink'}`}>
+                      {m.tipo === 'ingreso' ? '+' : '−'}
+                      {formatMoney({ amount: m.monto, currency: m.moneda })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 text-xs text-belo-faint">
+              Además, {payments.exampleCount} movimientos de ejemplo de 2026 (para el resumen del año) · guardado en{' '}
+              {payments.storage === 'supabase' ? 'Supabase' : 'la memoria de este servidor'}.
+            </p>
           </section>
         </div>
         <SiteFooter />

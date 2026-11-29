@@ -2,12 +2,12 @@
 
 Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
 
-**Última corrida:** dom 29 nov 2026, en la rama `Alpha1.0` (`main` `cd47d66` + resumen del año + facturas por foto + correcciones de la prueba completa en localhost): 1.026 pruebas en 98 archivos, todas en verde.
+**Última corrida:** dom 29 nov 2026, en la rama `Alpha1.0` (con el historial de pagos en Supabase, D26): 1.058 pruebas en 99 archivos, todas en verde.
 
 | Resultado | Valor |
 |---|---|
-| Pruebas | **1.026 pasan, 0 fallan** (todo `main` más el resumen del año, las facturas por foto y 4 de la prueba completa) |
-| Archivos de prueba | 98 |
+| Pruebas | **1.058 pasan, 0 fallan** (`main` más resumen del año, facturas por foto, correcciones de la prueba completa e historial de pagos) |
+| Archivos de prueba | 99 |
 | Tiempo | unos 2 s en total (fuera de iCloud) |
 | Lint (`npm run lint`) | sin errores ni avisos |
 | Tipos (`tsc --noEmit`) | sin errores |
@@ -50,6 +50,7 @@ quedar colgadas leyendo `node_modules`. Fuera de iCloud corren en unos 2 segundo
 | `lib/profiles` | 1 | 10 | Comparador de perfiles |
 | `lib/format`, `app/reglas`, `components` | 3 | 10 | Formato de dinero, guardar reglas y botón flotante del chat |
 | `lib/dashboard`, `app/resumen`, `api/resumen` | 4 | 49 | Resumen del año: categorías, historial de ejemplo siempre igual, que meses, semanas y movimientos den el mismo total, Excel válido (ZIP con CRC, XML escapado, fórmulas con su valor) y PDF válido (tabla de referencias, textos en WinAnsi), descargas y error 503 sin detalles |
+| `lib/dashboard/sync`, `lib/db/history-store` | 1 | 9 | Historial de pagos en sus tablas (D26): ejemplo sembrado una sola vez, Belo y agente al día, borrar lo que ya no existe, una demo por fila, bitácora y metas, CSV de pagos |
 
 ## Lo que se agregó en esta ronda (116 pruebas en 19 archivos de prueba nuevos)
 

@@ -68,8 +68,21 @@ export function supabaseStorage(): DemoStateStorage | null {
 
 // Candado dentro del proceso: dos peticiones en la misma instancia no se mezclan en memoria
 let queue: Promise<unknown> = Promise.resolve();
-// Marca si ya estamos dentro de un withDemoState, para que uno anidado no espere al de afuera
-const insideDemoState = new AsyncLocalStorage<boolean>();
+// Marca si ya estamos dentro de un withDemoState (y con qué fila), para que uno anidado no espere al de afuera
+const insideDemoState = new AsyncLocalStorage<{ key: string }>();
+
+/** Fila de demo_state de la petición actual ('laura' o 's:<uuid>'); 'laura' fuera de withDemoState. */
+export function currentDemoKey(): string {
+  return insideDemoState.getStore()?.key ?? DEFAULT_DEMO_KEY;
+}
+
+// Lo que corre después de guardar el estado en Supabase (D26: el historial de pagos en sus tablas).
+// Un error aquí se registra y no tumba la petición: demo_state ya quedó guardado.
+type AfterSave = (key: string) => Promise<void>;
+const afterSave: AfterSave[] = [];
+export function registerAfterSave(fn: AfterSave): void {
+  if (!afterSave.includes(fn)) afterSave.push(fn);
+}
 
 function dumpAll(base: Record<string, unknown>): Record<string, unknown> {
   // Conserva las partes que esta ruta no cargó (por ejemplo, si no importó el orquestador)
@@ -117,10 +130,11 @@ export async function withDemoState<T>(fn: () => Promise<T>, storageArg?: DemoSt
   // Ya dentro de otro withDemoState (el estado ya está cargado): solo corre
   if (insideDemoState.getStore()) return fn();
   const { key, storage } = await resolveTarget(storageArg);
-  // Sin llaves y sin sesión: todo sigue en memoria
-  if (!storage) return fn();
+  // Sin llaves y sin sesión: todo sigue en memoria (con la fila de siempre)
+  if (!storage) return insideDemoState.run({ key }, fn);
+  const remote = storageArg === undefined && getDb() !== null;
 
-  const run = () => insideDemoState.run(true, async () => {
+  const run = () => insideDemoState.run({ key }, async () => {
     const stored = await storage.load(key);
     const base = stored?.data ?? {};
     for (const [name, part] of parts) part.load(base[name]);
@@ -129,7 +143,17 @@ export async function withDemoState<T>(fn: () => Promise<T>, storageArg?: DemoSt
     const result = await fn();
 
     const after = dumpAll(base);
-    if (JSON.stringify(after) !== before) await storage.save(key, after, stored?.version ?? null);
+    if (JSON.stringify(after) !== before) {
+      await storage.save(key, after, stored?.version ?? null);
+      if (remote) {
+        // El sincronizador del historial (lib/dashboard/sync) se registra al cargarse; se importa aquí, sin
+        // importarlo arriba, para que cualquier ruta que guarde (panel, chat, aprobar…) lo active sin un ciclo
+        await import('@/lib/dashboard/sync').catch((err) => console.error('[demo-state] historial:', err));
+        for (const fn of afterSave) {
+          await fn(key).catch((err) => console.error('[demo-state] después de guardar:', err instanceof Error ? err.message : err));
+        }
+      }
+    }
     return result;
   });
 

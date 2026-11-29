@@ -64,15 +64,19 @@ Abre http://localhost:3000.
 | Ruta | Qué es |
 |---|---|
 | `/` | Inicio: qué es, links al chat, al panel, a las reglas y a los perfiles, cómo probarlo y los saldos de Laura |
-| `/chat` | Chat web, el respaldo de WhatsApp. Usa el mismo router de comandos |
+| `/chat` | Chat web, el respaldo de WhatsApp. Usa el mismo router de comandos. Lee facturas pegadas (también si llegan en una sola línea) o en foto (cámara, galería, pegar o arrastrar) |
 | `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj, reiniciar, bitácora y prueba de facturas |
 | `/metas` | Metas y sobres de Laura, cada una en su moneda, con "a tu ritmo de los últimos 30 días llegas en N meses" y para crear metas |
-| `/historial` | Bitácora completa de propuestas y operaciones, con filtros y exportar a CSV |
+| `/historial` | Bitácora completa de propuestas y operaciones (filtros y CSV) y el historial de pagos de la demo, leído de Supabase (D26) |
+| `/resumen` | Resumen del año como `Resumen.xlsx`: indicadores, gasto por mes, semana y categoría, ingresos por fuente y presupuesto, con descarga en Excel y PDF |
 | `/aprobar/[ref]` | Pantalla que imita la aprobación de Belo: detalle, comparador pesos o dólares y código de 6 dígitos |
 | `/reglas` | Tus reglas: qué revisa el agente, qué propone, qué siempre pregunta y qué nunca hace, con los números de Laura. Laura puede cambiar colchón, reparto, alerta del dólar y topes (se guardan en su demo; Reiniciar los vuelve al inicio). Mientras escribe ve qué le propondría el agente con su próximo pago, si un tope lo frenaría y en cuántos meses llega a su meta. Cada cambio queda en "Tus últimos cambios" y el último se puede deshacer |
 | `/perfiles` | El mismo día de Laura (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real, y cuánto ahorraría cada uno en 3, 6 y 12 meses. Ver no cambia nada; "Usar este perfil" copia sus números a las reglas |
 | `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp), con la firma validada |
-| `/api/chat` | API del chat web. Máximo 20 mensajes por minuto por navegador, para cuidar la cuota de la IA |
+| `/api/chat` | API del chat web. Máximo 20 mensajes por minuto por navegador, para cuidar la cuota de la IA. Un mensaje va hasta 500 caracteres; una factura pegada de varias líneas, hasta 4.000 |
+| `/api/chat/foto` | Foto de una factura desde el chat web (JPEG, PNG, WebP o HEIC, hasta 4 MB). La lee Gemini y pasa por los mismos guardianes que una factura escrita |
+| `/api/historial`, `/api/historial/pagos` | CSV de la bitácora y CSV del historial de pagos |
+| `/api/resumen/excel`, `/api/resumen/pdf` | Descargas del resumen del año |
 | `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido (comparado en tiempo constante) |
 | `/privacidad` | Política de privacidad de la prueba (Ley 1581), con "Descargar mis datos" y "Borrar mis datos" para la Laura propia de cada navegador |
 | `/api/mis-datos` | Descarga en JSON de lo que la demo guarda de tu sesión (sin códigos de aprobación). No responde en modo grabación |
@@ -87,6 +91,28 @@ npm run build
 
 Una GitHub Action corre la compilación y las pruebas en cada push a `main`.
 
+### Conectar Supabase en local
+
+Sin llaves todo vive en la memoria del proceso. Para guardar en Supabase como en Vercel, llena en `.env.local`
+`SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API) y pon `DEMO_PER_SESSION=1`.
+`/api/salud` debe decir `"baseDeDatos":"ok"`.
+
+### Base de datos (Supabase)
+
+Las migraciones están en `src/lib/db/migrations/` y se corren en orden en el editor SQL de Supabase:
+
+| Migración | Qué crea |
+|---|---|
+| `001_init.sql` | Tablas base del modelo (usuarios, reglas, sobres, propuestas, operaciones, mensajes) |
+| `002_demo_state.sql` | `demo_state`: el estado completo de cada demo en JSON, con versión para no pisarse (D11) |
+| `003_demo_state_por_sesion.sql` | Una fila por navegador (`s:<uuid>`), además de la fila `laura` de WhatsApp (D16) |
+| `004`, `005`, `006` | Reglas del reparto del pago, alerta del dólar y recordatorios de pago (D15) |
+| `007_historial_pagos.sql` | `movimientos` (historial de pagos), `operaciones_agente` (bitácora) y `metas`, por demo (D26) |
+
+`demo_state` sigue siendo la fuente de verdad de cada demo. Cada vez que se guarda, las tablas de la 007 se
+ponen al día, y de ahí leen `/resumen` y `/historial`. El historial de ejemplo de 2026 se siembra una sola vez
+por demo, con `origen = 'ejemplo'`.
+
 ### Variables de entorno
 
 Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr en local.
@@ -97,7 +123,7 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 | `BELO_MCP_TOKEN` | Si está definido, `/api/belo-mcp` exige `Authorization: Bearer <token>` |
 | `DEMO_PER_SESSION` | `1`: cada navegador tiene su propia Laura (D16). Necesita la migración `003`. Sin Supabase (local) ya está activo |
 | `LLM_PROVIDER`, `GEMINI_API_KEY` | IA (Gemini) para interpretar frases libres. `none` usa regex y plantillas fijas. Groq queda pendiente |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor). Sin ellas, todo queda en memoria |
 | `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp y el número vinculado de Laura |
 
 ## Arquitectura
@@ -129,6 +155,8 @@ flowchart LR
 | `src/lib/channels/` | WhatsApp (Twilio) y chat web, con validación de firma |
 | `src/lib/agent/` | Router de comandos, intérprete con IA y redacción de respuestas |
 | `src/app/panel/` | Panel de demo |
+| `src/lib/db/` | Supabase: estado de la demo por sesión (`demo-state.ts`), historial de pagos (`history-store.ts`) y migraciones |
+| `src/lib/dashboard/` | Resumen del año: categorías, cuentas por mes y semana, sincronización con Supabase y descargas en Excel y PDF |
 | `src/lib/invoices/` | Lectura de cuentas de cobro (reglas fijas e IA validada) y alertas: sube más de 20%, otro belotag o varios |
 
 Decisiones de diseño que importan:

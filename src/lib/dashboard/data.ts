@@ -1,13 +1,15 @@
-// Arma el resumen con lo que hay en la demo: el historial de ejemplo de 2026 más los movimientos reales de
-// Belo (lo que se simula en el panel aparece aquí), el presupuesto de las reglas de Laura y lo que apartó
-// el agente. Debe llamarse dentro de withDemoState.
+// Arma el resumen con el historial de pagos (D26): las tablas de movimientos (Supabase o memoria) traen el
+// ejemplo de 2026 y lo del Belo simulado (lo que se simula en el panel aparece aquí); más el presupuesto de
+// las reglas de Laura y lo que apartó el agente. Debe llamarse dentro de withDemoState.
 import Decimal from 'decimal.js';
 import { getBelo, type Tx } from '@/lib/belo';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
-import { DEMO_START, nowIso } from '@/lib/watcher/clock';
+import { currentDemoKey } from '@/lib/db/demo-state';
+import { historyStore, type MovementRow } from '@/lib/db/history-store';
+import { nowIso } from '@/lib/watcher/clock';
 import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
-import { lauraHistory2026 } from './history';
 import { buildDashboard } from './summary';
+import { EXAMPLE_UNTIL, syncHistory } from './sync';
 import type { Dashboard, DashTx } from './types';
 
 // Si la regla del reparto no dice cuánto es para el mes, se usa lo mismo que el seed de Laura
@@ -26,12 +28,30 @@ export function toDashTx(t: Tx, copPerUsdt: string): DashTx | null {
   };
 }
 
-export async function getDashboard(userId: string): Promise<Dashboard> {
-  const belo = getBelo();
-  const [txs, fx] = await Promise.all([belo.listTransactions(userId), belo.getFxRate(userId).catch(() => null)]);
-  const rate = fx?.copPerUsdt ?? '4000';
-  const live = txs.map((t) => toDashTx(t, rate)).filter((t): t is DashTx => t !== null);
+/** Fila del historial de pagos (Supabase o memoria) → movimiento del resumen, con las mismas reglas que toDashTx. */
+export function dashTxFromRow(r: MovementRow): DashTx | null {
+  if (r.estado !== 'success' || r.origen === 'agente' || r.operacion === 'swap') return null;
+  return {
+    id: r.id,
+    date: r.fecha,
+    description: r.descripcion,
+    amount: new Decimal(r.monto_cop).toFixed(2),
+    kind: r.tipo,
+    ...(r.origen === 'ejemplo' ? { example: true } : {}),
+  };
+}
 
+export async function getDashboard(userId: string): Promise<Dashboard> {
+  // D26: el historial de pagos vive en sus tablas (Supabase o memoria). Se pone al día y se lee de ahí.
+  const key = currentDemoKey();
+  const store = historyStore();
+  await syncHistory(key, store);
+  const rows = await store.listMovements(key);
+  const movements = rows.map(dashTxFromRow).filter((t): t is DashTx => t !== null);
+
+  const belo = getBelo();
+  const fx = await belo.getFxRate(userId).catch(() => null);
+  const rate = fx?.copPerUsdt ?? '4000';
   // Lo que el agente apartó o movió con aprobación (sobres y conversiones), en pesos
   const savedByAgent = getOrchestrator()
     .listLog(userId)
@@ -44,15 +64,12 @@ export async function getDashboard(userId: string): Promise<Dashboard> {
 
   const split = lauraRules(userId).find((r) => r.type === 'income_split');
   const budget = split?.params.monthlyPesos ?? DEFAULT_BUDGET;
-  // El historial de ejemplo llega hasta el día antes de que empiece la demo
-  const exampleUntil = `${DEMO_START.slice(0, 10)}T00:00:00-05:00`;
-  const history = lauraHistory2026(exampleUntil);
 
-  return buildDashboard([...history, ...live], {
+  return buildDashboard(movements, {
     year: 2026,
     now: nowIso(),
     budget,
     savedByAgent: savedByAgent.toFixed(2),
-    exampleUntil,
+    exampleUntil: EXAMPLE_UNTIL,
   });
 }

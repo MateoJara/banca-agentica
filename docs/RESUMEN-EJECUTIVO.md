@@ -28,11 +28,13 @@ ahorrar les exige acordarse, decidir y abrir otra app.
 | Reglas: saldo ocioso, redondeo, quincena, topes, metas, comparador COLt vs USDT | Funcionan (con pruebas) |
 | Estado compartido entre instancias de Vercel (Supabase, D11) | Funciona |
 | Panel de demo, bitácora y facturas con alertas | Funcionan en `/panel` |
-| WhatsApp real (Twilio sandbox) | Código listo; faltan las variables de Twilio en Vercel (P3) |
-| IA (Gemini) en producción | Código listo; falta `GEMINI_API_KEY` en Vercel. Sin ella se usan reglas y plantillas |
+| WhatsApp real (Twilio sandbox) | Configurado en Vercel (`/api/salud`: `whatsapp: twilio`); falta probarlo en el teléfono antes de grabar |
+| IA (Gemini) en producción | Configurada en Vercel (`/api/salud`: `ia: configurada`). Sin ella se usan reglas y plantillas |
 | Clip real con Belo (H-04) | Preparado en `docs/CLIP-BELO.md`; lo graba Mateo |
-| Facturas en el chat | Pendiente (issue #20, P3) |
-| Pruebas | 31 archivos, 340 pruebas en verde; CI en cada push |
+| Facturas en el chat | Funcionan: pegadas (también en una sola línea) y por foto (D22) |
+| Resumen del año y descargas | `/resumen` con Excel y PDF (D23) |
+| Historial de pagos en Supabase | Tablas `movimientos`, `operaciones_agente` y `metas` (migración 007, D26) |
+| Pruebas | 99 archivos, más de 1.050 pruebas en verde (rama `Alpha1.0`); CI en cada push a `main` |
 
 ## 3. Cómo está armado
 

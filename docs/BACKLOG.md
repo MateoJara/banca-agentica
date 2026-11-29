@@ -84,6 +84,7 @@ Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y 
 | H-86 | Facturas pegadas en el chat (issue #20) | 1 h | P3 | hecha en la rama |
 | H-87 | Facturas por foto en el chat web: tomar foto, elegir de la galería, pegar o arrastrar; la lee Gemini y pasa por los mismos guardianes (D22) | 3 h | P3 | hecha en la rama `feat/facturas-por-foto` |
 | H-88 | `/resumen`: dashboard del año como `Resumen.xlsx` (mes, semana, ingresos, presupuesto), animado, con descarga en Excel y PDF (D23) | 3 h | P3 | hecha en la rama `feat/dashboard-resumen` (H-87 es de la rama de facturas por foto) |
+| H-92 | Historial de pagos, bitácora y metas en tablas de Supabase (migración 007); `/resumen` y `/historial` leen de ahí, con CSV de pagos (D26) | 2 h | P3 | hecha en `Alpha1.0` (H-89 a H-91 son de la rama `feat/resumen-plantilla`) |
 
 ## Could
 

@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** dom 29 nov, 2:55 a.m. (P2, `main` en `2038f65`, 903 pruebas en verde) · La entrega pasó a las **5:00 p.m.**
+**Última actualización:** dom 29 nov, mañana (P3, rama `Alpha1.0` sobre `main` `cd47d66`; ver "Historial de pagos en Supabase") · La entrega pasó a las **5:00 p.m.**
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
@@ -36,6 +36,15 @@ tarea, y después revisa "Avisos pendientes para el equipo" (más abajo) por si 
 5. **Lo que falta y solo puede hacer una persona:** la lista de Mateo (clip real de Belo, WhatsApp en el
    teléfono, grabar, enviar) y los avisos sin marcar de abajo. Lo más importante: `BELO_MCP_TOKEN` en Vercel
    y decidir si los avisos de WhatsApp salen por Meta o por Twilio.
+
+## Historial de pagos en Supabase (dom 29 nov, mañana; P3, rama `Alpha1.0`, D26)
+Migración `007_historial_pagos.sql` ya corrida en el Supabase del proyecto: tablas `movimientos` (historial
+de pagos: ejemplo de 2026, Belo simulado y operaciones del agente, en su moneda y en pesos), `operaciones_agente`
+(bitácora) y `metas`, una por demo (`demo_key` = la fila de `demo_state`). Se ponen al día cada vez que la demo
+se guarda; `/resumen` y `/historial` leen de ahí y `/historial` trae "Historial de pagos" con su CSV
+(`/api/historial/pagos`). Para usar Supabase en local: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y
+`DEMO_PER_SESSION=1` en `.env.local` (README, "Conectar Supabase en local"). En Vercel no hace falta nada nuevo:
+ya tiene esas variables.
 
 ## Rama `Alpha1.0`: todo junto y probado en localhost (dom 29 nov, madrugada; P3)
 `main` (`cd47d66`) + resumen del año (`feat/dashboard-resumen`) + facturas por foto (`feat/facturas-por-foto`).
