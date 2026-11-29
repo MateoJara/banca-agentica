@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatMoney } from '@/lib/agent';
 import type { Rule } from '@/contratos';
 import { INITIAL_FX } from '@/lib/belo/laura';
+import { lauraSeed } from '@/lib/db/seed-data';
 import { capLimitsFromRules } from '@/lib/engine/caps';
 import { compareProfiles, SCENARIO, type Step } from '@/lib/profiles/compare';
 
@@ -12,6 +13,11 @@ const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
 const usd = (amount: string) => formatMoney({ amount, currency: 'USDT' });
 const pct = (v: string | undefined) => (v ? `${new Decimal(v).toFixed().replace('.', ',')}%` : '—');
 const param = (rules: Rule[], type: Rule['type'], key: string) => rules.find((r) => r.type === type)?.params[key];
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+// "2028-01" → "enero de 2028"
+const monthName = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} de ${ym.slice(0, 4)}`;
+// Meta del sobre de ahorro del seed (USD 5.000)
+const goalTarget = lauraSeed().envelopes.find((e) => e.name === 'Ahorro')?.target ?? '0';
 
 const BADGE: Record<Step['status'], { text: string; cls: string }> = {
   propuesta: { text: 'Te lo propone', cls: 'bg-green-600/10 text-green-800 dark:text-green-300' },
@@ -48,7 +54,7 @@ export default function PerfilesPage() {
       </header>
 
       <div className="grid gap-4 md:grid-cols-3">
-        {results.map(({ profile, rules, split, fx, end }) => {
+        {results.map(({ profile, rules, split, fx, end, projection }) => {
           const caps = capLimitsFromRules(rules);
           return (
             <section key={profile.id} className="space-y-3 rounded-lg border p-4" aria-labelledby={`p-${profile.id}`}>
@@ -102,13 +108,46 @@ export default function PerfilesPage() {
                   {cop(end.colt)} en pesos · {usd(end.usdt)} ({usd(end.reservedUsdt)} en sobres)
                 </p>
               </div>
+
+              <div className="space-y-2 rounded border p-3 text-sm">
+                <p className="font-medium">Si cada mes pasa lo mismo</p>
+                <table className="w-full text-xs">
+                  <caption className="sr-only">Ahorro e impuestos apartados en dólares a 3, 6 y 12 meses</caption>
+                  <thead>
+                    <tr className="text-left opacity-60">
+                      <th scope="col" className="font-normal">En</th>
+                      <th scope="col" className="text-right font-normal">Ahorro</th>
+                      <th scope="col" className="text-right font-normal">Impuestos</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {projection.rows.map((r) => (
+                      <tr key={r.months}>
+                        <th scope="row" className="py-0.5 text-left font-normal">
+                          {r.months} meses
+                        </th>
+                        <td className="text-right tabular-nums">{usd(r.saved)}</td>
+                        <td className="text-right tabular-nums">{usd(r.tax)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="text-xs">
+                  {projection.eta
+                    ? `Llega a su meta de ${usd(goalTarget)} en ${projection.eta.months} meses: ${monthName(projection.eta.arrives)}.`
+                    : split.status === 'frenada'
+                      ? 'Con estos topes el reparto no se propone, así que no aparta nada hasta que los suba.'
+                      : 'Con estas reglas no aparta nada para ahorro.'}
+                </p>
+              </div>
             </section>
           );
         })}
       </div>
 
       <p className="text-xs opacity-70">
-        Ejemplo con los datos de la demo; las tasas cambian. Laura elige sus números en{' '}
+        Ejemplo con los datos de la demo; las tasas cambian. La proyección supone el mismo pago cada mes y que Laura
+        aprueba cada reparto: es una estimación, no una promesa. Laura elige sus números en{' '}
         <Link href="/reglas" className="underline">
           Tus reglas
         </Link>

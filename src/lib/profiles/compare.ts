@@ -11,6 +11,7 @@ import type { ProposalDraft } from '@/lib/engine/idle-balance';
 import { evaluateIncomeSplit } from '@/lib/engine/income-split';
 import { toAmountText, toDecimal } from '@/lib/engine/money';
 import { PROFILES, profileRules, type Profile } from './profiles';
+import { projectSavings, type Projection } from './projection';
 
 // Los dos datos del guion v2 (docs/GUION.md, src/e2e/guion.test.ts). Lo demás sale del seed.
 export const SCENARIO = {
@@ -31,6 +32,7 @@ export type ProfileResult = {
   split: Step;
   fx: Step;
   end: { colt: string; usdt: string; reservedUsdt: string }; // si Laura aprueba todo
+  projection: Projection; // 3, 6 y 12 meses repitiendo el reparto del pago
 };
 
 const active = (rules: Rule[], type: Rule['type']) => rules.find((r) => r.type === type && r.active);
@@ -113,12 +115,25 @@ export function runProfile(profile: Profile): ProfileResult {
     colt = colt.plus(pesos);
   }
 
+  // 3. Si cada mes pasa lo mismo: lo que el reparto aparta para ahorro e impuestos (0 si un tope lo frena)
+  const saveEnvelope = lauraSeed().envelopes.find((e) => `env-${e.name.toLowerCase()}` === splitRule?.params.saveEnvelopeId);
+  const projection = projectSavings({
+    savePerMonth: split.status === 'propuesta' ? split.draft.inputs.save : '0.00',
+    taxPerMonth: split.status === 'propuesta' ? split.draft.inputs.tax : '0.00',
+    savedNow: saveEnvelope?.balance ?? '0.00',
+    goal:
+      saveEnvelope?.target && splitRule
+        ? { target: saveEnvelope.target, income: SCENARIO.incomeUsdt, savePercent: splitRule.params.savePercent, now: SCENARIO.incomeAt }
+        : null,
+  });
+
   return {
     profile,
     rules,
     split,
     fx,
     end: { colt: toAmountText(colt), usdt: toAmountText(usdt), reservedUsdt: toAmountText(reserved) },
+    projection,
   };
 }
 
