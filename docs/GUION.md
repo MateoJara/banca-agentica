@@ -35,8 +35,8 @@ Cada uno de los cinco habla al menos una vez. Quien no está hablando puede grab
 
 | Tiempo | Quién | En pantalla | Lo que se dice | Criterio que suma |
 |---|---|---|---|---|
-| 0:00-0:20 | P4 | Cara a cámara; a los 8 s, un teléfono que recibe "¡Te llegó tu pago de USD 1.800!" | "¿Qué haces con tu sueldo cuando te llega en dólares? En Colombia, los salarios que llegan de empresas de afuera casi se multiplicaron por seis en una década. Y casi todos hacen lo mismo: el día del pago cambian todo a pesos, a la tasa que haya, y la renta y el ahorro quedan para después." | Presentación, impacto |
-| 0:20-0:40 | P3 | Francisco (ilustración) y el chat de Belita en WhatsApp; 4 s de `/reglas` hasta "Lo que el agente no hace" (C0) | "Construimos a Belita, una agente en WhatsApp que reparte tu pago en dólares apenas llega: impuestos y ahorro se quedan en dólares y a pesos pasa solo lo del mes. Lo distinto es que ella te escribe en el momento justo y tú apruebas cada movimiento en Belo, con tu código." | Impacto, innovación |
+| 0:00-0:20 | P4 | Cara a cámara; a los 8 s, un teléfono que recibe "¡Te llegó tu pago de USD 1.800!" | "¿Guardar la plata? Eso no existe: la plata quieta pierde valor. En Colombia, los sueldos que llegan de afuera casi se multiplicaron por seis en una década, y casi todos hacen lo mismo: el día del pago cambian todo a pesos, a la tasa que haya, y el ahorro queda para después." | Presentación, impacto |
+| 0:20-0:40 | P3 | Francisco (ilustración) y el chat de Belita en WhatsApp; 4 s de `/reglas` hasta "Lo que el agente no hace" (C0) | "Construimos a Belita, una agente en WhatsApp que reparte tu pago en dólares: impuestos y ahorro se quedan en dólares y a pesos pasa solo lo del mes. Lo de pesos sigue rindiendo en Belo. Lo distinto es que ella te escribe en el momento justo y tú apruebas cada movimiento en Belo, con tu código." | Impacto, innovación |
 | 0:40-1:05 | P2 | C2a y C2b: llega el pago de USD 1.800, el reparto con la cuenta, "sí, adelante", link, pantalla de aprobación con el código del correo, "Hecho" | "Este es Francisco. Le llega su pago y Belita le escribe primero, con el reparto y la cuenta. Él responde «sí, adelante», abre el link y aprueba en Belo con el código que le llega al correo. El código nunca pasa por el chat." | Control humano, transparencia |
 | 1:05-1:20 | P5 | C3: el dólar sube a $4.200, llega la alerta, "dale" | "Más tarde el dólar sube. Belita le avisa una sola vez, le dice cuánto más recibe si cambia la mitad de lo libre y que no sabe si va a seguir subiendo." | Transparencia, innovación |
 | 1:20-1:30 | P5 | C4: "ando antojado de unos tenis de 280 lucas" y la respuesta con la cifra del motor | "Y le escribe como a un amigo. La IA conversa; las cifras las pone el motor." | Innovación, reglas claras |
@@ -147,6 +147,8 @@ Si sobra tiempo, en 1:55-2:15 se puede mostrar el **resumen** de la quincena (C7
 primero el recordatorio del internet y después la frase de "metas" en 1:05-1:30.
 
 ## Historial de versiones
+
+**Versión 5.1 (dom 29 nov, 3:30 p.m.).** Gancho nuevo, de una idea del equipo: "¿Guardar la plata? Eso no existe: la plata quieta pierde valor". Se ajustó para no decir "lo que no inviertes lo pierdes" ni "invertir": Belita no invierte ni da consejos de inversión (ver preguntas), y el jurado lo puede preguntar. El puente a la app es lo que sí hace: impuestos y ahorro se quedan en dólares y lo de pesos rinde en Belo (COLt, 14% E.A. en la demo). Wilson suma esa frase en 0:20-0:40.
 
 **Versión 4.1 (dom 29 nov, 12:15 p.m., revisión de producción).** Belita se nombra en lo que se dice (0:15, 0:35, 1:05 y cierre), "más de 1.200 pruebas" (eran 910) y el contacto del teléfono es "Belita". En la web el chat ya se llama "Belita · tu agente de ahorro" y las propuestas dicen que vencen en "hora de la demo". Grabar el reparto aprobándolo antes de subir el dólar (es el orden del guion).
 
