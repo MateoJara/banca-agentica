@@ -31,7 +31,8 @@ npm test -- <archivo>          # solo la prueba que falló
 | Carpeta | Dueño |
 |---|---|
 | `src/lib/belo`, `src/lib/watcher`, `src/lib/db`, config | P1 Mateo |
-| `src/lib/engine`, `src/lib/orchestrator`, `src/app/aprobar` | P2 |
+| `src/lib/engine`, `src/lib/orchestrator`, `src/app/aprobar` | P2 (Mateo está cambiando motor y orquestador por D15: coordinar con los dos) |
+| `src/lib/rules`, `src/lib/profiles`, `src/app/reglas`, `src/app/perfiles` | P2 (mejoras D17, ver `docs/MEJORAS-P2.md`) |
 | `src/lib/channels`, `src/lib/agent`, `src/app/api/whatsapp`, `src/app/api/chat` | P3 |
 | `src/app/panel`, `src/lib/invoices`, `README.md` | P4 |
 | `src/contratos/` (borrador en `docs/contratos.md`) | P1 Mateo, integrador y dueño de contratos: cambios solo tras un issue `contrato` |

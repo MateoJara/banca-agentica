@@ -40,6 +40,18 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | 25 | H-40 | Facturas: extracción de campos con la IA (PDF, imagen o texto) | 2 h | P4 | S3 | en curso |
 | 26 | H-41 | Guardianes de factura: variación > 20% y belotag distinto | 1 h | P4 | S3 | en curso |
 
+## Mejoras fuera del alcance (P2, D17)
+
+Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y lo que toca a otros en
+`docs/MEJORAS-P2.md`. Se cortan de abajo hacia arriba; lo que no esté a la 1:00 a.m. queda `cortada`.
+
+| Orden | ID | Historia | Est. | Dueño | Sprint | Estado |
+|---|---|---|---|---|---|---|
+| 28 | H-70 | Pantalla "Tus reglas" (`/reglas`): qué revisa, qué propone, qué pregunta y qué no hace el agente, con sus números | 1,5 h | P2 | S3 | pendiente |
+| 29 | H-71 | Reglas editables desde `/reglas` (colchón, porcentajes, topes), por sesión (D16) | 2 h | P2 (+P3 integración) | S3 | pendiente |
+| 30 | H-72 | Comparador de perfiles (`/perfiles`): el mismo mes con tres perfiles de reglas, sin guardar nada | 2,5 h | P2 | S3 | pendiente |
+| 31 | H-73 | Pruebas de propiedades del dinero (`fast-check`) | 1,5 h | P2 (+P1 dependencia) | S3 | pendiente |
+
 ## Could
 
 | Orden | ID | Historia | Est. | Dueño | Estado |

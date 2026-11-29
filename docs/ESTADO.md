@@ -6,7 +6,7 @@ solo lo que se puede mostrar hoy.
 
 **Última actualización:** sáb 28 nov, 8:35 p.m. · Sprint actual: **S2 Día de Laura** (7:30 a 11:30 p.m.)
 
-**Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
+**Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
 ## Sprint Goal actual
 S2: el día de Laura corre por WhatsApp: saldo, saldo ocioso con aprobación, redondeo, "¿me alcanza?"
@@ -71,7 +71,7 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 | Quién | Qué |
 |---|---|
 | P1 Mateo | H-04 clip real en Belo; `BELO_MCP_TOKEN` en Vercel |
-| P2 Motor | Apoyo al flujo central y pruebas del dinero (H-14 ya está hecha) |
+| P2 Motor (Jose) | Mejoras aprobadas fuera del alcance (D17): H-70 `/reglas`, H-71 reglas editables, H-72 `/perfiles`, H-73 pruebas de propiedades. Carpetas nuevas, sin tocar el núcleo de D15; ver `docs/MEJORAS-P2.md` |
 | P3 Conversación | Variables de Twilio y Gemini en Vercel, probar WhatsApp en el teléfono; H-34 intérprete IA; #5 |
 | P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
