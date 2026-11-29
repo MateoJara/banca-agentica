@@ -13,6 +13,7 @@ import type { ToolCommand } from './tools';
 import type { Interpreted } from './interpreter';
 import { invoiceReply, invoiceTextFrom, type InvoiceDeps } from './invoice-chat';
 import { parseSaveContact, type SaveContactRequest } from './contacts';
+import { parseDelete, type DeleteRequest } from './delete-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
   ENVIO_EN_DOLARES,
@@ -28,6 +29,8 @@ import {
 export type RouterDeps = {
   /** Guarda un contacto ("guarda a @x como Nombre" o "guardar contacto" tras una factura). */
   saveContact?(userId: string, req: SaveContactRequest): Promise<string>;
+  /** Borra una meta, un recordatorio o un contacto que creó la persona ("borra la meta Moto"). */
+  deleteItem?(userId: string, req: DeleteRequest): Promise<string>;
   isContact?: InvoiceDeps['isContact'];
   offerContact?: InvoiceDeps['offerContact'];
   /** Categorías del resumen (D24): responde si el mensaje es de categorías; null si no. */
@@ -255,6 +258,10 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
   // "guarda a @admin-cerezos como Edificio Los Cerezos" o "guardar contacto" (después de una factura)
   const saveContact = deps.saveContact ? parseSaveContact(msg.text) : null;
   if (deps.saveContact && saveContact) return deps.saveContact(msg.from, saveContact);
+
+  // "borra la meta Moto", "borra el recordatorio de Netflix", "borra a @sofi-nueva de mis contactos"
+  const toDelete = deps.deleteItem ? parseDelete(msg.text) : null;
+  if (deps.deleteItem && toDelete) return deps.deleteItem(msg.from, toDelete);
 
   // D24: "mis categorías", "¿cuánto gasté en comida?", "crea la categoría Mascotas..." (si no es de categorías, sigue)
   if (deps.categories && msg.text) {

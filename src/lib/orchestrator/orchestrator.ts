@@ -556,6 +556,56 @@ export class Orchestrator {
     return this.deps.store.getBills(userId);
   }
 
+  // ---- Borrar lo que creó Francisco (metas y recordatorios). Lo que trae la demo no se borra: el reparto
+  // del pago y el guion dependen de esos sobres, y desde D29 todos comparten el mismo Francisco ----
+
+  /** ¿Esta meta la creó Francisco? (las del seed, como Ahorro y Viaje, quedan protegidas) */
+  canRemoveGoal(userId: string, envelopeId: string): boolean {
+    const goal = this.envelopes(userId).find((e) => e.id === envelopeId);
+    if (!goal || goal.kind !== 'goal') return false;
+    return !(this.deps.initialEnvelopes?.(userId) ?? []).some((e) => e.id === envelopeId);
+  }
+
+  /** Borra una meta por id o por nombre aproximado. No mueve plata: la meta es una etiqueta sobre el saldo. */
+  removeGoal(userId: string, idOrName: string): { ok: true; goal: Envelope } | { ok: false; reason: string } {
+    const list = this.envelopes(userId);
+    const byId = list.find((e) => e.id === idOrName);
+    const matches = byId ? [byId] : this.findGoal(userId, idOrName);
+    if (matches.length === 0) return { ok: false, reason: `No encontré una meta que se llame ${idOrName}` };
+    if (matches.length > 1) return { ok: false, reason: `Tengo varias metas parecidas (${matches.map((g) => g.name).join(', ')}). Dime el nombre completo` };
+    const goal = matches[0];
+    if (!this.canRemoveGoal(userId, goal.id)) {
+      return { ok: false, reason: `La meta ${goal.name} viene con la demo y no se puede borrar` };
+    }
+    // Si una propuesta que espera respuesta va a abonarle, primero hay que responderla
+    const busy = this.deps.store
+      .listProposals(userId)
+      .some(
+        (p) =>
+          (p.status === 'proposed' || p.status === 'awaiting_approval') &&
+          (p.to?.envelopeId === goal.id || (p.envelopes ?? []).some((e) => e.envelopeId === goal.id)),
+      );
+    if (busy) return { ok: false, reason: `Hay una propuesta pendiente que abona a ${goal.name}. Respóndela o recházala antes de borrar la meta` };
+    this.deps.store.setEnvelopes(userId, list.filter((e) => e.id !== goal.id));
+    return { ok: true, goal };
+  }
+
+  /** Borra un recordatorio que creó Francisco ("recuérdame pagar Netflix el 4"), por nombre aproximado. */
+  removeBill(userId: string, name: string): { ok: true; bill: Bill } | { ok: false; reason: string } {
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const q = norm(name);
+    const bills = this.deps.store.getBills(userId);
+    const exact = bills.filter((b) => norm(b.name) === q);
+    const matches = exact.length ? exact : bills.filter((b) => norm(b.name).includes(q) || q.includes(norm(b.name)));
+    if (matches.length === 0) {
+      return { ok: false, reason: `No tienes un recordatorio que hayas creado que se llame ${name}. Los pagos fijos de la demo (arriendo e internet) no se borran` };
+    }
+    if (matches.length > 1) return { ok: false, reason: `Tengo varios recordatorios parecidos (${matches.map((b) => b.name).join(', ')}). Dime el nombre completo` };
+    const bill = matches[0];
+    this.deps.store.setBills(userId, bills.filter((b) => b.id !== bill.id));
+    return { ok: true, bill };
+  }
+
   markOnce(key: string): boolean {
     return this.deps.store.markReminded(`once:${key}`);
   }

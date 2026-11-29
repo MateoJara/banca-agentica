@@ -26,6 +26,7 @@ import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './exp
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
 import { offerContact, saveContactReply } from './contacts';
+import { deleteReply } from './delete-chat';
 import type { InvoiceDeps } from './invoice-chat';
 import { approvalMailConfig, emailsApprovalCode, mailApprovalCode, maskEmail } from './approval-mail';
 import { invoiceReply } from './invoice-chat';
@@ -147,6 +148,14 @@ ${mailed}` : explainAnswer(res);
     // Cuentas de cobro pegadas (issue #20): reglas fijas, con IA solo si las reglas no alcanzan
     analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
     ...contactDeps(),
+    // Borrar lo que Francisco creó (metas, recordatorios y contactos); lo de la demo queda protegido
+    async deleteItem(userId, req) {
+      return deleteReply(userId, req, {
+        removeGoal: (u, name) => getOrchestrator().removeGoal(u, name),
+        removeBill: (u, name) => getOrchestrator().removeBill(u, name),
+        removeContact: (u, name) => getBeloMock().removeContact(u, name),
+      });
+    },
     async saveContact(userId, req) {
       return saveContactReply(userId, req, {
         addContact: (u, c) => getBeloMock().addContact(u, c),
