@@ -9,6 +9,9 @@ const TITLES: Partial<Record<Proposal['ruleType'], string>> = {
   idle_balance: 'Ahorro por saldo ocioso',
   round_up: 'Redondeo del día',
   payday: 'Ahorro de quincena',
+  income_split: 'Reparto de tu pago en dólares',
+  fx_alert: 'Alerta del dólar',
+  bill_reminder: 'Pago de un recordatorio',
 };
 
 export function proposalTitle(p: Pick<Proposal, 'ruleType' | 'action'>): string {

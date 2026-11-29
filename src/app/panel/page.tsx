@@ -4,21 +4,21 @@
 import Link from 'next/link';
 import type { WatchEvent } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';
-import { projectIdleYield } from '@/lib/engine/projection';
 import { suggestedWeekly } from '@/lib/engine/goals';
 import { withDemoState } from '@/lib/db/demo-state';
 import { SAMPLE_INVOICES } from '@/lib/invoices/history';
-import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
+import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
+import { describeRules } from '@/lib/rules/describe';
 import { LAURA_ID } from '@/lib/belo';
 import { nowIso } from '@/lib/watcher/clock';
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
-import { advanceAction, createGoalAction, moveToGoalAction, resetAction, simulateAction } from './actions';
+import { advanceAction, createGoalAction, dollarRateAction, moveToGoalAction, resetAction, simulateAction } from './actions';
 import { countPending, getBitacora, PENDING_STATUSES } from './bitacora';
 import { getDemoSnapshot } from './demo';
 import { InvoiceForm } from './InvoiceForm';
 import { hora, LogRow } from './LogRow';
-import { annualRate, capsUsage, remaining, ruleViews } from './overview';
+import { annualRate, capsUsage, remaining } from './overview';
 
 // El estado cambia con cada botón
 export const dynamic = 'force-dynamic';
@@ -31,6 +31,8 @@ function describeEvent(e: WatchEvent): string {
       return `Ingreso de ${formatMoney(e.amount)} · ${hora.format(new Date(e.at))}`;
     case 'idle_balance':
       return `Saldo quieto: ${formatMoney(e.available)} sin movimiento desde ${hora.format(new Date(e.idleSince))}`;
+    case 'fx_rate':
+      return `Dólar a ${formatMoney({ amount: e.copPerUsdt, currency: 'COLt' })} (promedio ${formatMoney({ amount: e.avg30d, currency: 'COLt' })}) · ${hora.format(new Date(e.at))}`;
     case 'round_up_batch':
       return `Lote de redondeo del día · ${hora.format(new Date(e.at))}`;
   }
@@ -53,22 +55,25 @@ export default async function PanelPage({
   const filter = FILTERS.find((x) => x.key === f) ?? FILTERS[0];
 
   // Lee el estado compartido (D11): lo mismo que ven el chat, WhatsApp y /aprobar
-  const { snap, log, goals, roundUp } = await withDemoState(async () => {
+  const { snap, log, goals, roundUp, bills } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
     return {
       snap: await getDemoSnapshot(),
       log: getBitacora(),
       goals: orchestrator.getGoals(LAURA_ID),
       roundUp: orchestrator.envelopes(LAURA_ID).find((e) => e.kind === 'round_up'),
+      // Pagos fijos del seed más los que Laura creó desde el chat (D15)
+      bills: [...lauraBills(LAURA_ID), ...orchestrator.customBills(LAURA_ID)],
     };
   });
 
   const rules = lauraRules(LAURA_ID);
-  const cushion = rules.find((r) => r.type === 'idle_balance' && r.active)?.params.cushion;
+  // El colchón sirve aunque la regla de saldo ocioso esté apagada (D15)
+  const cushion = rules.find((r) => r.type === 'idle_balance')?.params.cushion;
+  const rulesView = describeRules({ rules, bills, fx: snap.fx });
   const caps = capsUsage(rules, log, nowIso());
   const coltBalance = snap.balances.find((b) => b.currency === 'COLt');
   const usdtBalance = snap.balances.find((b) => b.currency === 'USDT');
-  const projection = coltBalance ? projectIdleYield(rules, coltBalance.available, coltBalance.yield.rate) : null;
   const month = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', month: 'long', year: 'numeric' });
   const weekly = (g: { target: string; saved: string; deadline?: string }) =>
     suggestedWeekly({ target: g.target, balance: g.saved, deadline: g.deadline }, snap.clock);
@@ -101,7 +106,7 @@ export default async function PanelPage({
                   {hora.format(new Date(snap.clock))}
                 </span>
               </span>
-              {[1, 4].map((h) => (
+              {[1, 4, 24].map((h) => (
                 <form key={h} action={advanceAction}>
                   <input type="hidden" name="hours" value={h} />
                   <button type="submit" className={`belo-btn ${h === 4 ? 'belo-btn-primary' : 'belo-btn-on-dark'}`}>
@@ -120,12 +125,16 @@ export default async function PanelPage({
                 <option value="expense" className="text-black">Simular gasto</option>
                 <option value="income" className="text-black">Simular ingreso</option>
               </select>
+              <select name="currency" aria-label="Moneda" className="belo-input !w-auto !rounded-full !border-white/15 !bg-white/10 !py-2 text-white">
+                <option value="COLt" className="text-black">Pesos</option>
+                <option value="USDT" className="text-black">Dólares (USDT)</option>
+              </select>
               <input
                 name="amount"
                 inputMode="decimal"
                 required
                 placeholder="45000"
-                aria-label="Monto en pesos"
+                aria-label="Monto"
                 className="belo-input !w-32 !rounded-full !border-white/15 !bg-white/10 !py-2 font-mono text-white placeholder:text-white/40"
               />
               <input
@@ -139,6 +148,33 @@ export default async function PanelPage({
                 Simular
               </button>
             </form>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <span className="belo-chip belo-chip-dark !px-3 !py-1.5 !text-xs" data-testid="fx">
+                1 USDT = <span className="font-mono">{formatMoney({ amount: snap.fx.copPerUsdt, currency: 'COLt' })}</span>
+                <span className="text-white/60"> · promedio {formatMoney({ amount: snap.fx.avg30d, currency: 'COLt' })}</span>
+              </span>
+              {['3900', '4000', '4100', '4200'].map((r) => (
+                <form key={r} action={dollarRateAction}>
+                  <input type="hidden" name="rate" value={r} />
+                  <button type="submit" className="belo-btn belo-btn-on-dark !px-3 !py-1.5">
+                    {formatMoney({ amount: r, currency: 'COLt' })}
+                  </button>
+                </form>
+              ))}
+              <form action={dollarRateAction} className="flex items-center gap-2">
+                <input
+                  name="rate"
+                  inputMode="decimal"
+                  required
+                  placeholder="4150"
+                  aria-label="Pesos por dólar"
+                  className="belo-input !w-24 !rounded-full !border-white/15 !bg-white/10 !py-1.5 font-mono text-white placeholder:text-white/40"
+                />
+                <button type="submit" className="belo-btn belo-btn-white !py-1.5">
+                  Mover el dólar
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </header>
@@ -352,41 +388,32 @@ export default async function PanelPage({
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="belo-chip belo-chip-mint">{ruleViews(rules, cop).length} activas</span>
+                    <span className="belo-chip belo-chip-mint">{rulesView.propone.length} activas</span>
                     <Link href="/reglas" className="belo-btn belo-btn-ghost !py-1.5">
                       Editar reglas
                     </Link>
                   </div>
                 </div>
                 <div className="mt-5 space-y-3">
-                  {ruleViews(rules, cop).map((r) => (
-                    <div key={r.id} className="rounded-2xl border bg-belo-canvas p-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold">{r.title}</h3>
-                        {r.chips.map((c) => (
-                          <span key={c} className="belo-chip">
-                            {c}
-                          </span>
-                        ))}
-                        <span className="belo-chip belo-chip-mint ml-auto">
-                          <span className="size-1.5 rounded-full bg-belo-mint-ink" /> Activa
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-sm text-belo-muted">{r.detail}</p>
+                  {rulesView.propone.length === 0 && (
+                    <p className="text-sm text-belo-muted">Ninguna regla activa propone movimientos ahora mismo.</p>
+                  )}
+                  {rulesView.propone.map((line) => (
+                    <div key={line} className="flex gap-3 rounded-2xl border bg-belo-canvas p-4">
+                      <span className="belo-chip belo-chip-mint h-fit shrink-0">
+                        <span className="size-1.5 rounded-full bg-belo-mint-ink" /> Activa
+                      </span>
+                      <p className="text-sm">{line}</p>
                     </div>
                   ))}
+                  {rulesView.pregunta.length > 0 && (
+                    <ul className="list-disc space-y-1 pl-5 text-sm text-belo-muted">
+                      {rulesView.pregunta.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-                {projection && (
-                  <p className="mt-4 flex gap-2 rounded-2xl bg-belo-mint-soft p-3 text-sm">
-                    <Icon name="trend" size={18} className="mt-0.5 shrink-0 text-belo-mint-ink" />
-                    <span>
-                      Si hoy se cumple tu regla de saldo ocioso, el agente propondría mover{' '}
-                      <strong>{cop(projection.moveAmount)}</strong>, que rendirían unos{' '}
-                      <strong className="text-belo-mint-ink">{cop(projection.monthlyYield)}</strong> al mes con la tasa de hoy (
-                      {annualRate(projection.rate)}). Es una estimación, no una promesa.
-                    </span>
-                  </p>
-                )}
                 <p className="mt-3 rounded-2xl bg-belo-violet-soft p-3 text-sm text-belo-muted">
                   Los topes de arriba aplican a todas las reglas. Nada se mueve sin tu aprobación en Belo.
                 </p>

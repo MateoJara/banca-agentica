@@ -2,8 +2,9 @@
 // Es el único módulo que mueve plata, y solo a través de BeloClient. La IA nunca llega aquí.
 import type { Command, Operation, OpStatus, Proposal, Rule } from '@/contratos';
 import type { Balance, BeloClient, Contact, Tx } from '@/lib/belo';
+import { parseNewBill, type Bill } from '@/lib/engine/bills';
 import { buildSendDraft, buildSplitDraft, resolveContact } from '@/lib/engine/transfers';
-import { applyCaps, capLimitsFromRules, capRoom, sumMoved, type MovedItem } from '@/lib/engine/caps';
+import { applyCaps, capLimitsFromRules, capRoom, copValue, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import {
   creditEnvelope,
   envelopeFor,
@@ -113,7 +114,10 @@ export class Orchestrator {
       if (!COUNTS_AGAINST_CAPS.includes(op.status)) continue;
       const p = store.getProposal(op.proposalId);
       // Los sobres virtuales no mueven plata: no cuentan contra los topes
-      if (p && p.userId === userId && p.action !== 'envelope_only') items.push({ amount: p.amount, at: op.updatedAt });
+      if (!p || p.userId !== userId || p.action === 'envelope_only') continue;
+      // En pesos: una conversión desde dólares cuenta por su equivalente (D15)
+      const value = copValue(p);
+      if (value) items.push({ amount: { amount: value.toFixed(2), currency: 'COLt' }, at: op.updatedAt });
     }
     return sumMoved(items, this.deps.now());
   }
@@ -121,10 +125,11 @@ export class Orchestrator {
   // ¿Esta propuesta todavía cabe en los topes? Devuelve el espacio que queda si no cabe.
   private exceedsCaps(p: Proposal): string | null {
     if (p.action === 'envelope_only') return null; // no mueve plata
-    // Sin conversión a pesos no se puede validar el tope: se bloquea (ver applyCaps)
-    if (p.amount.currency !== 'COLt') return '0.00';
     const room = capRoom(this.capLimits(p.userId), this.moved(p.userId));
-    return toDecimal(p.amount.amount).gt(room.amount) ? room.amount.toFixed(2) : null;
+    // Sin equivalente en pesos no se puede validar el tope: se bloquea (ver applyCaps)
+    const value = copValue(p);
+    if (value === null) return '0.00';
+    return value.gt(room.amount) ? room.amount.toFixed(2) : null;
   }
 
   private block(p: Proposal, room: string): AnswerResult {
@@ -341,12 +346,65 @@ export class Orchestrator {
   // Cuando una operación termina en success, lo apartado se suma a su sobre
   private creditFor(p: Proposal): void {
     const list = this.envelopes(p.userId);
+    // D15: el reparto del pago abona a varios sobres a la vez (impuestos y ahorro)
+    if (p.envelopes?.length) {
+      this.deps.store.setEnvelopes(
+        p.userId,
+        list.map((e) => {
+          const credits = p.envelopes!.filter((c) => c.envelopeId === e.id && c.amount.currency === e.currency);
+          return credits.reduce((acc, c) => creditEnvelope(acc, c.amount), e);
+        }),
+      );
+      return;
+    }
+    // Un envío por belotag (pago, "mándale…") no es ahorro: no suma a ninguna meta
+    if (p.action === 'transfer_belotag') return;
     const target = envelopeFor(p, list);
     if (!target || target.currency !== p.amount.currency) return;
     this.deps.store.setEnvelopes(
       p.userId,
       list.map((e) => (e.id === target.id ? creditEnvelope(e, p.amount) : e)),
     );
+  }
+
+  // D15: true la primera vez que se pide una llave (p. ej. el resumen de una quincena); luego false.
+  // Usa el mismo conjunto persistente de avisos del store, con un prefijo para no chocar con propuestas.
+  // D15: deja vencidas las propuestas que esperan respuesta (no movieron nada) para que entre una más
+  // importante, como el reparto del pago. Así nunca hay dos esperando y un "sí" no queda ambiguo.
+  supersedePending(userId: string): Proposal[] {
+    const { store } = this.deps;
+    const out: Proposal[] = [];
+    for (const p of store.listProposals(userId)) {
+      if (p.status !== 'proposed') continue;
+      const expired = advance(p, 'expired');
+      store.updateProposal(expired);
+      out.push(expired);
+    }
+    return out;
+  }
+
+  // D15: recordatorio creado por Laura desde el chat. Si ya existe uno con el mismo nombre, se reemplaza.
+  addBill(userId: string, input: unknown): Bill {
+    const data = parseNewBill(input);
+    const { store } = this.deps;
+    const others = store.getBills(userId).filter((b) => b.name.toLowerCase() !== data.name.toLowerCase());
+    const bill: Bill = {
+      id: store.nextId('bill'),
+      name: data.name,
+      dueDay: data.dueDay,
+      currency: data.amount?.currency ?? 'COLt',
+      ...(data.amount ? { amount: data.amount.amount } : {}),
+    };
+    store.setBills(userId, [...others, bill]);
+    return bill;
+  }
+
+  customBills(userId: string): Bill[] {
+    return this.deps.store.getBills(userId);
+  }
+
+  markOnce(key: string): boolean {
+    return this.deps.store.markReminded(`once:${key}`);
   }
 
   // H-22 Revisa vencimientos y avisos. No hay cron en Vercel Hobby: lo llaman el vigía o el panel

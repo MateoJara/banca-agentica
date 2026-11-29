@@ -10,31 +10,39 @@ Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** d
 
 ## Qué hace
 
-Laura es diseñadora freelance en Bogotá. Le pagan por belotag, vive en WhatsApp y deja plata quieta
-en su cuenta porque ahorrar le exige acordarse, decidir y abrir otra app.
+Laura trabaja remoto para una empresa de afuera y le pagan en dólares (USDT) a su Belo. Vive en
+WhatsApp y cada mes tiene que decidir cuánto cambiar a pesos, cuánto guardar para impuestos y qué
+pagar primero. Lo más fácil es cambiar todo de una vez, y así pierde la protección en dólares.
 
-El agente hace esas tareas pequeñas por ella, desde el chat que ya usa:
+El agente le ayuda desde el chat que ya usa, con reglas que ella fija:
 
-1. Laura fija sus reglas, por ejemplo: "si llevo 4 horas sin movimiento, aparta la mitad de lo que
-   pase de 300 mil".
-2. El agente vigila sus movimientos. Cuando una regla se cumple, le escribe una propuesta con el
-   monto, la regla que la activó, la cuenta que se hizo y cuánto le queda.
-3. Laura responde **1** para aceptar. La operación se aprueba en Belo con link y código, como
-   cualquier operación de Belo.
-4. Al terminar, recibe en una línea qué se hizo, por qué y con cuánta plata. Con **por qué** puede
-   pedir el detalle de cualquier propuesta.
+1. **Le llega el pago y se lo reparte.** Propone apartar 15% para impuestos y 20% para ahorro (se
+   quedan en dólares, marcados en sobres), cambiar a pesos solo lo que necesita para el mes y dejar
+   el resto libre en dólares.
+2. **Le avisa cuando el dólar está alto.** Si pasa 3% sobre el promedio del mes, propone cambiar la
+   mitad de lo libre y le dice cuánto más recibe. Compara con el promedio y no promete nada sobre el
+   futuro. Avisa como mucho una vez al día.
+3. **Le recuerda los pagos fijos** (internet, arriendo) un día antes y le propone pagarlos por belotag.
+4. **Le manda un resumen** el 15 y el último día del mes, o cuando escribe *resumen*.
+5. **Conversa como un amigo.** Entiende frases libres ("ando antojada de unos tenis de 280 lucas") y
+   recuerda lo último que hablaron. La IA solo conversa: las cifras las calcula siempre el motor.
 
-Hoy responde "saldo", "menú", "ayuda", "metas", "¿me alcanza para X?", "por qué" y "1/2/3", y
-entiende "mándale 50 mil a mamá" y "divide 180 mil entre 4, pagó @sofi". Nada se mueve sin su
-aprobación y nada pasa de los topes diario y mensual que ella define.
+Laura responde con palabras ("sí, adelante", "después", "no, gracias"). Cada operación se aprueba en
+Belo con link y código, como cualquier operación de Belo. Con **por qué** ve la regla y la cuenta de
+cualquier propuesta. También responde "saldo", "metas", "¿me alcanza para X?", "mándale 50 mil a mamá"
+y "divide 180 mil entre 4, pagó @sofi", y lee cuentas de cobro con alertas desde el panel.
 
 ## Cómo cumple el reto
 
 | Requisito | Cómo lo cumplimos |
 |---|---|
-| Reglas claras | Cada propuesta sale de una regla de Laura (saldo ocioso, redondeo, quincena) con topes diario y mensual. Los montos los calcula un motor determinista con `decimal.js`, nunca la IA |
-| Control humano | Ninguna operación se ejecuta sin "1" y la aprobación con código. Las propuestas vencen a los 15 min y cada operación pasa por una máquina de estados con idempotencia |
-| Transparencia | Cada propuesta trae la regla, los datos usados, la cuenta (`1.200.000 - 300.000 = 900.000 × 50% = 450.000`) y el saldo final |
+| Reglas claras | Cada propuesta sale de una regla de Laura (reparto del pago, alerta de tasa, recordatorio de pago) con topes diario y mensual. Los montos los calcula un motor determinista con `decimal.js`, nunca la IA |
+| Control humano | Nada se ejecuta sin su "sí" y la aprobación con código en Belo. Las propuestas vencen a los 15 min y cada operación pasa por una máquina de estados con idempotencia. Nunca hay dos propuestas esperando a la vez: la alerta y el recordatorio esperan su turno, y si llega el pago la anterior se vence sin mover nada, para que un "sí" no quede ambiguo |
+| Transparencia | Cada propuesta trae la regla, los datos usados, la cuenta (`USD 1.800 − 15% impuestos (USD 270) − 20% ahorro (USD 360) − libres (USD 420) = USD 750 × $4.000 = $3.000.000`) y el saldo final |
+
+La IA tiene barandales: solo puede pedir una acción de una lista cerrada que se valida con Zod, su
+texto no puede traer cifras, links ni pedir códigos (si los trae se descarta), solo habla de la plata
+de Laura y, si falla, el agente sigue con comandos y plantillas.
 
 ## Cómo correrlo
 
@@ -50,11 +58,15 @@ Abre http://localhost:3000.
 
 | Ruta | Qué es |
 |---|---|
-| `/` | Saldos de Laura (comprobación rápida de que la app lee el Belo simulado) |
+| `/` | Inicio: qué es, links al chat, al panel, a las reglas y a los perfiles, cómo probarlo y los saldos de Laura |
 | `/chat` | Chat web, el respaldo de WhatsApp. Usa el mismo router de comandos |
-| `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj y reiniciar |
+| `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj, reiniciar, bitácora y prueba de facturas |
+| `/aprobar/[ref]` | Pantalla que imita la aprobación de Belo: detalle, comparador pesos o dólares y código de 6 dígitos |
+| `/reglas` | Tus reglas: qué revisa el agente, qué propone, qué siempre pregunta y qué nunca hace, con los números de Laura. Laura puede cambiar colchón, reparto, alerta del dólar y topes (se guardan en su demo; Reiniciar los vuelve al inicio) |
+| `/perfiles` | El mismo día de Laura (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real y sin guardar nada |
 | `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp), con la firma validada |
 | `/api/chat` | API del chat web |
+| `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido |
 
 Comandos para revisar el código:
 
@@ -71,7 +83,9 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 
 | Variable | Para qué |
 |---|---|
-| `BELO_MODE` | `mock` (por defecto). `mcp` está reservado para la conexión real con Belo, que todavía no está hecha |
+| `BELO_MODE` | `mock` (por defecto): la app llama al Belo simulado directo. `mcp`: lo usa por MCP con las herramientas de Belo (D14) |
+| `BELO_MCP_TOKEN` | Si está definido, `/api/belo-mcp` exige `Authorization: Bearer <token>` |
+| `DEMO_PER_SESSION` | `1`: cada navegador tiene su propia Laura (D16). Necesita la migración `003`. Sin Supabase (local) ya está activo |
 | `LLM_PROVIDER`, `GEMINI_API_KEY` | IA (Gemini) para interpretar frases libres. `none` usa regex y plantillas fijas. Groq queda pendiente |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor) |
 | `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp y el número vinculado de Laura |
@@ -105,15 +119,16 @@ flowchart LR
 | `src/lib/channels/` | WhatsApp (Twilio) y chat web, con validación de firma |
 | `src/lib/agent/` | Router de comandos, intérprete con IA y redacción de respuestas |
 | `src/app/panel/` | Panel de demo |
-| `src/lib/invoices/` | Lectura de facturas y alertas (si da el tiempo) |
+| `src/lib/invoices/` | Lectura de cuentas de cobro (reglas fijas e IA validada) y alertas: sube más de 20%, otro belotag o varios |
 
 Decisiones de diseño que importan:
 
-- **La IA nunca toca la plata.** Solo interpreta lo que escribe Laura y redacta las respuestas. Todo
+- **La IA nunca toca la plata.** Solo interpreta lo que escribe Laura; las respuestas salen de plantillas. Todo
   lo que devuelve se valida con Zod y, si no cumple el esquema, se descarta.
-- **Belo está detrás de una sola interfaz.** La demo usa `BeloMock`, que imita las mismas formas de
-  respuesta del MCP de Belo. El adaptador real (`BeloMcp`) todavía no está hecho; con él, pasar al MCP
-  sería cambiar `BELO_MODE`. Lo que sabemos del MCP está en [docs/belo-mcp.md](docs/belo-mcp.md).
+- **Belo está detrás de una sola interfaz.** La demo usa un Belo simulado con datos ficticios, expuesto
+  como servidor MCP con los mismos nombres de herramientas que el MCP de Belo (`belo_get_balances`,
+  `belo_preview_transfer`, `belo_confirm`…). Con `BELO_MODE=mcp` la app lo usa por MCP; pasar a Belo
+  real es cambiar el transporte y el token (D14). Lo que sabemos del MCP está en [docs/belo-mcp.md](docs/belo-mcp.md).
 - **Montos como texto decimal** (`"450000.00"`), nunca como número de punto flotante.
 
 El porqué de cada decisión está en [docs/DECISIONES.md](docs/DECISIONES.md).

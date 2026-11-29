@@ -4,21 +4,29 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 5:40 p.m. · Sprint actual: **S1 Flujo central** (3:00 a 7:00 p.m.)
+**Última actualización:** sáb 28 nov, 8:35 p.m. · Sprint actual: **S2 Día de Laura** (7:30 a 11:30 p.m.)
 
-**Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
+**Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
 ## Sprint Goal actual
-S1: saldo ocioso de punta a punta en la web (propuesta, "1", aprobación tipo Belo, explicación).
-WhatsApp responde "saldo".
+S2: el día de Laura corre por WhatsApp: saldo, saldo ocioso con aprobación, redondeo, "¿me alcanza?"
+y metas. Depende de que estén las variables de Twilio en Vercel (P3).
+
+**S1 cumplido en la web.** Saldo ocioso de punta a punta en local y en Vercel: propuesta, "1",
+aprobación en `/aprobar` con código, resultado y meta avanzando. WhatsApp sin probar en el teléfono.
 
 **S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
 y `/panel` cargan (probado sáb 3:00 p.m.).
 
-## Qué funciona hoy (en `main`, 340 pruebas en verde)
+## Qué funciona hoy (en `main`, 379 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
-  fija 1 USDT = 4.000 COLt, sin comisión (H-02, P1; issue #6 cerrado).
+  inicial 1 USDT = 4.000 COLt, que el panel puede mover (D15), sin comisión (H-02, P1; issue #6 cerrado).
+- D15 fase 1 (P1): el dólar se mueve desde el panel y Laura tiene arriendo e internet como pagos fijos.
+- Belo simulado por MCP (D14, P1): el simulador se expone con las herramientas de Belo
+  (`belo_get_balances`, `belo_preview_transfer`, `belo_confirm`…) y la app lo usa con `BELO_MODE=mcp`.
+  También está en `/api/belo-mcp` para cualquier cliente MCP.
+- Laura puede responder con palabras: "sí, adelante", "después" o "no, gracias" (P1).
 - Tablas en Supabase y `npm run seed` con los datos de Laura (H-51, P1). Supabase devuelve los
   `numeric` como número: hay que leerlos con `::text`.
 - Router de comandos "saldo", "menú", "ayuda" y "1/2/3" (H-32, P3).
@@ -55,18 +63,51 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 - Facturas (H-40 y H-41, P4): en `/panel` → "Probar una factura" se pega una cuenta de cobro y el
   agente lee emisor, total, belotag y fecha (reglas fijas; IA validada si hace falta) y avisa si sube
   más de 20% o pide otro belotag. Probado en local con los tres ejemplos y con una instrucción
-  escondida (no la obedece). Falta que el chat la reconozca (issue #20, P3).
-- README v1 con qué hace, cómo correrlo, la arquitectura y el link de la demo (H-52, P4).
+  escondida (no la obedece). Con un emisor nuevo pide confirmar el belotag y `safeToPay` es false, para
+  que el chat no proponga pagar solo. Falta que el chat la reconozca (issue #20, P3).
+- README con qué hace, cómo correrlo, rutas (incluidas `/aprobar` y `/api/belo-mcp`), variables, arquitectura y link de la demo (H-52, P4). Resumen ejecutivo en `docs/RESUMEN-EJECUTIVO.md`.
+- "Tus reglas" en `/reglas` (H-70, P2, D17): qué revisa, qué propone, qué siempre pregunta y qué no
+  hace el agente, con los números de las reglas de D15 (reparto 15% y 20%, $3.000.000 al mes, dólar 3%
+  sobre el promedio, pagos fijos, topes de $8.000.000 y $15.000.000). Solo lectura; lee de `lauraRules`,
+  `lauraBills` y `getFxRate`. Probado en local a 375 px. Enlazada desde la página de inicio y en el README (P4); en el video sale como toma C0 sobre el bloque 0:15-0:35.
+- Reglas editables en `/reglas` (H-71, P2): colchón, reparto, alerta del dólar y topes, validados y
+  guardados por sesión (D16). El orquestador ya los usa (`lauraRules` → `src/lib/rules/store.ts`) y
+  Reiniciar los vuelve al seed. Probado en local: un tope diario mayor que el mensual se rechaza; ahorro
+  25% y tope de $2.000.000 se guardan y se ven arriba; Reiniciar vuelve a 20% y $8.000.000. En el chat
+  (P2 tocó `src/lib/agent/index.ts` y `router.ts` de P3, con su aviso): "¿me alcanza?" usa el colchón
+  editado (probado en local: con $500.000 responde "te quedan $670.000 por encima de tu colchón de
+  $500.000") y "deja siempre 300 mil" lo guarda cuando la IA está activa (sin IA esa frase no la
+  reconocen las regex; el colchón se cambia en `/reglas`). `/reglas` también lista los recordatorios creados desde el chat.
+- Comparador de perfiles en `/perfiles` (H-72, P2): el día del guion v2 (pago de USD 1.800 a $4.000 y
+  dólar a $4.200) con tres configuraciones de las mismas reglas. Equilibrada = la Laura del guion
+  (USD 270/360/750 → $3.000.000; alerta USD 220,25 → $925.050; prueba que lo compara). Cuidadosa: el
+  tope frena el reparto y no recibe aviso del dólar. Ahorradora: 40% de ahorro y alerta más chica. Usa
+  el motor real en memoria: no guarda nada ni toca la demo. Probado en local en computador y a 375 px.
+  Enlazada desde la página de inicio y en el README (P4). No entra al video: se lee mejor con calma.
+- Pruebas de propiedades del dinero (H-73, P2) en `src/lib/engine/dinero.property.test.ts`, con
+  `fast-check`: 1.500 casos al azar por propiedad comprueban que los topes nunca se pasan (lo recortado
+  vuelve al saldo; en dólares no se recorta), que el reparto del pago suma exacto al centavo y nunca
+  cambia más de lo que hay, que la alerta del dólar no toca lo apartado en sobres, que el colchón nunca
+  se toca y que dividir la cuenta cubre el total. Corren en `npm test` en menos de 1 s.
 
 ## En curso
 | Quién | Qué |
 |---|---|
-| P1 Mateo | H-04 clip real en Belo |
-| P2 Motor | Apoyo al flujo central y pruebas del dinero (H-14 ya está hecha) |
+| P1 Mateo | H-04 clip real en Belo; `BELO_MCP_TOKEN` en Vercel |
+| P2 Motor (Jose) | Mejoras aprobadas fuera del alcance (D17): H-70 `/reglas`, H-71 reglas editables, H-72 `/perfiles`, H-73 pruebas de propiedades. Carpetas nuevas, sin tocar el núcleo de D15; ver `docs/MEJORAS-P2.md` |
 | P3 Conversación | Variables de Twilio y Gemini en Vercel, probar WhatsApp en el teléfono; H-34 intérprete IA; #5 |
 | P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
 ## Roto o bloqueado
+- **Rediseño D15 (Mateo): fases 1 a 6 en `main`** (la 6: resumen quincenal). Fases 1 a 5 (la 5: conversación tipo amigo con
+  Gemini y barandales; **falta probarla con la llave real**, solo está probada con una IA falsa) (la 4: un día antes de que venza el
+  internet o el arriendo, el agente lo recuerda y propone pagarlo): el dólar se mueve desde el panel; al
+  llegar un pago en USDT, el agente propone repartirlo (15% impuestos y 20% ahorro en dólares, $3.000.000
+  a pesos para el mes y el resto libre en dólares), y si el dólar pasa 3% sobre el promedio propone
+  cambiar la mitad de lo libre. Laura aprueba con "sí, adelante". Si el dólar se mueve entre la
+  propuesta y el "sí", Belo cotiza con la tasa nueva: la pantalla de aprobación debería mostrarla. El saldo ocioso cada 4 h y el redondeo quedaron
+  apagados. `docs/GUION.md` va en la versión 2 con la historia nueva y las cifras que comprueba
+  `src/e2e/guion.test.ts`.
 - **Regla para probar (Mateo): en producción solo maneja la demo quien va a grabar; el
   resto prueba en local.** El estado de la demo vive en Supabase (D11) y se comparte entre el panel,
   el chat y `/aprobar`, así que dos personas a la vez se pisan (a las 3:30 p.m. un "1" de P4 no
@@ -74,11 +115,19 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   **Ojo:** probar en local solo aísla si tu `.env.local` no tiene `SUPABASE_URL` ni
   `SUPABASE_SERVICE_ROLE_KEY`. Con esas llaves, `npm run dev` lee y escribe la misma fila
   `demo_state` que producción. Para probar en local, déjalas vacías.
-- **El guion promete cosas que el código todavía no hace** (revisión de Mateo, 5:40 p.m.):
-  `BeloMcp` no existe (con `BELO_MODE=mcp` la app lanza error), el explicador es solo plantillas (la
-  IA únicamente interpreta frases) y Groq no está hecho. "Deja siempre 300 mil" responde que se
-  cambia desde el panel, pero el panel no tiene cómo cambiar el colchón. O se ajustan esas frases del
-  guion o se construye lo que falta.
+  **En camino (D16, P4, por confirmar con Mateo):** una Laura por sesión. Ya está el código (cookie
+  `demo_session`, una fila de `demo_state` por navegador) y probado en local con dos sesiones que no se
+  ven entre sí. Para activarlo en Vercel, Mateo corre la migración `003_demo_state_por_sesion.sql` en
+  Supabase y pone `DEMO_PER_SESSION=1`. WhatsApp sigue en la fila `laura`: quien graba abre
+  `/panel?modo=grabacion` y ese navegador (panel, chat y `/aprobar`) maneja la misma Laura que el
+  teléfono. `?modo=propia` lo devuelve a una Laura propia.
+- **Lo que el guion prometía de más (revisión de Mateo, 5:40 p.m.), al día a las 7:50 p.m.:**
+  `BeloMcp` ya existe (D14). El guion ya no dice que la IA redacta: dice que solo entiende y que las
+  respuestas salen de plantillas, y el bloque de Mateo habla de MCP. "Deja siempre 300 mil" ya
+  cambia el colchón (H-71, P2). Groq no está hecho (no se menciona en el guion).
+- **`/api/belo-mcp` está abierta en Vercel** (probado 7:37 p.m.: responde sin token). Cualquiera puede
+  crear y confirmar cotizaciones sobre la Laura compartida, y `/aprobar` muestra el código simulado.
+  Antes de grabar, poner `BELO_MCP_TOKEN` en Vercel (P1).
 - **Webhook de WhatsApp sin `after()`**: carga el estado, corre vigía y pipeline, envía por Twilio y
   llama a la IA antes de responder. Cronometrarlo en la prueba con el teléfono.
 - **Twilio y Gemini no están en Vercel** (P3): faltan `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
@@ -87,8 +136,14 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 - Issues abiertos: #20 facturas en el chat (P3) y #5 tipos desde `src/contratos` (P3).
 
 ## Decidido
-- "Apartar" en saldo ocioso = convertir a USDT, presentado como **ahorro en dólares** (D12, Mateo).
-  El texto de la propuesta ya lo dice (issue #17, P3).
+- ~~"Apartar" = convertir a USDT como ahorro en dólares (D12)~~ **reemplazada por D15** (8:10 p.m.):
+  Laura trabaja remoto y le pagan en dólares; el agente actúa en momentos que importan (reparte el
+  pago en sobres, avisa cuando el dólar está alto, recuerda pagos que vencen, resumen quincenal) sin
+  tocar el núcleo de la plata. Va por fases; hoy solo está la fase 1.
+- **El guion v1 cuenta la historia de D12** (saldo ocioso cada 4 h pasado a dólares). Cuando se
+  defina qué fases de D15 alcanzan a estar, P4 reescribe el bloque 0:15-1:35 y las cifras de pantalla.
+- El Belo simulado se usa por MCP con las herramientas de Belo; pasar a Belo real es cambiar el
+  transporte y el token (D14, Mateo).
 
 ## Próximos hitos
 | Hora | Hito |

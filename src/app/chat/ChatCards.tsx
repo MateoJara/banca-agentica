@@ -84,7 +84,10 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
     }
 
     case 'proposal': {
-      const context = card.lines.filter((l) => !l.startsWith('Te propongo') && !l.startsWith('Te quedarían'));
+      // Sin la línea de "Te propongo…" ni la de saldo (la tarjeta ya las muestra) y sin la viñeta del texto de WhatsApp
+      const context = card.lines
+        .filter((l) => !l.startsWith('Te propongo') && !l.startsWith('Te quedarían'))
+        .map((l) => l.replace(/^•\s*/, ''));
       const destino =
         card.action === 'transfer_belotag'
           ? `Enviar a ${card.belotag ?? 'tu contacto'}`
@@ -94,7 +97,7 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
               ? 'Pasar a pesos digitales (COLt)'
               : 'Apartar en tu sobre';
       return (
-        <Shell icon="spark" label={`Propuesta · ${card.title}`}>
+        <Shell icon="spark" label={card.title === 'Propuesta' ? 'Propuesta' : `Propuesta · ${card.title}`}>
           <div>
             <p className="belo-label text-belo-muted">Monto a movilizar</p>
             <p className="text-3xl font-extrabold tracking-tight">{formatMoney(card.amount)}</p>

@@ -1,6 +1,7 @@
 // Almacén de propuestas y operaciones. Por ahora en memoria del servidor, igual que el BeloMock
 // y el panel; la interfaz permite pasarlo a Supabase sin tocar el orquestador.
 import type { Operation, Proposal } from '@/contratos';
+import type { Bill } from '@/lib/engine/bills';
 import type { Envelope } from '@/lib/engine/goals';
 
 export interface OrchestratorStore {
@@ -19,6 +20,9 @@ export interface OrchestratorStore {
   setEnvelopes(userId: string, envelopes: Envelope[]): void;
   // H-22: marca que ya se avisó; devuelve false si ya estaba marcada (un solo aviso por propuesta)
   markReminded(proposalId: string): boolean;
+  // D15: recordatorios que Laura creó desde el chat
+  getBills(userId: string): Bill[];
+  setBills(userId: string, bills: Bill[]): void;
   nextId(prefix: string): string;
   reset(): void;
 }
@@ -31,6 +35,7 @@ export type StoreDump = {
   operations: Operation[];
   envelopes: [string, Envelope[]][];
   reminded: string[];
+  bills?: [string, Bill[]][]; // opcional: estados guardados antes de D15 no lo traen
   seq: number;
 };
 
@@ -40,6 +45,7 @@ export class MemoryStore implements OrchestratorStore {
   private operations = new Map<string, Operation>(); // por beloRef
   private envelopes = new Map<string, Envelope[]>(); // por usuario
   private reminded = new Set<string>(); // propuestas ya avisadas (H-22)
+  private bills = new Map<string, Bill[]>(); // recordatorios creados desde el chat (D15)
   private seq = 0;
 
   insertProposal(p: Proposal): boolean {
@@ -108,6 +114,14 @@ export class MemoryStore implements OrchestratorStore {
     return true;
   }
 
+  getBills(userId: string): Bill[] {
+    return structuredClone(this.bills.get(userId) ?? []);
+  }
+
+  setBills(userId: string, bills: Bill[]): void {
+    this.bills.set(userId, structuredClone(bills));
+  }
+
   nextId(prefix: string): string {
     this.seq += 1;
     return `${prefix}-${String(this.seq).padStart(3, '0')}`;
@@ -120,6 +134,7 @@ export class MemoryStore implements OrchestratorStore {
       operations: [...this.operations.values()],
       envelopes: [...this.envelopes.entries()],
       reminded: [...this.reminded],
+      bills: [...this.bills.entries()],
       seq: this.seq,
     });
   }
@@ -133,6 +148,7 @@ export class MemoryStore implements OrchestratorStore {
     for (const op of data.operations) this.operations.set(op.beloRef, structuredClone(op));
     for (const [userId, list] of data.envelopes) this.envelopes.set(userId, structuredClone(list));
     for (const id of data.reminded) this.reminded.add(id);
+    for (const [userId, list] of data.bills ?? []) this.bills.set(userId, structuredClone(list));
     this.seq = data.seq;
   }
 
@@ -142,6 +158,7 @@ export class MemoryStore implements OrchestratorStore {
     this.operations.clear();
     this.envelopes.clear();
     this.reminded.clear();
+    this.bills.clear();
     this.seq = 0;
   }
 }

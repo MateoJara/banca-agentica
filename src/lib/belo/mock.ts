@@ -4,10 +4,10 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import Decimal from 'decimal.js';
 import type { Currency, Money } from '@/contratos';
-import { LAURA_ID, lauraInitialState, type MockBeloState } from './laura';
-import type { Balance, BeloClient, Contact, Preview, TransferInput, Tx } from './types';
+import { INITIAL_FX, LAURA_ID, lauraInitialState, type MockBeloState } from './laura';
+import type { Balance, BeloClient, Contact, FxRate, Preview, TransferInput, Tx } from './types';
 
-// Tasa fija del mock: 1 USDT = 4.000 COLt. Sin comisiones (belotag no cobra en Belo real).
+// Tasa inicial del mock: 1 USDT = 4.000 COLt (el panel la mueve). Sin comisiones (belotag no cobra en Belo real).
 export const MOCK_COLT_PER_USDT = '4000';
 export const PREVIEW_TTL_MS = 15 * 60_000;
 // Las operaciones que crea el agente llevan este prefijo; el vigía no las cuenta como gastos de Laura
@@ -104,6 +104,26 @@ export class BeloMock implements BeloClient {
     return structuredClone(this.state(userId).balances);
   }
 
+  private fx(userId: string): FxRate {
+    const s = this.state(userId);
+    s.fx ??= { ...INITIAL_FX };
+    return s.fx;
+  }
+
+  async getFxRate(userId: string): Promise<FxRate> {
+    return structuredClone(this.fx(userId));
+  }
+
+  // Solo del mock: el panel de demo sube o baja el dólar. El promedio del mes no cambia.
+  setFxRate(userId: string, copPerUsdt: string): FxRate {
+    const rate = new Decimal(copPerUsdt);
+    if (!rate.isFinite() || rate.lte(0)) throw new Error('La tasa debe ser mayor que cero');
+    const fx = this.fx(userId);
+    fx.copPerUsdt = fmt(rate);
+    fx.at = this.now();
+    return structuredClone(fx);
+  }
+
   async listTransactions(userId: string, since?: string): Promise<Tx[]> {
     const txs = this.state(userId).transactions;
     const filtered = since ? txs.filter((t) => Date.parse(t.at) >= Date.parse(since)) : txs;
@@ -135,8 +155,10 @@ export class BeloMock implements BeloClient {
       const target = input.to.currency;
       if (!target || target === input.amount.currency) throw new Error('La conversión necesita otra moneda de destino');
       this.balance(input.userId, target); // valida que exista
-      rate = target === 'USDT' ? MOCK_COLT_PER_USDT : new Decimal(1).div(MOCK_COLT_PER_USDT).toString();
-      const converted = target === 'USDT' ? amount.div(MOCK_COLT_PER_USDT) : amount.mul(MOCK_COLT_PER_USDT);
+      // La tasa del momento (el panel de demo la puede mover). `rate` = pesos por 1 USDT, siempre.
+      const copPerUsdt = this.fx(input.userId).copPerUsdt;
+      rate = copPerUsdt;
+      const converted = target === 'USDT' ? amount.div(copPerUsdt) : amount.mul(copPerUsdt);
       credit = { amount: fmt(converted), currency: target };
       counterparty = target;
     } else {

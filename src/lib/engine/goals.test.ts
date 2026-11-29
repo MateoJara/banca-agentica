@@ -9,7 +9,7 @@ describe('H-13 metas', () => {
   it('progreso de una meta: Viaje va en 31%', () => {
     expect(goalPercent(viaje)).toBe(31);
     expect(goalsProgress([viaje, redondeo])).toEqual([
-      { id: 'env-viaje', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31 },
+      { id: 'env-viaje', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31, currency: 'COLt' },
     ]);
   });
 
@@ -26,9 +26,10 @@ describe('H-13 metas', () => {
 
   it('elige el sobre: el de la propuesta, o redondeo, o la primera meta', () => {
     const all = [viaje, redondeo];
-    expect(envelopeFor({ ruleType: 'idle_balance', to: { envelopeId: 'env-redondeo' } }, all)).toBe(redondeo);
-    expect(envelopeFor({ ruleType: 'round_up' }, all)).toBe(redondeo);
-    expect(envelopeFor({ ruleType: 'idle_balance' }, all)).toBe(viaje);
-    expect(envelopeFor({ ruleType: 'idle_balance', to: { envelopeId: 'no-existe' } }, all)).toBeUndefined();
+    const cop = { amount: '1000.00', currency: 'COLt' as const };
+    expect(envelopeFor({ ruleType: 'idle_balance', to: { envelopeId: 'env-redondeo' }, amount: cop }, all)).toBe(redondeo);
+    expect(envelopeFor({ ruleType: 'round_up', amount: cop }, all)).toBe(redondeo);
+    expect(envelopeFor({ ruleType: 'idle_balance', amount: cop }, all)).toBe(viaje);
+    expect(envelopeFor({ ruleType: 'idle_balance', to: { envelopeId: 'no-existe' }, amount: cop }, all)).toBeUndefined();
   });
 });

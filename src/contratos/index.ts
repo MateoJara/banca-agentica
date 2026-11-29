@@ -6,7 +6,21 @@ export type Currency = 'COLt' | 'USDT';
 export type Money = { amount: string; currency: Currency };
 
 // Regla que define Laura
-export type RuleType = 'idle_balance' | 'round_up' | 'payday' | 'daily_cap' | 'monthly_cap' | 'manual_transfer';
+export type RuleType =
+  | 'idle_balance'
+  | 'round_up'
+  | 'payday'
+  | 'income_split'
+  | 'fx_alert'
+  | 'bill_reminder'
+  | 'daily_cap'
+  | 'monthly_cap'
+  | 'manual_transfer';
+// income_split (D15): al llegar un pago en USDT, aparta % en sobres (se quedan en dólares) y cambia
+// el resto a pesos. Params: { taxPercent: "15", savePercent: "20", taxEnvelopeId, saveEnvelopeId, monthlyPesos? }
+// fx_alert (D15): si el dólar está sobre el promedio del mes, propone cambiar parte de los dólares libres.
+// Params: { minAboveAvgPercent: "3", convertPercent: "50", minFreeUsdt: "50" }
+// bill_reminder (D15): recuerda un pago fijo antes de que venza y propone pagarlo. Params: { daysBefore: "1" }
 // manual_transfer: pedido directo de Laura por el chat ("mándale…", "divide…", H-36). No es una regla
 // configurable: nunca va en la tabla rules, solo en proposals.rule_type (issue #14).
 export type Rule = {
@@ -25,7 +39,8 @@ export type WatchEvent =
   | { kind: 'expense_detected'; txId: string; amount: Money; at: string }
   | { kind: 'income_detected'; txId: string; amount: Money; at: string }
   | { kind: 'idle_balance'; available: Money; idleSince: string }
-  | { kind: 'round_up_batch'; at: string };
+  | { kind: 'round_up_batch'; at: string }
+  | { kind: 'fx_rate'; copPerUsdt: string; avg30d: string; at: string }; // D15: cambió la tasa del dólar
 
 // Estados de una propuesta u operación
 export type OpStatus =
@@ -65,6 +80,9 @@ export type Proposal = {
   idemKey: string; // userId + ruleType + periodo
   status: OpStatus;
   expiresAt: string;
+  // D15: lo que se abona a cada sobre cuando la operación termina en success (reparto del pago).
+  // Sin esto, se abona `amount` al sobre de `to.envelopeId` (o a la primera meta), como antes.
+  envelopes?: { envelopeId: string; amount: Money }[];
 };
 
 // Operación en Belo (o en el mock)
@@ -99,6 +117,9 @@ export type Command =
   | { type: 'help' }
   | { type: 'why' }
   | { type: 'goals' }
+  | { type: 'summary' } // D15: resumen de la quincena
+  // D15: "recuérdame pagar Netflix el 4". Recordatorio mensual; el monto es opcional
+  | { type: 'add_reminder'; name: string; dueDay: number; amount?: Money }
   | { type: 'answer'; option: 1 | 2 | 3 }
   | { type: 'can_afford'; amount: Money }
   | { type: 'set_rule'; rule: Pick<Rule, 'type' | 'params'> }

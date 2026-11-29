@@ -21,6 +21,9 @@ export const RULE_LABEL: Record<RuleType, string> = {
   idle_balance: 'Saldo ocioso',
   round_up: 'Redondeo',
   payday: 'Quincena',
+  income_split: 'Reparto del pago',
+  fx_alert: 'Alerta de tasa',
+  bill_reminder: 'Recordatorio de pago',
   daily_cap: 'Tope diario',
   monthly_cap: 'Tope mensual',
   manual_transfer: 'Pedido de Laura', // H-36, contrato #14 (P1)

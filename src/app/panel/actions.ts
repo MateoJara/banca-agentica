@@ -14,7 +14,15 @@ import { analyzeInvoice, type InvoiceAnalysis } from '@/lib/invoices';
 import { MAX_INVOICE_CHARS } from '@/lib/invoices/extract';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
-import { advanceClock, MAX_ADVANCE_HOURS, resetDemo, simulateInputSchema, simulateTransaction } from './demo';
+import {
+  advanceClock,
+  dollarRateSchema,
+  MAX_ADVANCE_HOURS,
+  resetDemo,
+  setDollarRate,
+  simulateInputSchema,
+  simulateTransaction,
+} from './demo';
 
 // Solo se vuelve a páginas de la app, nunca a una dirección que llegue en el formulario
 const RETURN_TO = ['/panel', '/historial'] as const;
@@ -131,6 +139,18 @@ export async function rejectProposalAction(formData: FormData): Promise<void> {
     error = e instanceof Error ? e.message : 'No se pudo rechazar';
   }
   back(error, returnTo);
+}
+
+// Fase 1 del rediseño: el presentador sube o baja el dólar para mostrar las alertas de tasa
+export async function dollarRateAction(formData: FormData): Promise<void> {
+  const parsed = dollarRateSchema.safeParse(String(formData.get('rate') ?? ''));
+  if (!parsed.success) back(parsed.error.issues[0]?.message ?? 'Tasa inválida');
+  back(
+    await run(
+      async () => runPipeline(LAURA_ID, await setDollarRate(parsed.data)),
+      'No se pudo mover el dólar',
+    ),
+  );
 }
 
 export async function resetAction(): Promise<void> {

@@ -4,14 +4,19 @@
 // No va en index.ts para no crear un ciclo: agent → orchestrator/index, y pipeline → agent.
 import type { Proposal, Rule, WatchEvent } from '@/contratos';
 import { getBelo, type BeloClient, type Tx } from '@/lib/belo';
-import { announceProposal, explainResult, formatMoney, getNotifier } from '@/lib/agent';
+import { announceProposal, billNoticeText, explainResult, formatMoney, getNotifier, summaryFor } from '@/lib/agent';
 import type { ChatCard } from '@/lib/agent/cards';
 import { reminderCard } from '@/lib/agent/card-builders';
 import { evaluateIdleBalance, type ProposalDraft } from '@/lib/engine/idle-balance';
+import Decimal from 'decimal.js';
+import { dueNotices, evaluateBillReminders, type Bill } from '@/lib/engine/bills';
+import { evaluateFxAlert } from '@/lib/engine/fx-alert';
+import { evaluateIncomeSplit } from '@/lib/engine/income-split';
+import { isSummaryDay, periodOf } from '@/lib/engine/summary';
 import { evaluatePayday } from '@/lib/engine/payday';
 import { evaluateRoundUpBatch, type Expense } from '@/lib/engine/round-up';
 import { nowIso } from '@/lib/watcher/clock';
-import { getOrchestrator, lauraRules } from './index';
+import { getOrchestrator, lauraBills, lauraRules } from './index';
 import type { Orchestrator } from './orchestrator';
 
 export type PipelineDeps = {
@@ -21,6 +26,8 @@ export type PipelineDeps = {
   now: () => string;
   announce: (p: Proposal) => Promise<unknown>;
   notify: (userId: string, text: string, card?: ChatCard) => Promise<unknown>;
+  bills?: (userId: string) => Bill[]; // pagos fijos (D15); sin ellos no hay recordatorios
+  summary?: (userId: string) => Promise<string>; // resumen de la quincena (D15)
 };
 
 export type PipelineResult = {
@@ -72,11 +79,50 @@ export async function processWatchEvents(
         const idle = ruleOf('idle_balance');
         const roundUp = ruleOf('round_up');
         const payday = ruleOf('payday');
+        const incomeSplit = ruleOf('income_split');
 
-        if (event.kind === 'idle_balance' && idle) {
+        const fxAlert = ruleOf('fx_alert');
+        if (event.kind === 'fx_rate' && fxAlert && !orchestrator.pendingProposal(userId)) {
+          // D15: dólar alto → cambiar parte de los dólares libres. Los sobres en USDT no se tocan.
+          const usdt = balances.find((b) => b.currency === 'USDT');
+          const reserved = orchestrator
+            .envelopes(userId)
+            .filter((e) => e.currency === 'USDT')
+            .reduce((sum, e) => sum.plus(e.balance), new Decimal(0));
+          draft = evaluateFxAlert({
+            userId,
+            rule: fxAlert,
+            event,
+            usdtBalance: { amount: usdt?.available ?? '0.00', currency: 'USDT' },
+            reservedUsdt: reserved.toFixed(2),
+            now,
+            existingIdemKeys,
+          });
+        } else if (event.kind === 'idle_balance' && idle) {
           draft = evaluateIdleBalance({ userId, event, rule: idle, now, existingIdemKeys });
         } else if (event.kind === 'round_up_batch' && roundUp) {
           draft = evaluateRoundUpBatch({ userId, rule: roundUp, expenses: expensesFrom(txs), balance, now, existingIdemKeys });
+        } else if (event.kind === 'income_detected' && event.amount.currency === 'USDT' && incomeSplit) {
+          // D15: el pago en dólares se reparte en sobres y lo del mes pasa a pesos a la tasa de hoy
+          const usdt = balances.find((b) => b.currency === 'USDT');
+          const fx = await belo.getFxRate(userId);
+          draft = evaluateIncomeSplit({
+            userId,
+            rule: incomeSplit,
+            event,
+            usdtBalance: { amount: usdt?.available ?? '0.00', currency: 'USDT' },
+            copPerUsdt: fx.copPerUsdt,
+            existingIdemKeys,
+          });
+          // El reparto del pago no se pierde: si había otra propuesta esperando, se deja vencida y se avisa
+          if (draft) {
+            for (const old of orchestrator.supersedePending(userId)) {
+              result.expired.push(old);
+              await deps
+                .notify(userId, `Dejé de lado la propuesta de ${formatMoney(old.amount)} para que veas primero tu pago. No se movió nada.`)
+                .catch((e) => result.errors.push(`aviso: ${messageOf(e)}`));
+            }
+          }
         } else if (event.kind === 'income_detected' && payday) {
           draft = evaluatePayday({ userId, rule: payday, event, balance, existingIdemKeys });
         }
@@ -92,6 +138,56 @@ export async function processWatchEvents(
         result.created.push(proposal);
         await deps.announce(proposal).catch((e) => result.errors.push(`anuncio ${proposal!.id}: ${messageOf(e)}`));
       }
+    }
+  }
+
+  // D15: el 15 y el último día del mes, el resumen de la quincena sale solo, una vez
+  if (deps.summary && isSummaryDay(now) && orchestrator.markOnce(`summary:${userId}:${periodOf(now).key}`)) {
+    try {
+      await deps.notify(userId, await deps.summary(userId));
+    } catch (e) {
+      result.errors.push(`resumen: ${messageOf(e)}`);
+    }
+  }
+
+  // D15: recordatorio de pago. Corre siempre (no necesita un evento) pero solo si Laura no tiene otra
+  // propuesta esperando respuesta: así un "sí, adelante" nunca queda ambiguo y no se le amontonan mensajes.
+  const billRule = ruleOf('bill_reminder');
+  if (billRule && deps.bills && !orchestrator.pendingProposal(userId)) {
+    let proposal: Proposal | null = null;
+    try {
+      const balances = await belo.getBalances(userId);
+      const colt = balances.find((b) => b.currency === 'COLt');
+      const draft = evaluateBillReminders({
+        userId,
+        rule: billRule,
+        bills: deps.bills(userId),
+        balance: { amount: colt?.available ?? '0.00', currency: 'COLt' },
+        now,
+        existingIdemKeys: orchestrator.existingIdemKeys(userId),
+      });
+      proposal = draft && orchestrator.createProposal(draft);
+    } catch (e) {
+      result.errors.push(`recordatorio: ${messageOf(e)}`);
+    }
+    if (proposal) {
+      result.created.push(proposal);
+      await deps.announce(proposal).catch((e) => result.errors.push(`anuncio ${proposal!.id}: ${messageOf(e)}`));
+    }
+  }
+
+  // D15: pagos que solo se avisan (Netflix, en dólares o sin belotag), una vez por vencimiento
+  if (billRule && deps.bills) {
+    try {
+      const { daysBefore } = billRule.params;
+      const notices = dueNotices(deps.bills(userId), now, Number(daysBefore ?? '1'));
+      for (const { bill, dueDate, days } of notices) {
+        if (!orchestrator.markOnce(`bill-notice:${userId}:${bill.id}:${dueDate}`)) continue;
+        const fx = bill.currency === 'USDT' ? await belo.getFxRate(userId) : undefined;
+        await deps.notify(userId, billNoticeText(bill, dueDate, days, fx));
+      }
+    } catch (e) {
+      result.errors.push(`aviso de pago: ${messageOf(e)}`);
     }
   }
 
@@ -120,5 +216,7 @@ export function runPipeline(userId: string, events: readonly WatchEvent[]): Prom
     now: nowIso,
     announce: announceProposal,
     notify: (uid, text, card) => getNotifier().notify(uid, text, card),
+    bills: (uid) => [...lauraBills(uid), ...getOrchestrator().customBills(uid)],
+    summary: summaryFor,
   });
 }

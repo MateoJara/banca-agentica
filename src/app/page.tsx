@@ -16,24 +16,31 @@ const REPO_URL = 'https://github.com/MateoJara/banca-agentica';
 const PASOS = [
   {
     n: '1',
-    title: 'Mueve el reloj',
-    text: 'En el panel pulsa Reiniciar demo y luego +4 h reloj. El agente detecta que el saldo lleva horas quieto.',
+    title: 'Simula el pago',
+    text: 'En el panel pulsa Reiniciar demo y simula un Ingreso en Dólares (USDT) de 1800: es el pago de Laura.',
     href: '/panel',
     cta: 'Ir al panel',
   },
   {
     n: '2',
     title: 'Responde la propuesta',
-    text: 'En el chat llega la propuesta con la regla, la cuenta y cuánto te queda. Escribe "sí, adelante".',
+    text: 'En el chat llega la propuesta para repartir el pago. Responde "sí, adelante", abre el link y aprueba con el código del correo simulado.',
     href: '/chat',
     cta: 'Ir al chat',
   },
   {
     n: '3',
-    title: 'Aprueba en Belo',
-    text: 'Abre el link, escribe el código del correo simulado y vuelve al chat. Prueba "por qué", "metas" o "¿me alcanza para 280 mil?".',
+    title: 'Mueve el dólar',
+    text: 'En el panel sube el dólar a $4.200: llega la alerta de tasa. Con Adelantar 24 h llega el recordatorio del internet.',
+    href: '/panel',
+    cta: 'Ir al panel',
+  },
+  {
+    n: '4',
+    title: 'Escríbele como a un amigo',
+    text: 'O prueba "por qué", "metas", "resumen" o "¿me alcanza para 280 mil?". También puedes hablarle con el micrófono.',
     href: '/chat',
-    cta: 'Ver el resultado',
+    cta: 'Ir al chat',
   },
 ];
 
@@ -53,8 +60,10 @@ export default async function Home() {
             Ahorra <span className="text-belo-mint">sin abrir</span> otra app
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-white/75">
-            Un agente que ahorra por Laura desde WhatsApp. Ella fija las reglas, cada operación se aprueba en Belo con
-            link y código, y el agente explica qué hizo, por qué y con cuánta plata.
+            Un agente que le ayuda a Laura con su plata desde WhatsApp. Le pagan en dólares: el agente le propone
+            repartir el pago entre impuestos, ahorro y lo del mes, le avisa cuando el dólar está alto y le recuerda sus
+            pagos. Ella fija las reglas, cada operación se aprueba en Belo con link y código, y el agente explica qué
+            hizo, por qué y con cuánta plata.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/chat" className="belo-btn belo-btn-white !px-7 !py-3 !text-base">
@@ -71,7 +80,7 @@ export default async function Home() {
         <div className="mx-auto max-w-[1100px] space-y-10">
           <section aria-label="Cómo probarlo">
             <h2 className="belo-display text-4xl sm:text-5xl">Cómo probarlo</h2>
-            <ol className="mt-5 grid gap-4 md:grid-cols-3">
+            <ol className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               {PASOS.map((p) => (
                 <li key={p.n} className="belo-card flex flex-col p-6">
                   <span className="grid size-9 place-items-center rounded-full bg-belo-violet font-bold text-white">{p.n}</span>
@@ -83,6 +92,21 @@ export default async function Home() {
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section aria-label="Reglas" className="grid gap-4 sm:grid-cols-2">
+            <Link href="/reglas" className="belo-card block p-6 no-underline hover:border-belo-violet">
+              <h2 className="text-lg font-bold">Tus reglas →</h2>
+              <p className="mt-1 text-sm text-belo-muted">
+                Qué hace el agente con la plata, qué siempre pregunta y qué nunca hace. Aquí las cambias.
+              </p>
+            </Link>
+            <Link href="/perfiles" className="belo-card block p-6 no-underline hover:border-belo-violet">
+              <h2 className="text-lg font-bold">Tres maneras de poner las reglas →</h2>
+              <p className="mt-1 text-sm text-belo-muted">
+                El mismo día de Laura con tres perfiles, lado a lado. Solo para ver.
+              </p>
+            </Link>
           </section>
 
           <section aria-label="Saldos de Laura" className="grid gap-4 md:grid-cols-[1.4fr_1fr]">

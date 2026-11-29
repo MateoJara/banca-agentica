@@ -22,6 +22,7 @@ export type GoalProgress = {
   saved: string;
   target: string;
   percent: number;
+  currency: Currency;
   deadline?: string;
 };
 
@@ -44,16 +45,21 @@ export function goalsProgress(envelopes: readonly Envelope[]): GoalProgress[] {
       saved: e.balance,
       target: e.target!,
       percent: goalPercent(e),
+      currency: e.currency,
       ...(e.deadline ? { deadline: e.deadline } : {}),
     }));
 }
 
 // A qué sobre va lo apartado: el que diga la propuesta; si no, el redondeo va al sobre de redondeo
 // y lo demás a la primera meta. [por confirmar] con P1/P4 para el guion de la demo.
-export function envelopeFor(p: Pick<Proposal, 'ruleType' | 'to'>, envelopes: readonly Envelope[]): Envelope | undefined {
+export function envelopeFor(
+  p: Pick<Proposal, 'ruleType' | 'to' | 'amount'>,
+  envelopes: readonly Envelope[],
+): Envelope | undefined {
   if (p.to?.envelopeId) return envelopes.find((e) => e.id === p.to!.envelopeId);
   const kind = p.ruleType === 'round_up' ? 'round_up' : 'goal';
-  return envelopes.find((e) => e.kind === kind);
+  // La primera meta en la misma moneda (D15: el sobre Ahorro va en dólares, Viaje en pesos)
+  return envelopes.find((e) => e.kind === kind && e.currency === p.amount.currency);
 }
 
 // Suma el monto al sobre. Solo en la misma moneda: los sobres se llevan en pesos.

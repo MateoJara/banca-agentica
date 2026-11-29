@@ -5,7 +5,7 @@
 import Decimal from 'decimal.js';
 import { z } from 'zod';
 import type { Currency, WatchEvent } from '@/contratos';
-import { getBelo, getBeloMock, LAURA_ID, type Balance, type Tx } from '@/lib/belo';
+import { getBelo, getBeloMock, LAURA_ID, type Balance, type FxRate, type Tx } from '@/lib/belo';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import { watcherConfigFromRules } from '@/lib/rules/store';
 import { advance, nowIso, resetClock } from './clock';
@@ -118,8 +118,24 @@ export async function simulateTransaction(input: SimulateInput): Promise<WatchEv
   return runWatcher();
 }
 
+// El panel sube o baja el dólar del mock y corre el vigía (las alertas de tasa llegan en la fase 3)
+export const dollarRateSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/\./g, '').replace(',', '.')) // admite "4.200" y "4200,50"
+  .pipe(z.string().regex(/^\d{3,5}(\.\d{1,2})?$/, 'La tasa va en pesos por dólar, por ejemplo 4200'));
+
+export async function setDollarRate(copPerUsdt: string): Promise<WatchEvent[]> {
+  const fx = getBeloMock().setFxRate(LAURA_ID, dollarRateSchema.parse(copPerUsdt));
+  const events = await runWatcher();
+  const event: WatchEvent = { kind: 'fx_rate', copPerUsdt: fx.copPerUsdt, avg30d: fx.avg30d, at: fx.at };
+  state().events = [event, ...state().events].slice(0, MAX_EVENTS);
+  return [...events, event];
+}
+
 export type DemoSnapshot = {
   clock: string;
+  fx: FxRate;
   balances: Balance[];
   transactions: Tx[]; // más reciente primero
   events: WatchEvent[]; // más reciente primero
@@ -127,7 +143,11 @@ export type DemoSnapshot = {
 
 export async function getDemoSnapshot(): Promise<DemoSnapshot> {
   const belo = getBeloMock();
-  const [balances, txs] = await Promise.all([belo.getBalances(LAURA_ID), belo.listTransactions(LAURA_ID)]);
+  const [balances, txs, fx] = await Promise.all([
+    belo.getBalances(LAURA_ID),
+    belo.listTransactions(LAURA_ID),
+    belo.getFxRate(LAURA_ID),
+  ]);
   const transactions = txs.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  return { clock: nowIso(), balances, transactions, events: structuredClone(state().events) };
+  return { clock: nowIso(), fx, balances, transactions, events: structuredClone(state().events) };
 }

@@ -72,6 +72,6 @@ describe('facturas en el chat (issue #20)', () => {
   it('sin analyzeInvoice en las dependencias, el texto largo se trata como cualquier otro', async () => {
     const { deps } = makeDeps();
     delete deps.analyzeInvoice;
-    expect(await handleMessage(msg(SAMPLE_INVOICES.normal), deps)).toContain('No te entendí');
+    expect(await handleMessage(msg(SAMPLE_INVOICES.normal), deps)).toContain('no te lo entendí');
   });
 });

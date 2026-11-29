@@ -1,81 +1,114 @@
-// Reglas de Laura que se pueden editar desde /reglas. Arrancan del seed (lauraSeed) y viajan con el
-// estado compartido de la demo (Supabase, D11), igual que el orquestador y el vigía. Reiniciar la
-// demo las devuelve al seed. La IA nunca llama esto: solo lo usan las acciones del servidor de /reglas.
+// H-71 Reglas editables de Laura. Guarda solo lo que ella cambió (parámetros sobre las reglas del
+// seed) en el estado de la demo, así cada sesión tiene las suyas (D16) y WhatsApp usa la fila `laura`.
+// Sin cambios, getRules devuelve exactamente las reglas del seed que ya están en main.
 import type { Rule, RuleType } from '@/contratos';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import { lauraSeed } from '@/lib/db/seed-data';
-import { isEditable, validateParams } from './schema';
+import { crossCheck, EDITABLE, EDITABLE_FIELDS, RulesEditSchema, type EditableField } from './edit';
 
-type Shared = { rules?: Rule[] };
-const globalForRules = globalThis as unknown as { rulesShared?: Shared };
+// Lo que Laura cambió: tipo de regla → parámetros nuevos
+type Overrides = Partial<Record<RuleType, Record<string, string>>>;
 
-function shared(): Shared {
-  globalForRules.rulesShared ??= {};
-  return globalForRules.rulesShared;
+const globalForRules = globalThis as unknown as { rulesOverrides?: Overrides };
+
+function overrides(): Overrides {
+  globalForRules.rulesOverrides ??= {};
+  return globalForRules.rulesOverrides;
 }
 
-function seedRules(): Rule[] {
-  return lauraSeed().rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` }));
+function seedRules(userId: string): Rule[] {
+  const seed = lauraSeed();
+  return seed.user.id === userId ? seed.rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` })) : [];
 }
 
-// Estado compartido entre instancias: undefined = arranque en frío o reinicio (vuelve al seed)
+// Las reglas con lo que Laura cambió encima. El orquestador, el pipeline y /reglas leen de aquí.
+export function getRules(userId: string): Rule[] {
+  const o = overrides();
+  return seedRules(userId).map((r) => (o[r.type] ? { ...r, params: { ...r.params, ...o[r.type] } } : r));
+}
+
+// Valores actuales de los campos editables (para llenar el formulario)
+export function currentValues(userId: string): Partial<Record<EditableField, string>> {
+  const rules = getRules(userId);
+  const out: Partial<Record<EditableField, string>> = {};
+  for (const f of EDITABLE_FIELDS) {
+    const { rule, param } = EDITABLE[f];
+    const v = rules.find((r) => r.type === rule)?.params[param];
+    if (v !== undefined) out[f] = v;
+  }
+  return out;
+}
+
+export type UpdateResult = { ok: true; changed: EditableField[] } | { ok: false; errors: string[] };
+
+export function updateRules(userId: string, input: Record<string, string | undefined>): UpdateResult {
+  if (seedRules(userId).length === 0) return { ok: false, errors: ['Usuario desconocido.'] };
+  // Los campos vacíos no cambian nada
+  const filled = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined && v.trim() !== ''));
+  const parsed = RulesEditSchema.safeParse(filled);
+  if (!parsed.success) return { ok: false, errors: parsed.error.issues.map((i) => `${labelOf(i.path[0])}: ${i.message}`) };
+
+  const current = currentValues(userId);
+  // El formulario manda todos los campos llenos: solo cuenta lo que de verdad cambió
+  const changes = Object.fromEntries(
+    Object.entries(parsed.data as Partial<Record<EditableField, string>>).filter(
+      ([f, v]) => v !== undefined && current[f as EditableField] !== v,
+    ),
+  ) as Partial<Record<EditableField, string>>;
+  const merged = { ...current, ...changes };
+  const errors = crossCheck(merged);
+  if (errors.length > 0) return { ok: false, errors };
+
+  const o = overrides();
+  const changed: EditableField[] = [];
+  for (const f of EDITABLE_FIELDS) {
+    const value = changes[f];
+    if (value === undefined) continue;
+    const { rule, param } = EDITABLE[f];
+    o[rule] = { ...o[rule], [param]: value };
+    changed.push(f);
+  }
+  return { ok: true, changed };
+}
+
+// Vuelve todo al seed (Reiniciar del panel, vía resetOrchestrator)
+export function resetRules(): void {
+  globalForRules.rulesOverrides = {};
+}
+
+function labelOf(key: PropertyKey | undefined): string {
+  return typeof key === 'string' && key in EDITABLE ? EDITABLE[key as EditableField].label : 'Dato';
+}
+
+// Solo se aceptan parámetros de campos editables al cargar: un estado viejo o raro no mete reglas nuevas
+function sanitize(data: unknown): Overrides {
+  const out: Overrides = {};
+  if (!data || typeof data !== 'object') return out;
+  const fieldOf = new Map(EDITABLE_FIELDS.map((f) => [`${EDITABLE[f].rule}.${EDITABLE[f].param}`, f]));
+  for (const [rule, params] of Object.entries(data as Record<string, unknown>)) {
+    if (!params || typeof params !== 'object') continue;
+    for (const [param, value] of Object.entries(params as Record<string, unknown>)) {
+      const field = fieldOf.get(`${rule}.${param}`);
+      if (!field || typeof value !== 'string') continue;
+      // Mismo formato que al guardar: un valor mal formado se descarta y queda el del seed
+      const parsed = RulesEditSchema.shape[field].safeParse(value);
+      if (!parsed.success || parsed.data !== value) continue;
+      const r = rule as RuleType;
+      out[r] = { ...out[r], [param]: value };
+    }
+  }
+  return out;
+}
+
 registerDemoPart('rules', {
-  dump: () => shared().rules && structuredClone(shared().rules),
+  dump: () => structuredClone(overrides()),
   load: (data) => {
-    shared().rules = data ? structuredClone(data as Rule[]) : undefined;
+    globalForRules.rulesOverrides = sanitize(data);
   },
 });
 
-export class RuleError extends Error {}
-
-/** Reglas de la persona (copia). Las de otros usuarios no existen en la demo. */
-export function getRules(userId: string): Rule[] {
-  const list = (shared().rules ??= seedRules());
-  return structuredClone(list.filter((r) => r.userId === userId));
-}
-
-export type RuleChange = { params?: Record<string, unknown>; active?: boolean };
-
-/**
- * Aplica cambios a una o varias reglas de forma atómica: si algo no valida, no se guarda nada.
- * Lanza RuleError con un mensaje para mostrar. Devuelve las reglas ya guardadas.
- */
-export function saveRules(userId: string, changes: { type: RuleType; change: RuleChange }[]): Rule[] {
-  const current = (shared().rules ??= seedRules());
-  const draft = structuredClone(current);
-
-  for (const { type, change } of changes) {
-    if (!isEditable(type)) throw new RuleError('Esa regla no se edita aquí');
-    const rule = draft.find((r) => r.userId === userId && r.type === type);
-    if (!rule) throw new RuleError('No encontré esa regla');
-    if (change.params) {
-      const checked = validateParams(type, { ...rule.params, ...change.params });
-      if (!checked.ok) throw new RuleError(checked.error);
-      rule.params = checked.params;
-    }
-    if (change.active !== undefined) rule.active = change.active;
-  }
-
-  // El tope diario no puede pasar del mensual (se revisa con todos los cambios ya aplicados)
-  const cap = (t: 'daily_cap' | 'monthly_cap') =>
-    Number(draft.find((r) => r.userId === userId && r.type === t)?.params.amount ?? NaN);
-  if (cap('daily_cap') > cap('monthly_cap')) throw new RuleError('El tope diario no puede ser mayor que el mensual');
-
-  shared().rules = draft;
-  return structuredClone(draft.filter((r) => r.userId === userId));
-}
-
-/** Cambia los parámetros y/o pausa una regla. */
-export function saveRule(userId: string, type: RuleType, change: RuleChange): Rule {
-  return saveRules(userId, [{ type, change }]).find((r) => r.type === type)!;
-}
-
-/** Vuelve las reglas al seed (Reiniciar demo). */
-export function resetRules(): void {
-  shared().rules = undefined;
-}
-
-/** Configuración del vigía que sale de las reglas activas (horas quieto y hora del lote). */
+// Configuración del vigía que sale de las reglas activas (horas quieto del saldo ocioso y hora del lote
+// de redondeo). Si la regla está apagada (D15) o no existe, el vigía usa su valor por defecto.
 export function watcherConfigFromRules(userId: string): { idleHours?: string; batchAt?: string } {
   const rules = getRules(userId).filter((r) => r.active);
   return {

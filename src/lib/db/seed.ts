@@ -12,6 +12,9 @@ export async function seedLaura(db: SupabaseClient): Promise<void> {
 
   // Al borrar el usuario se borra en cascada todo lo suyo (reglas, sobres, propuestas, mensajes...)
   check((await db.from('users').delete().eq('id', userId)).error, 'borrar usuario');
+  // demo_state ya no cuelga de users (migración 003, D16): su fila se borra aparte para que la demo
+  // arranque con el seed nuevo. Las filas de otros navegadores ("s:<uuid>") no se tocan.
+  check((await db.from('demo_state').delete().eq('user_id', userId)).error, 'borrar estado de la demo');
 
   check(
     (await db.from('users').insert({ ...seed.user, sim_now: seed.simNow })).error,

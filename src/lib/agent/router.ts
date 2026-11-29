@@ -2,11 +2,12 @@
 // el mismo texto de entrada produce el mismo texto de salida en ambos canales.
 // No mueve plata: solo lee el saldo a través de las dependencias que recibe.
 import Decimal from 'decimal.js';
-import type { Command, InboundMessage, Money, Rule } from '@/contratos';
+import type { Command, InboundMessage, Money } from '@/contratos';
 import type { ChatCard } from './cards';
 import { formatMoney } from '@/lib/format';
 import { parseAmountCop } from './amount';
 import type { GoalProgress } from '@/lib/engine/goals';
+import type { ConverseResult } from './conversation';
 import type { Interpreted } from './interpreter';
 import { invoiceReply, looksLikeInvoice, type InvoiceDeps } from './invoice-chat';
 import {
@@ -28,14 +29,22 @@ export type RouterDeps = {
   explainLatest?(userId: string): Promise<string | undefined>;
   /** Colchón de la persona en pesos, string decimal ("300000"), para "¿me alcanza?" (H-33). */
   getCushion(userId: string): Promise<string>;
+  /** "Deja siempre 300 mil": guarda el colchón en las reglas editables (H-71, P2) y devuelve la confirmación. */
+  setCushion?(userId: string, amount: Money): Promise<string>;
   /** Intérprete IA (H-34) para frases que las regex no entienden. null = no entendió o falló. */
   interpret?(text: string): Promise<Interpreted | null>;
   /** Metas con su avance (H-13, orquestador de P2). */
   getGoals?(userId: string): Promise<GoalProgress[]>;
+  /** Guarda un recordatorio de pago y devuelve la confirmación (D15). */
+  addReminder?(userId: string, r: { name: string; dueDay: number; amount?: Money }): Promise<string>;
+  /** Resumen de la quincena ya redactado (D15). */
+  getSummary?(userId: string): Promise<string>;
+  /** Conversación tipo amigo con IA (D15 fase 5). null = la IA no respondió o no pasó los barandales. */
+  converse?(userId: string, text: string): Promise<ConverseResult | null>;
   /** Envíos y dividir la cuenta (H-36, orquestador de P2). Opcional mientras no exista. */
   proposeTransfer?(userId: string, cmd: TransferCommand): Promise<TransferResult>;
-  /** Reglas de la persona, para el comando "reglas". Opcional. */
-  getRules?(userId: string): Promise<Rule[]>;
+  /** Lo que el agente propone con las reglas de hoy, en frases (describeRules), para el comando "reglas". Opcional. */
+  getRulesSummary?(userId: string): Promise<string[]>;
   /** Deja una tarjeta junto a la respuesta (solo la dibuja el chat web; WhatsApp recibe el texto). */
   card?(card: ChatCard): void;
   /** Lee una cuenta de cobro pegada (H-40 y H-41, P4). Opcional: sin esto, el texto largo no se entiende. */
@@ -46,10 +55,11 @@ export const SIN_METAS = 'Todavía no tienes metas. Puedes crearlas desde el pan
 
 function goalsText(goals: GoalProgress[]): string {
   if (goals.length === 0) return SIN_METAS;
-  const cop = (a: string) => formatMoney({ amount: a, currency: 'COLt' });
+  // Cada meta en su moneda (D15: el ahorro va en dólares). Datos sin moneda = pesos.
+  const money = (a: string, c: GoalProgress['currency'] = 'COLt') => formatMoney({ amount: a, currency: c });
   return (
     'Tus metas:\n' +
-    goals.map((g) => `• ${g.name}: ${cop(g.saved)} de ${cop(g.target)} (${g.percent}%)`).join('\n')
+    goals.map((g) => `• ${g.name}: ${money(g.saved, g.currency)} de ${money(g.target, g.currency)} (${g.percent}%)`).join('\n')
   );
 }
 
@@ -60,6 +70,8 @@ export const MENU =
   '• *saldo*: cuánto tienes disponible\n' +
   '• *metas*: cómo van tus ahorros\n' +
   '• *reglas*: lo que el agente puede proponer, con tus límites\n' +
+  '• *resumen*: cómo te fue en la quincena\n' +
+  '• *recuérdame pagar Netflix el 4*: te aviso un día antes\n' +
   '• *por qué*: la cuenta de mi última propuesta\n' +
   '• *¿me alcanza para 280 mil?*: si puedes gastar sin tocar tu colchón\n' +
   '• *menú*: ver esta lista\n' +
@@ -73,7 +85,7 @@ export const AYUDA =
   'te lo propongo con la cuenta hecha. Nada se mueve sin que lo apruebes en Belo.\n\n' +
   MENU;
 
-export const NO_ENTENDI = 'No te entendí. ' + MENU;
+export const NO_ENTENDI = 'Uy, eso no te lo entendí. ' + MENU;
 
 export const SIN_PROPUESTA = 'No tienes ninguna propuesta pendiente en este momento.';
 
@@ -97,6 +109,13 @@ export function parseCommand(text: string | undefined): Command {
   if (/^(menu|opciones|comandos|hola|buenas|inicio)$/.test(t)) return { type: 'menu' };
   if (/^(ayuda|help|como funcionas)$/.test(t)) return { type: 'help' };
   if (/^(mis |ver )?(metas|sobres|ahorros)$/.test(t) || t === 'como van mis metas') return { type: 'goals' };
+  if (/^(mi |el |ver |dame (el |mi )?)?resumen( de (la|mi) quincena)?$/.test(t) || t === 'como me fue') return { type: 'summary' };
+  // "recuérdame pagar Netflix el 4" / "recuérdame el internet cada 30" (sin monto; con monto lo entiende la IA)
+  const rem = /^recuerdame (?:pagar |el pago de |que tengo que pagar )?(?:el |la )?(.{2,40}?) (?:el|cada) (?:dia )?(\d{1,2})(?: de cada mes)?$/.exec(t);
+  if (rem && Number(rem[2]) >= 1 && Number(rem[2]) <= 31) {
+    const name = rem[1].replace(/^./, (c) => c.toUpperCase());
+    return { type: 'add_reminder', name, dueDay: Number(rem[2]) };
+  }
   if (/^(por que|porque|explicame|explica|y eso)( me (lo )?propones| eso)?$/.test(t)) return { type: 'why' };
   const answer = parseAnswer(t);
   if (answer) return { type: 'answer', option: answer };
@@ -152,24 +171,12 @@ function canAffordText(balances: Money[], amount: Money, cushionText: string): s
 
 export { formatMoney };
 
-/** "Tus reglas activas": lee las reglas que Laura fijó (en /reglas) y las cuenta en una lista. */
-export function rulesText(rules: readonly Rule[]): string {
-  const cop = (a: string) => formatMoney({ amount: a, currency: 'COLt' });
-  const active = rules.filter((r) => r.active);
-  const lines: string[] = [];
-  const idle = active.find((r) => r.type === 'idle_balance');
-  if (idle) {
-    lines.push(
-      `• *Saldo ocioso*: aparta el ${idle.params.percent}% de lo que pase de ${cop(idle.params.cushion)} si el saldo lleva ${idle.params.idleHours} h quieto`,
-    );
+/** "Tus reglas": las frases de lo que el agente propone hoy, con los números de Laura, y dónde cambiarlas. */
+export function rulesText(lines: readonly string[]): string {
+  if (lines.length === 0) {
+    return 'Ninguna regla propone nada ahora mismo. Puedes revisarlas y cambiarlas en la sección *Reglas* de la web (/reglas).';
   }
-  const round = active.find((r) => r.type === 'round_up');
-  if (round) lines.push(`• *Redondeo*: a múltiplos de ${cop(round.params.multiple)}, con lote a las ${round.params.batchAt}`);
-  const daily = active.find((r) => r.type === 'daily_cap');
-  const monthly = active.find((r) => r.type === 'monthly_cap');
-  if (daily && monthly) lines.push(`• *Topes*: ${cop(daily.params.amount)} al día y ${cop(monthly.params.amount)} al mes`);
-  if (lines.length === 0) return 'No tienes reglas activas. Puedes activarlas en la sección *Reglas* de la web (/reglas).';
-  return `Tus reglas activas:\n${lines.join('\n')}\nPuedes cambiarlas en la sección *Reglas* de la web (/reglas).`;
+  return `Esto es lo que te propongo hoy:\n${lines.map((l) => `• ${l}`).join('\n')}\nPuedes cambiar los números en la sección *Reglas* de la web (/reglas).`;
 }
 
 const esReglas = (normalized: string) => /^(mis |ver )?reglas( activas)?$/.test(normalized);
@@ -189,23 +196,41 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
     return invoiceReply(msg.from, msg.text ?? '', { analyzeInvoice: deps.analyzeInvoice, proposeTransfer: deps.proposeTransfer });
   }
 
-  if (deps.getRules && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRules(msg.from));
+  if (deps.getRulesSummary && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRulesSummary(msg.from));
 
-  let cmd = parseCommand(msg.text);
+  const cmd = parseCommand(msg.text);
+  // Lo que las regex entienden sale directo del motor: rápido y con las cifras exactas
+  if (cmd.type !== 'unknown' || !msg.text) return run(cmd, msg, deps);
 
-  // H-34: si las regex no entendieron, se le pregunta a la IA (si está activa). Si falla, sigue regex.
-  if (cmd.type === 'unknown' && msg.text && deps.interpret) {
-    const ai = await deps.interpret(msg.text);
-    if (ai?.type === 'set_cushion') {
-      return (
-        `Entendí que quieres dejar siempre ${formatMoney(ai.amount)} en tu cuenta. ` +
-        'Ese colchón lo cambias tú en la sección *Reglas* de la web (/reglas); yo no modifico tus reglas desde el chat.'
-      );
+  // D15 fase 5: conversación tipo amigo. La IA acompaña con una frase sin cifras y, si pide una acción,
+  // la respuesta del motor va debajo. Si la IA falla o no pasa los barandales, sigue el respaldo de siempre.
+  if (deps.converse) {
+    const ai = await deps.converse(msg.from, msg.text);
+    if (ai?.command) {
+      const motor = await run(ai.command, msg, deps);
+      return ai.reply ? `${ai.reply}\n\n${motor}` : motor;
     }
-    if (ai) cmd = ai;
+    if (ai?.reply) return ai.reply;
   }
 
+  // H-34: intérprete sin conversación (si está activo). Si ya se intentó conversar, no se vuelve a llamar
+  // a la IA: dos esperas de 5 s seguidas pasarían el tiempo que Twilio le da al webhook.
+  if (deps.interpret && !deps.converse) {
+    const ai = await deps.interpret(msg.text);
+    if (ai) return run(ai, msg, deps);
+  }
+  return run(cmd, msg, deps);
+}
+
+/** El motor de respuestas: cada comando con sus cifras calculadas aquí o en el orquestador, nunca en la IA. */
+async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Promise<string> {
   switch (cmd.type) {
+    case 'set_cushion':
+      if (deps.setCushion) return deps.setCushion(msg.from, cmd.amount);
+      return (
+        `Entendí que quieres dejar siempre ${formatMoney(cmd.amount)} en tu cuenta. ` +
+        'Por ahora ese colchón se cambia en Tus reglas; desde aquí todavía no lo puedo cambiar.'
+      );
     case 'balance': {
       const balances = await deps.getBalances(msg.from);
       if (deps.card && balances.length > 0) {
@@ -228,6 +253,12 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
       return (await deps.explainLatest?.(msg.from)) ?? SIN_EXPLICACION;
     case 'goals':
       return goalsText((await deps.getGoals?.(msg.from)) ?? []);
+    case 'add_reminder':
+      return deps.addReminder
+        ? deps.addReminder(msg.from, { name: cmd.name, dueDay: cmd.dueDay, ...(cmd.amount ? { amount: cmd.amount } : {}) })
+        : 'Todavía no puedo guardar recordatorios.';
+    case 'summary':
+      return deps.getSummary ? deps.getSummary(msg.from) : 'Todavía no tengo tu resumen listo.';
     case 'answer':
       return deps.answerProposal ? deps.answerProposal(msg.from, cmd.option) : SIN_PROPUESTA;
     case 'can_afford': {

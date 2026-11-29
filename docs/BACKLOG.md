@@ -40,6 +40,34 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | 25 | H-40 | Facturas: extracción de campos con la IA (PDF, imagen o texto) | 2 h | P4 | S3 | en curso |
 | 26 | H-41 | Guardianes de factura: variación > 20% y belotag distinto | 1 h | P4 | S3 | en curso |
 
+## Rediseño D15 (Mateo, sáb noche)
+
+Reemplaza el saldo ocioso cada 4 h (apagado en el seed) como historia de la demo. Detalle en D15
+(`docs/DECISIONES.md`) y cifras en `docs/GUION.md` v2.
+
+| ID | Historia | Dueño | Estado |
+|---|---|---|---|
+| H-60 | Laura aprueba con palabras ("sí, adelante", "después", "no, gracias") | Mateo | hecha |
+| H-61 | Dólar que se mueve en el mock y en el panel (`getFxRate`) | Mateo | hecha |
+| H-62 | Reparto del pago en dólares: impuestos y ahorro en USDT, lo del mes a pesos, el resto libre | Mateo | hecha |
+| H-63 | Alerta de tasa: dólar 3% sobre el promedio → cambiar la mitad de lo libre, una vez al día | Mateo | hecha |
+| H-64 | Recordatorio de pago un día antes (internet, arriendo) y pago por belotag | Mateo | hecha |
+| H-65 | Conversación tipo amigo con IA, memoria corta y barandales (sin cifras de la IA) | Mateo | hecha, falta probar con Gemini real |
+| H-66 | Resumen quincenal ("resumen" y aviso el 15 y fin de mes) | Mateo | hecha |
+| H-67 | Nunca dos propuestas esperando a la vez | Mateo | hecha |
+
+## Mejoras fuera del alcance (P2, D17)
+
+Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y lo que toca a otros en
+`docs/MEJORAS-P2.md`. Se cortan de abajo hacia arriba; lo que no esté a la 1:00 a.m. queda `cortada`.
+
+| Orden | ID | Historia | Est. | Dueño | Sprint | Estado |
+|---|---|---|---|---|---|---|
+| 28 | H-70 | Pantalla "Tus reglas" (`/reglas`): qué revisa, qué propone, qué pregunta y qué no hace el agente, con sus números | 1,5 h | P2 | S3 | hecha |
+| 29 | H-71 | Reglas editables desde `/reglas` (colchón, porcentajes, topes), por sesión (D16) | 2 h | P2 (+P3 integración) | S3 | hecha |
+| 30 | H-72 | Comparador de perfiles (`/perfiles`): el mismo mes con tres perfiles de reglas, sin guardar nada | 2,5 h | P2 | S3 | hecha |
+| 31 | H-73 | Pruebas de propiedades del dinero (`fast-check`, dependencia aprobada por P1) | 1,5 h | P2 | S3 | hecha |
+
 ## Could
 
 | Orden | ID | Historia | Est. | Dueño | Estado |

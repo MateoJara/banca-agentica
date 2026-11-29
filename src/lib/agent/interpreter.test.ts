@@ -86,7 +86,7 @@ describe('router + intérprete', () => {
       interpret: (t) => interpret(t, fakeLlm('{"type":"set_cushion","amount":"300000"}')),
     });
     expect(r).toContain('$300.000');
-    expect(r).toContain('/reglas');
+    expect(r).toContain('todavía no lo puedo cambiar');
   });
 });
 

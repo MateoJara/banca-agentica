@@ -30,10 +30,10 @@ describe('processInbound', () => {
     ]);
   });
 
-  it('sin eventos no llama al pipeline', async () => {
+  it('sin eventos igual corre el pipeline (vencimientos y recordatorios de pago)', async () => {
     const pipeline = vi.fn();
     await processInbound(msg, { watch: async () => [], pipeline, reply: async () => 'ok', record: fakeRecord().record });
-    expect(pipeline).not.toHaveBeenCalled();
+    expect(pipeline).toHaveBeenCalledWith('laura', []);
   });
 
   it('si el vigía o el pipeline fallan, igual responde', async () => {

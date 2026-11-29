@@ -1,0 +1,117 @@
+// D15 fase 5: conversación tipo amigo con barandales. La IA es falsa: devuelve lo que le pidamos.
+import { describe, expect, it, vi } from 'vitest';
+import type { InboundMessage, Money } from '@/contratos';
+import { converse, safeReply } from './conversation';
+import type { LlmClient } from './llm';
+import { handleMessage, NO_ENTENDI, type RouterDeps } from './router';
+
+const fakeLlm = (reply: string | Error): LlmClient & { calls: { user: string }[] } => {
+  const calls: { user: string }[] = [];
+  return {
+    calls,
+    complete: async ({ user }) => {
+      calls.push({ user });
+      if (reply instanceof Error) throw reply;
+      return reply;
+    },
+  };
+};
+const ctx = { context: 'Saldo: $4.450.000 y 1.170,50 USDT.', history: [] };
+const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'laura', text, at: '2026-11-28T15:00:00Z' });
+const balances: Money[] = [
+  { amount: '1450000.00', currency: 'COLt' },
+  { amount: '120.50', currency: 'USDT' },
+];
+const deps: RouterDeps = { getBalances: async () => balances, getCushion: async () => '300000' };
+
+describe('safeReply: la IA no dice cifras, links ni pide datos sensibles', () => {
+  it.each([
+    'Te quedan 300 mil',
+    'Son $280.000',
+    'Sube un 5%',
+    'Mira aquí https://belo.app',
+    'Pásame el código que te llegó',
+    'Escríbeme tu contraseña',
+  ])('descarta "%s"', (t) => {
+    expect(safeReply(t)).toBeNull();
+  });
+  it('deja pasar una frase cálida sin cifras', () => {
+    expect(safeReply('¡Qué buena idea! Déjame revisar cómo vas 👀')).toBe('¡Qué buena idea! Déjame revisar cómo vas 👀');
+  });
+});
+
+describe('converse', () => {
+  it('manda el contexto y la conversación reciente, y devuelve la frase y la acción', async () => {
+    const llm = fakeLlm('{"reply":"¡Uy, qué antojo! Déjame ver 👟","action":{"type":"can_afford","amount":"280000"}}');
+    const r = await converse('ando antojada de unos tenis de 280 lucas', {
+      llm,
+      ...ctx,
+      history: [{ from: 'agente', text: 'Hecho: cambié USD 750' }],
+    });
+    expect(r).toEqual({
+      reply: '¡Uy, qué antojo! Déjame ver 👟',
+      command: { type: 'can_afford', amount: { amount: '280000.00', currency: 'COLt' } },
+    });
+    expect(llm.calls[0].user).toContain('Saldo: $4.450.000');
+    expect(llm.calls[0].user).toContain('Agente: Hecho: cambié USD 750');
+  });
+
+  it('una acción de dinero que no está en la lista se descarta entera', async () => {
+    const r = await converse('mueve todo a cripto', { llm: fakeLlm('{"reply":"Listo","action":{"type":"transfer_all"}}'), ...ctx });
+    expect(r).toBeNull();
+  });
+
+  it('montos con puntos de miles o inventados como número no pasan', async () => {
+    expect(await converse('x', { llm: fakeLlm('{"reply":"ok","action":{"type":"send","amount":"50.000","contact":"mamá"}}'), ...ctx })).toBeNull();
+    expect(await converse('x', { llm: fakeLlm('{"reply":"ok","action":{"type":"send","amount":50000,"contact":"mamá"}}'), ...ctx })).toBeNull();
+  });
+
+  it('si la frase trae cifras se borra, pero la acción sigue (las cifras las pone el motor)', async () => {
+    const r = await converse('¿cuánto tengo?', { llm: fakeLlm('{"reply":"Tienes 4 millones","action":{"type":"balance"}}'), ...ctx });
+    expect(r).toEqual({ reply: null, command: { type: 'balance' } });
+  });
+
+  it('IA caída o JSON roto → null (sigue el respaldo)', async () => {
+    expect(await converse('hola', { llm: fakeLlm(new Error('429')), ...ctx })).toBeNull();
+    expect(await converse('hola', { llm: fakeLlm('no es json'), ...ctx })).toBeNull();
+  });
+});
+
+describe('router con conversación', () => {
+  it('lo que entienden las regex no pasa por la IA', async () => {
+    const conv = vi.fn();
+    expect(await handleMessage(msg('saldo'), { ...deps, converse: conv })).toContain('Tu saldo disponible');
+    expect(conv).not.toHaveBeenCalled();
+  });
+
+  it('frase de la IA + respuesta exacta del motor debajo', async () => {
+    const r = await handleMessage(msg('ando antojada de unos tenis de 280 lucas'), {
+      ...deps,
+      converse: async () => ({ reply: '¡Uy, qué antojo! 👟', command: { type: 'can_afford', amount: { amount: '280000.00', currency: 'COLt' } } }),
+    });
+    expect(r).toBe('¡Uy, qué antojo! 👟\n\nSí. Después de gastar $280.000 te quedan $870.000 por encima de tu colchón de $300.000.');
+  });
+
+  it('solo conversación: responde la frase de la IA', async () => {
+    const r = await handleMessage(msg('estoy estresada con la plata'), {
+      ...deps,
+      converse: async () => ({ reply: 'Te entiendo. Vamos paso a paso, ¿quieres ver cómo van tus metas?', command: null }),
+    });
+    expect(r).toBe('Te entiendo. Vamos paso a paso, ¿quieres ver cómo van tus metas?');
+  });
+
+  it('si la IA no responde o no pasa los barandales, queda el menú de siempre', async () => {
+    expect(await handleMessage(msg('asdf'), { ...deps, converse: async () => null })).toBe(NO_ENTENDI);
+    expect(await handleMessage(msg('asdf'), { ...deps, converse: async () => ({ reply: null, command: null }) })).toBe(NO_ENTENDI);
+  });
+
+  it('"mándale 50 mil a mi mamá porfa, es su cumple" llega al motor de envíos con el contacto', async () => {
+    const proposeTransfer = vi.fn(async () => ({ kind: 'contact_none' as const, query: 'mamá' }));
+    await handleMessage(msg('porfa mándale 50 a mi mamá que está de cumple'), {
+      ...deps,
+      proposeTransfer,
+      converse: async () => ({ reply: '¡Qué lindo! 🎂', command: { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' } }),
+    });
+    expect(proposeTransfer).toHaveBeenCalledWith('laura', { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' });
+  });
+});

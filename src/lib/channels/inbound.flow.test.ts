@@ -6,7 +6,7 @@ import { getNotifier } from '@/lib/agent';
 import { getBeloMock, LAURA_ID } from '@/lib/belo';
 import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
-import { advanceClock, resetDemo } from '@/lib/watcher';
+import { advanceClock, resetDemo, setDollarRate, simulateTransaction } from '@/lib/watcher';
 import { processInbound } from './inbound';
 
 const say = (text: string, channel: InboundMessage['channel'] = 'web') =>
@@ -15,7 +15,10 @@ const say = (text: string, channel: InboundMessage['channel'] = 'web') =>
 // Avisos de propuesta en la conversación (también guarda lo que escribe Laura y las respuestas)
 const propuestas = () => getNotifier().list(LAURA_ID).filter((m) => m.text.includes('Te propongo'));
 
-describe('flujo central: saldo quieto → propuesta → "1" → aprobación → resultado', () => {
+// D15: le llega su pago en dólares (lo simula el presentador en el panel)
+const llegaElPago = () => simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT', description: 'Pago Northwind' });
+
+describe('flujo central: pago en dólares → reparto → "sí, adelante" → aprobación → resultado', () => {
   beforeEach(async () => {
     await resetDemo();
     resetOrchestrator();
@@ -23,18 +26,18 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
   });
 
   it('corre de punta a punta por el chat', async () => {
-    // El presentador adelanta 4 h en el panel: el vigía detecta saldo quieto y el pipeline anuncia
+    // El presentador simula el pago en el panel: el vigía lo detecta y el pipeline anuncia el reparto
     await say('saldo'); // el vigía conoce el estado inicial
-    await runPipeline(LAURA_ID, await advanceClock(4));
+    await runPipeline(LAURA_ID, await llegaElPago());
 
     const avisos = propuestas();
     expect(avisos).toHaveLength(1);
     expect(avisos[0].from).toBe('agente');
-    expect(avisos[0].text).toContain('regla: saldo ocioso');
+    expect(avisos[0].text).toContain('Te llegó tu pago de USD 1.800');
     expect(avisos[0].text).toContain('*sí, adelante*');
 
     // "por qué" explica la propuesta recién creada
-    expect(await say('por qué')).toContain('Regla: saldo ocioso');
+    expect(await say('por qué')).toContain('Regla: reparto de tu pago');
 
     // "1" → link de aprobación tipo Belo, sin pedir el código en el chat
     const r1 = await say('Sí, adelante');
@@ -57,7 +60,7 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
 
   it('el mensaje entrante también corre el vigía (D9) sin duplicar la propuesta', async () => {
     await say('saldo');
-    await runPipeline(LAURA_ID, await advanceClock(4));
+    await runPipeline(LAURA_ID, await llegaElPago());
     await say('hola', 'whatsapp');
     await say('saldo', 'whatsapp');
     expect(propuestas()).toHaveLength(1);
@@ -83,7 +86,7 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
 
   it('la conversación queda guardada en orden para el chat web (#16)', async () => {
     await say('saldo');
-    await runPipeline(LAURA_ID, await advanceClock(4));
+    await runPipeline(LAURA_ID, await llegaElPago());
     await say('por qué', 'whatsapp');
     const conv = getNotifier()
       .list(LAURA_ID)
@@ -91,9 +94,37 @@ describe('flujo central: saldo quieto → propuesta → "1" → aprobación → 
     expect(conv).toEqual([
       'laura: saldo',
       'agente: Tu saldo disponible:',
-      expect.stringMatching(/^agente: Tu saldo lleva [\d,]+ h quieto/),
+      'agente: ¡Te llegó tu pago de USD 1.800! Te propongo repartirlo así:',
       'laura: por qué',
       expect.stringMatching(/^agente: Por qué te propuse/),
     ]);
+  });
+});
+
+describe('D15: nunca dos propuestas esperando a la vez', () => {
+  beforeEach(async () => {
+    await resetDemo();
+    resetOrchestrator();
+    getNotifier().reset();
+  });
+
+  const esperando = () => getOrchestrator().listLog(LAURA_ID).filter((x) => x.proposal.status === 'proposed');
+
+  it('con el reparto sin responder, el dólar alto no manda la alerta', async () => {
+    await say('saldo');
+    await runPipeline(LAURA_ID, await llegaElPago());
+    await runPipeline(LAURA_ID, await setDollarRate('4300'));
+    expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['income_split']);
+  });
+
+  it('si llega el pago con un recordatorio pendiente, el recordatorio se vence y queda solo el reparto', async () => {
+    await say('saldo');
+    await runPipeline(LAURA_ID, await advanceClock(24)); // dom 29: recordatorio del internet
+    expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['bill_reminder']);
+    await runPipeline(LAURA_ID, await llegaElPago());
+    expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['income_split']);
+    expect(getNotifier().list(LAURA_ID).map((m) => m.text).join('\n')).toContain(
+      'Dejé de lado la propuesta de $89.900 para que veas primero tu pago. No se movió nada.',
+    );
   });
 });

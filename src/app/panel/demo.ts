@@ -4,7 +4,6 @@
 // avisos que el agente le mandó a Laura en el chat.
 import { resetNotifier } from '@/lib/agent';
 import { resetOrchestrator } from '@/lib/orchestrator';
-import { resetRules } from '@/lib/rules/store';
 import { resetDemo as resetWatcherDemo } from '@/lib/watcher';
 
 export {
@@ -14,6 +13,8 @@ export {
   getDemoSnapshot,
   MAX_ADVANCE_HOURS,
   simulateInputSchema,
+  dollarRateSchema,
+  setDollarRate,
   simulateTransaction,
   type DemoSnapshot,
   type SimulateInput,
@@ -23,6 +24,5 @@ export {
 export async function resetDemo(): Promise<void> {
   await resetWatcherDemo();
   resetOrchestrator();
-  resetRules(); // las reglas que editó Laura vuelven a las del seed
   resetNotifier(); // conversación y avisos del chat (issue #16, P3)
 }

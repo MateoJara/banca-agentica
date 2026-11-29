@@ -24,6 +24,11 @@ describe('BeloMcpClient (en el mismo proceso)', () => {
     expect((await belo.listContacts(LAURA_ID)).map((c) => c.belotag)).toContain('@sofi');
   });
 
+  it('lee la tasa del dólar del momento', async () => {
+    mock.setFxRate(LAURA_ID, '4150');
+    expect(await belo.getFxRate(LAURA_ID)).toMatchObject({ copPerUsdt: '4150.00', avg30d: '3950.00' });
+  });
+
   it('cotiza y confirma una conversión, y queda esperando aprobación', async () => {
     const p = await belo.previewTransfer({
       userId: LAURA_ID,
@@ -32,7 +37,7 @@ describe('BeloMcpClient (en el mismo proceso)', () => {
       to: { currency: 'USDT' },
       idemKey: 'laura:idle_balance:2026-11-28',
     });
-    expect(p.rate).toBe('4000');
+    expect(p.rate).toBe('4000.00');
     expect((await belo.getTransaction(p.beloRef)).status).toBe('awaiting_approval');
 
     // Laura aprueba en la pantalla tipo Belo (fuera del MCP, como en Belo real)

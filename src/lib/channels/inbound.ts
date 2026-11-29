@@ -36,7 +36,8 @@ export async function processInbound(msg: InboundMessage, deps: InboundDeps = re
   ids.push(deps.record(msg.from, 'laura', msg.text ?? (msg.mediaUrl ? '[imagen]' : '')));
   try {
     const events = await deps.watch(msg.from);
-    if (events.length > 0) await deps.pipeline(msg.from, events);
+    // Siempre: aunque no haya eventos nuevos, revisa vencimientos (H-22) y recordatorios de pago (D15)
+    await deps.pipeline(msg.from, events);
   } catch (err) {
     console.error('[inbound] el vigía o el pipeline fallaron; se responde igual', err);
   }

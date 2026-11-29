@@ -1,6 +1,6 @@
 // Tarjetas del chat web: el texto no cambia (es el de WhatsApp) y la tarjeta lleva los mismos datos.
 import { describe, expect, it } from 'vitest';
-import type { InboundMessage, Operation, Proposal, Rule } from '@/contratos';
+import type { InboundMessage, Operation, Proposal } from '@/contratos';
 import { processInbound, type InboundDeps } from '@/lib/channels/inbound';
 import { approvalCard, balanceCard, proposalCard, proposalTitle, reminderCard } from './card-builders';
 import { setReplyCard, withReplyCard } from './card-slot';
@@ -107,26 +107,23 @@ describe('processInbound con tarjeta', () => {
 });
 
 describe('comando reglas', () => {
-  const rules: Rule[] = [
-    { id: '1', userId: 'laura', type: 'idle_balance', params: { cushion: '400000', idleHours: '2', percent: '50' }, active: true },
-    { id: '2', userId: 'laura', type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: false },
-    { id: '3', userId: 'laura', type: 'daily_cap', params: { amount: '1000000' }, active: true },
-    { id: '4', userId: 'laura', type: 'monthly_cap', params: { amount: '5000000' }, active: true },
+  const lines = [
+    'Cuando te llega un pago en dólares: apartar 15% para impuestos y 20% para tu ahorro.',
+    'Cuando el dólar está 3% o más sobre el promedio del mes: cambiar el 50% de tus dólares libres.',
   ];
-  it('lista solo las reglas activas con los valores de Laura y apunta a /reglas', () => {
-    const t = rulesText(rules);
-    expect(t).toContain('50% de lo que pase de $400.000 si el saldo lleva 2 h quieto');
-    expect(t).toContain('$1.000.000 al día y $5.000.000 al mes');
-    expect(t).not.toContain('Redondeo');
+  it('lista lo que el agente propone hoy y apunta a /reglas', () => {
+    const t = rulesText(lines);
+    expect(t).toContain('• Cuando te llega un pago en dólares');
+    expect(t).toContain('• Cuando el dólar está 3%');
     expect(t).toContain('/reglas');
   });
-  it('sin reglas activas lo dice', () => {
-    expect(rulesText([])).toContain('No tienes reglas activas');
+  it('sin frases lo dice', () => {
+    expect(rulesText([])).toContain('Ninguna regla propone nada');
   });
   it('"reglas" y "ver reglas" las piden por el router', async () => {
-    const deps: RouterDeps = { getBalances: async () => [], getCushion: async () => '0', getRules: async () => rules };
+    const deps: RouterDeps = { getBalances: async () => [], getCushion: async () => '0', getRulesSummary: async () => lines };
     for (const text of ['reglas', 'Ver reglas', 'mis reglas activas']) {
-      expect(await handleMessage({ channel: 'web', from: 'laura', text, at: '' }, deps)).toContain('Tus reglas activas');
+      expect(await handleMessage({ channel: 'web', from: 'laura', text, at: '' }, deps)).toContain('Esto es lo que te propongo hoy');
     }
   });
   it('el saldo deja una tarjeta de resumen con colchón y meta', async () => {
@@ -134,7 +131,7 @@ describe('comando reglas', () => {
     const deps: RouterDeps = {
       getBalances: async () => [{ amount: '1450000.00', currency: 'COLt' }],
       getCushion: async () => '300000',
-      getGoals: async () => [{ id: 'g', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31 }],
+      getGoals: async () => [{ id: 'g', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31, currency: 'COLt' }],
       card: (c) => (card = c),
     };
     const text = await handleMessage({ channel: 'web', from: 'laura', text: 'saldo', at: '' }, deps);

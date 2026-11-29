@@ -1,23 +1,29 @@
 // Punto de entrada del agente para los canales (web y WhatsApp).
 // Conecta el router con los módulos reales; el router en sí no conoce a Belo.
+import Decimal from 'decimal.js';
 import type { InboundMessage, Proposal } from '@/contratos';
 import { approvalCard, proposalCard } from './card-builders';
 import { setReplyCard } from './card-slot';
 import { explainProposal, type YieldRates } from './explainer';
 import { getNotifier, type NotifyResult } from './notifier';
-import { getBelo } from '@/lib/belo';
-import { getRules } from '@/lib/rules/store';
+import { AGENT_OP_PREFIX, getBelo } from '@/lib/belo';
+import { buildSummary } from '@/lib/engine/summary';
+import { nowIso } from '@/lib/watcher/clock';
+import { lauraSeed } from '@/lib/db/seed-data';
 import { analyzeInvoice } from '@/lib/invoices';
-import { getOrchestrator } from '@/lib/orchestrator';
-import { explainAnswer, explainWhy } from './explainer';
+import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
+import { describeRules } from '@/lib/rules/describe';
+import { getRules, updateRules } from '@/lib/rules/store';
+import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
+import { converse } from './conversation';
 import { interpret } from './interpreter';
 import { llmFromEnv } from './llm';
-import { handleMessage, type RouterDeps } from './router';
+import { formatMoney, handleMessage, type RouterDeps } from './router';
 
 export { formatMoney } from './router';
 // Avisos proactivos: otros módulos llaman getNotifier().notify(userId, texto)
 export { getNotifier, resetNotifier } from './notifier';
-export { explainProposal, explainResult, explainAnswer } from './explainer';
+export { billNoticeText, explainProposal, explainResult, explainAnswer } from './explainer';
 
 function realDeps(): RouterDeps {
   return {
@@ -25,10 +31,27 @@ function realDeps(): RouterDeps {
       const balances = await getBelo().getBalances(userId);
       return balances.map((b) => ({ amount: b.available, currency: b.currency }));
     },
-    // Colchón de la regla de saldo ocioso activa (la que Laura editó en /reglas). Sin regla, 0.
+    // Colchón de Laura: vive en la regla de saldo ocioso aunque esté apagada (D15) y es el mínimo que no
+    // quiere tocar; "¿me alcanza?" lo respeta. Sale de las reglas editables (H-71, P2): si Laura lo cambió
+    // en /reglas o con "deja siempre…", vale el nuevo. Sin regla, 0.
     async getCushion(userId) {
-      const rule = getRules(userId).find((r) => r.type === 'idle_balance' && r.active);
+      const rule = getRules(userId).find((r) => r.type === 'idle_balance');
       return rule?.params.cushion ?? '0';
+    },
+    // "Deja siempre 300 mil" (H-71): lo guarda con la misma validación que /reglas
+    async setCushion(userId, amount) {
+      // Solo pesos enteros y solo dígitos: updateRules trata los puntos como separador de miles, así que
+      // "300000.50" sin convertir se leería como 30.000.050
+      if (!/^\d{1,12}(\.\d{1,2})?$/.test(amount.amount)) return 'No entendí el monto del colchón. Escríbelo así: deja siempre 300 mil.';
+      const pesos = new Decimal(amount.amount);
+      if (!pesos.isInteger()) return 'El colchón va en pesos enteros, sin centavos. Escríbelo así: deja siempre 300 mil.';
+      const r = updateRules(userId, { cushion: pesos.toFixed(0) });
+      if (!r.ok) return `No pude cambiar tu colchón: ${r.errors.join(' ')}`;
+      if (r.changed.length === 0) return `Tu colchón ya es ${formatMoney(amount)}. No cambié nada.`;
+      return (
+        `Listo: tu colchón ahora es ${formatMoney(amount)}. No te propongo tocar esa plata y "¿me alcanza?" la respeta. ` +
+        'Puedes verlo o cambiarlo en Tus reglas.'
+      );
     },
     // Orquestador compartido (issue #7, P2)
     async answerProposal(userId, option) {
@@ -40,6 +63,15 @@ function realDeps(): RouterDeps {
       const p = getOrchestrator().latestProposal(userId);
       return p ? explainWhy(p) : undefined;
     },
+    getSummary: summaryFor,
+    // D15: "recuérdame pagar Netflix el 4"
+    async addReminder(userId, r) {
+      try {
+        return reminderSavedText(getOrchestrator().addBill(userId, r));
+      } catch (e) {
+        return e instanceof Error ? `${e.message}.` : 'No pude guardar ese recordatorio.';
+      }
+    },
     async getGoals(userId) {
       return getOrchestrator().getGoals(userId);
     },
@@ -50,14 +82,76 @@ function realDeps(): RouterDeps {
       if (res.kind === 'proposed') setReplyCard(proposalCard(res.proposal));
       return res;
     },
-    async getRules(userId) {
-      return getRules(userId);
+    // "reglas": lo que el agente propone hoy con los números de Laura (la misma lógica de /reglas)
+    async getRulesSummary(userId) {
+      const fx = await getBelo()
+        .getFxRate(userId)
+        .catch(() => null);
+      const orchestrator = getOrchestrator();
+      return describeRules({
+        rules: lauraRules(userId),
+        bills: [...lauraBills(userId), ...orchestrator.customBills(userId)],
+        fx,
+      }).propone;
     },
     card: setReplyCard,
     // Cuentas de cobro pegadas (issue #20): reglas fijas, con IA solo si las reglas no alcanzan
     analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
-    ...(llm ? { interpret: (text: string) => interpret(text, llm) } : {}),
+    ...(llm
+      ? {
+          interpret: (text: string) => interpret(text, llm),
+          // D15 fase 5: conversación con el contexto de su plata y los últimos mensajes (memoria corta)
+          converse: async (userId: string, text: string) => {
+            const all = getNotifier().list(userId);
+            // El mensaje actual ya quedó guardado (lib/channels/inbound): no se repite en la historia
+            const history = (all.at(-1)?.from === 'laura' && all.at(-1)?.text === text ? all.slice(0, -1) : all).map(
+              (m) => ({ from: m.from, text: m.text }),
+            );
+            return converse(text, { llm, context: await moneyContext(userId), history });
+          },
+        }
+      : {}),
   };
+}
+
+/** Resumen de la quincena con la bitácora del orquestador y los movimientos de Belo (D15). */
+export async function summaryFor(userId: string): Promise<string> {
+  const belo = getBelo();
+  const orch = getOrchestrator();
+  const [txs, balances] = await Promise.all([belo.listTransactions(userId), belo.getBalances(userId)]);
+  const names = new Map(orch.envelopes(userId).map((e) => [e.id, e.name]));
+  const s = buildSummary({ now: nowIso(), log: orch.listLog(userId), txs, balances, agentOpPrefix: AGENT_OP_PREFIX });
+  return summaryText(s, (id) => names.get(id) ?? 'tu sobre');
+}
+
+// Resumen de la plata de Laura para la IA. Solo lectura. Las cifras van para que la IA entienda el
+// contexto; en su respuesta no las puede repetir (barandal de conversation.ts).
+async function moneyContext(userId: string): Promise<string> {
+  try {
+    const belo = getBelo();
+    const orch = getOrchestrator();
+    const [balances, fx] = await Promise.all([belo.getBalances(userId), belo.getFxRate(userId)]);
+    const saldo = balances.map((b) => formatMoney({ amount: b.available, currency: b.currency })).join(' y ');
+    const sobres = orch
+      .envelopes(userId)
+      .map((e) => `${e.name} ${formatMoney({ amount: e.balance, currency: e.currency })}`)
+      .join(', ');
+    const pending = orch.pendingProposal(userId);
+    const hoy = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(nowIso()));
+    const recordatorios = [...lauraSeed().bills, ...orch.customBills(userId)].map((b) => `${b.name} (día ${b.dueDay})`).join(', ');
+    return [
+      `Hoy es ${hoy}.`,
+      `Saldo: ${saldo}.`,
+      `Recordatorios de pago: ${recordatorios || 'ninguno'}.`,
+      `Sobres: ${sobres || 'ninguno'}.`,
+      `Dólar: ${formatMoney({ amount: fx.copPerUsdt, currency: 'COLt' })} (promedio del mes ${formatMoney({ amount: fx.avg30d, currency: 'COLt' })}).`,
+      pending
+        ? `Tiene una propuesta esperando respuesta: ${explainProposal(pending).short.split('\n')[0]}`
+        : 'No tiene propuestas esperando respuesta.',
+    ].join('\n');
+  } catch {
+    return 'No se pudo leer su saldo en este momento.';
+  }
 }
 
 // IA opcional (LLM_PROVIDER=gemini). Sin llave, el agente funciona igual con regex.
