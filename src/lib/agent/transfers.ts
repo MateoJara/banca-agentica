@@ -9,8 +9,8 @@ import { formatMoney } from './router';
 
 export type { TransferCommand, TransferResult };
 
-// Verbos con o sin tilde: mándale, envíale, pásale, transfiérele (y sin "le")
-const SEND = /^\s*(?:m[aá]nd(?:a|ale)|env[ií](?:a|ale)|p[aá]s(?:a|ale)|transfi[eé]r(?:e|ele))\s+(.+?)\s+a\s+(.+?)\s*[.!]*\s*$/i;
+// Verbos con o sin tilde: mándale, envíale, pásale, transfiérele, págale (y sin "le")
+const SEND = /^\s*(?:m[aá]nd(?:a|ale)|env[ií](?:a|ale)|p[aá]s(?:a|ale)|transfi[eé]r(?:e|ele)|p[aá]g(?:a|ale))\s+(.+?)\s+a\s+(.+?)\s*[.!]*\s*$/i;
 // "divide 180 mil entre 4, pagó @sofi" · "dividir 90 mil entre 3 personas y lo pagó Sofi"
 const SPLIT =
   /^\s*divid(?:e|ir|amos)\s+(.+?)\s+entre\s+(\d{1,2})(?:\s+personas?)?\s*(?:[,;]?\s*(?:y\s+)?(?:lo\s+)?pag[oó]\s+(.+?))?\s*[.!]*\s*$/i;
