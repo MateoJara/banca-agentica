@@ -1,6 +1,7 @@
 // Navegación y pie comunes (estilo de Mockups estilo/ con la barra en píldora de belo.app).
 import Link from 'next/link';
 import { Icon } from './icons';
+import { OnboardingButton } from './Onboarding';
 
 const REPO_URL = 'https://github.com/MateoJara/banca-agentica';
 
@@ -54,6 +55,8 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
+          {/* Vuelve a abrir la bienvenida (components/Onboarding.tsx) */}
+          <OnboardingButton />
           <Link
             href="/panel?f=pendientes#historial"
             aria-label={pending ? `${pending} propuestas esperan tu respuesta` : 'Sin propuestas pendientes'}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fragment_Mono, Inter, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import "./globals.css";
 import { ChatFab } from "@/components/ChatFab";
+import { Onboarding } from "@/components/Onboarding";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -49,6 +50,8 @@ export default function RootLayout({
       >
         {children}
         <ChatFab />
+        {/* Bienvenida de 4 tarjetas: sale sola la primera vez y se reabre con "?" en la barra */}
+        <Onboarding />
       </body>
     </html>
   );
