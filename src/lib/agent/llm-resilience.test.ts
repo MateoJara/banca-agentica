@@ -20,18 +20,26 @@ function fakeFetch(responses: Response[]) {
 }
 
 afterEach(() => {
-  GeminiClient.thinkingConfigOk = true;
+  GeminiClient.thinkingConfigOk = false;
 });
 
 describe('GeminiClient resiliente', () => {
-  it('pide responder sin "pensar" (thinkingBudget 0)', async () => {
+  it('por defecto manda la petición de siempre (sin thinkingConfig)', async () => {
+    const f = fakeFetch([ok('hola')]);
+    await new GeminiClient('k', 'm', f.fn).complete({ system: 's', user: 'u' });
+    expect(f.bodies[0]).not.toHaveProperty('generationConfig.thinkingConfig');
+  });
+
+  it('con GEMINI_NO_THINKING pide responder sin "pensar" (thinkingBudget 0)', async () => {
+    GeminiClient.thinkingConfigOk = true;
     const f = fakeFetch([ok('hola')]);
     expect(await new GeminiClient('k', 'm', f.fn).complete({ system: 's', user: 'u' })).toBe('hola');
     expect(f.bodies[0]).toMatchObject({ generationConfig: { thinkingConfig: { thinkingBudget: 0 } } });
   });
 
-  it('si el modelo no acepta thinkingConfig, lo quita y repite, y lo recuerda', async () => {
-    const f = fakeFetch([fail(400, 'Unknown field thinking_config'), ok('listo'), ok('otra')]);
+  it('si el modelo no acepta thinkingConfig (400), lo quita y repite, y lo recuerda', async () => {
+    GeminiClient.thinkingConfigOk = true;
+    const f = fakeFetch([fail(400, 'Invalid argument'), ok('listo'), ok('otra')]);
     const c = new GeminiClient('k', 'm', f.fn);
     expect(await c.complete({ system: 's', user: 'u' })).toBe('listo');
     expect(f.bodies[1]).not.toHaveProperty('generationConfig.thinkingConfig');
