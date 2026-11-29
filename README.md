@@ -133,7 +133,7 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 |---|---|
 | `BELO_MODE` | `mock` (por defecto): la app llama al Belo simulado directo. `mcp`: lo usa por MCP con las herramientas de Belo (D14) |
 | `BELO_MCP_TOKEN` | Si está definido, `/api/belo-mcp` exige `Authorization: Bearer <token>` |
-| `DEMO_PER_SESSION` | `1`: cada navegador tiene su propio Francisco (D16). Necesita la migración `003`. Sin Supabase (local) ya está activo |
+| `DEMO_PER_SESSION` | `1`: cada navegador tiene su propio Francisco (D16). En producción está apagado desde D29: todos comparten el mismo Francisco. Necesita la migración `003`. Sin Supabase (local) ya está activo |
 | `LLM_PROVIDER`, `GEMINI_API_KEY` | IA (Gemini) para interpretar frases libres. `none` usa regex y plantillas fijas. Groq queda pendiente |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor). Sin ellas, todo queda en memoria |
 | `WHATSAPP_PROVIDER` | `meta`: los avisos del agente salen por la WhatsApp Cloud API de Meta (lo que usa la demo). Sin valor: Twilio |
