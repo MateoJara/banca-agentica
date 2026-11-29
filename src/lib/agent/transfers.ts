@@ -20,7 +20,12 @@ export function parseTransfer(text: string): TransferCommand | 'split_no_payer' 
   const send = SEND.exec(text);
   if (send) {
     const amount = parseAmountCop(send[1]);
-    const contact = send[2].trim();
+    // "a mi mamá por su cumple" → "mamá": sin posesivo ni el motivo que viene después
+    const contact = send[2]
+      .trim()
+      .replace(/^(mi|mis|a mi|la|el)\s+/i, '')
+      .replace(/\s+(por|para|que|porque|de regalo|como)\b.*$/i, '')
+      .trim();
     if (amount && contact) return { type: 'send', amount: { amount, currency: 'COLt' }, contact };
     return null;
   }

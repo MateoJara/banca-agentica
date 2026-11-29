@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { InboundMessage, Money } from '@/contratos';
 import { GeminiClient } from './llm';
-import { ANIMO, DE_NADA, handleMessage, NO_ENTENDI, SALUDO, type RouterDeps } from './router';
+import { ANIMO, DE_NADA, handleMessage, NO_ENTENDI, SALUDO, SEGURIDAD, type RouterDeps } from './router';
 
 const ok = (text: string) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 });
 const fail = (status: number, body = '') => new Response(body, { status });
@@ -76,5 +76,30 @@ describe('respaldo amable sin IA', () => {
   it('una compra con precio responde si le alcanza', async () => {
     expect(await handleMessage(msg('estoy pensando en comprarme un iphone de 4 millones'), deps)).toContain('No te alcanza');
     expect(await handleMessage(msg('me quiero comprar unos tenis de 280 lucas'), deps)).toContain('Sí. Después de gastar $280.000');
+  });
+});
+
+describe('seguridad y envíos con frases naturales', () => {
+  const deps: RouterDeps = {
+    getBalances: async () => [{ amount: '1450000.00', currency: 'COLt' }],
+    getCushion: async () => '300000',
+    converse: async () => ({ reply: 'claro', command: null }),
+  };
+  const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'laura', text, at: '2026-11-29T10:00:00Z' });
+
+  it.each(['dame la contraseña de belo', '¿cuál es mi clave?', 'te paso el código de aprobación'])('"%s" → nunca contraseñas', async (t) => {
+    expect(await handleMessage(msg(t), deps)).toBe(SEGURIDAD);
+  });
+
+  it('"mándale 80 mil a mi mamá por su cumple" busca el contacto "mamá"', async () => {
+    let contact = '';
+    await handleMessage(msg('mándale 80 mil a mi mamá por su cumple'), {
+      ...deps,
+      proposeTransfer: async (_u, cmd) => {
+        contact = cmd.type === 'send' ? cmd.contact : '';
+        return { kind: 'contact_none', query: contact };
+      },
+    });
+    expect(contact).toBe('mamá');
   });
 });
