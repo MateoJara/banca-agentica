@@ -58,6 +58,8 @@ export function lauraSeed(): LauraSeed {
       },
       // Avisa cuando el dólar está 3% o más sobre el promedio del mes y propone cambiar la mitad de lo libre
       { userId: LAURA_ID, type: 'fx_alert', params: { minAboveAvgPercent: '3', convertPercent: '50', minFreeUsdt: '50' }, active: true },
+      // Un día antes de que venza un pago fijo, lo recuerda y propone pagarlo
+      { userId: LAURA_ID, type: 'bill_reminder', params: { daysBefore: '1' }, active: true },
       // Laura gana unos USD 1.800 al mes (~7,2 millones): topes a su medida
       { userId: LAURA_ID, type: 'daily_cap', params: { amount: '8000000' }, active: true },
       { userId: LAURA_ID, type: 'monthly_cap', params: { amount: '15000000' }, active: true },

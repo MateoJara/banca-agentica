@@ -7,12 +7,13 @@ import { getBelo, type BeloClient, type Tx } from '@/lib/belo';
 import { announceProposal, explainResult, formatMoney, getNotifier } from '@/lib/agent';
 import { evaluateIdleBalance, type ProposalDraft } from '@/lib/engine/idle-balance';
 import Decimal from 'decimal.js';
+import { evaluateBillReminders, type Bill } from '@/lib/engine/bills';
 import { evaluateFxAlert } from '@/lib/engine/fx-alert';
 import { evaluateIncomeSplit } from '@/lib/engine/income-split';
 import { evaluatePayday } from '@/lib/engine/payday';
 import { evaluateRoundUpBatch, type Expense } from '@/lib/engine/round-up';
 import { nowIso } from '@/lib/watcher/clock';
-import { getOrchestrator, lauraRules } from './index';
+import { getOrchestrator, lauraBills, lauraRules } from './index';
 import type { Orchestrator } from './orchestrator';
 
 export type PipelineDeps = {
@@ -22,6 +23,7 @@ export type PipelineDeps = {
   now: () => string;
   announce: (p: Proposal) => Promise<unknown>;
   notify: (userId: string, text: string) => Promise<unknown>;
+  bills?: (userId: string) => Bill[]; // pagos fijos (D15); sin ellos no hay recordatorios
 };
 
 export type PipelineResult = {
@@ -126,6 +128,32 @@ export async function processWatchEvents(
     }
   }
 
+  // D15: recordatorio de pago. Corre siempre (no necesita un evento) pero solo si Laura no tiene otra
+  // propuesta esperando respuesta: así un "sí, adelante" nunca queda ambiguo y no se le amontonan mensajes.
+  const billRule = ruleOf('bill_reminder');
+  if (billRule && deps.bills && !orchestrator.pendingProposal(userId)) {
+    let proposal: Proposal | null = null;
+    try {
+      const balances = await belo.getBalances(userId);
+      const colt = balances.find((b) => b.currency === 'COLt');
+      const draft = evaluateBillReminders({
+        userId,
+        rule: billRule,
+        bills: deps.bills(userId),
+        balance: { amount: colt?.available ?? '0.00', currency: 'COLt' },
+        now,
+        existingIdemKeys: orchestrator.existingIdemKeys(userId),
+      });
+      proposal = draft && orchestrator.createProposal(draft);
+    } catch (e) {
+      result.errors.push(`recordatorio: ${messageOf(e)}`);
+    }
+    if (proposal) {
+      result.created.push(proposal);
+      await deps.announce(proposal).catch((e) => result.errors.push(`anuncio ${proposal!.id}: ${messageOf(e)}`));
+    }
+  }
+
   // H-22: avisos y vencimientos, cada vez que corre el vigía
   const due = orchestrator.tick(userId);
   for (const { proposal, minutesLeft } of due.reminders) {
@@ -151,5 +179,6 @@ export function runPipeline(userId: string, events: readonly WatchEvent[]): Prom
     now: nowIso,
     announce: announceProposal,
     notify: (uid, text) => getNotifier().notify(uid, text),
+    bills: lauraBills,
   });
 }

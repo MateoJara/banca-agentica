@@ -207,6 +207,8 @@ export class Orchestrator {
       );
       return;
     }
+    // Un envío por belotag (pago, "mándale…") no es ahorro: no suma a ninguna meta
+    if (p.action === 'transfer_belotag') return;
     const target = envelopeFor(p, list);
     if (!target || target.currency !== p.amount.currency) return;
     this.deps.store.setEnvelopes(

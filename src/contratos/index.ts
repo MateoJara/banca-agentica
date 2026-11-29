@@ -12,6 +12,7 @@ export type RuleType =
   | 'payday'
   | 'income_split'
   | 'fx_alert'
+  | 'bill_reminder'
   | 'daily_cap'
   | 'monthly_cap'
   | 'manual_transfer';
@@ -19,6 +20,7 @@ export type RuleType =
 // el resto a pesos. Params: { taxPercent: "15", savePercent: "20", taxEnvelopeId, saveEnvelopeId, monthlyPesos? }
 // fx_alert (D15): si el dólar está sobre el promedio del mes, propone cambiar parte de los dólares libres.
 // Params: { minAboveAvgPercent: "3", convertPercent: "50", minFreeUsdt: "50" }
+// bill_reminder (D15): recuerda un pago fijo antes de que venza y propone pagarlo. Params: { daysBefore: "1" }
 // manual_transfer: pedido directo de Laura por el chat ("mándale…", "divide…", H-36). No es una regla
 // configurable: nunca va en la tabla rules, solo en proposals.rule_type (issue #14).
 export type Rule = {

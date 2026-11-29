@@ -50,6 +50,12 @@ export function lauraRules(userId: string) {
   return seed.user.id === userId ? seed.rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` })) : [];
 }
 
+// Pagos fijos de Laura (seed, D15) para los recordatorios
+export function lauraBills(userId: string) {
+  const seed = lauraSeed();
+  return seed.user.id === userId ? seed.bills : [];
+}
+
 function lauraEnvelopes(userId: string): Envelope[] {
   const seed = lauraSeed();
   if (seed.user.id !== userId) return [];

@@ -3,6 +3,7 @@
 // No calcula montos: solo lee lo que ya calculó el motor (inputs, calculation, balanceAfter).
 import Decimal from 'decimal.js';
 import type { Currency, Explanation, Money, Operation, Proposal, RuleType } from '@/contratos';
+import { dueDateText } from '@/lib/engine/bills';
 import type { AnswerResult } from '@/lib/orchestrator/orchestrator';
 import { formatMoney } from './router';
 
@@ -21,6 +22,7 @@ export const RULE_NAMES: Record<RuleType, string> = {
   payday: 'quincena',
   income_split: 'reparto de tu pago',
   fx_alert: 'alerta de tasa',
+  bill_reminder: 'recordatorio de pago',
   daily_cap: 'tope diario',
   monthly_cap: 'tope mensual',
   manual_transfer: 'pedido tuyo', // H-36, contrato #14 (P1)
@@ -78,6 +80,7 @@ function balanceAfterText(m: Money): string {
 export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Explanation {
   if (p.ruleType === 'income_split') return { short: splitProposalText(p), why: explainWhy(p) };
   if (p.ruleType === 'fx_alert') return { short: fxProposalText(p), why: explainWhy(p) };
+  if (p.ruleType === 'bill_reminder') return { short: billProposalText(p), why: explainWhy(p) };
   const regla = ruleName(p.ruleType);
   const lines: string[] = [];
 
@@ -150,6 +153,33 @@ function splitWhy(p: ExplainableProposal): string {
   ].join('\n');
 }
 
+// --- D15 Recordatorio de pago ---
+function whenText(daysLeft?: string): string {
+  if (daysLeft === '0') return 'vence hoy';
+  if (daysLeft === '1') return 'vence mañana';
+  return `vence en ${daysLeft ?? '?'} días`;
+}
+
+function billProposalText(p: ExplainableProposal): string {
+  const i = p.inputs;
+  return [
+    `Te recuerdo: ${i.bill ?? 'un pago'} ${whenText(i.daysLeft)} (${dueDateText(i.dueDate ?? '')}).`,
+    `Son ${formatMoney(p.amount)} a ${p.to?.belotag ?? 'tu contacto'}. ${balanceAfterText(p.balanceAfter)}`,
+    `¿Lo pago ya? Dime *sí, adelante*, *después* o *no, gracias*.`,
+  ].join('\n');
+}
+
+function billWhy(p: ExplainableProposal): string {
+  const i = p.inputs;
+  return [
+    `Por qué te recordé ${i.bill ?? 'este pago'}:`,
+    `• Regla: ${ruleName(p.ruleType)}. Te aviso un día antes de que venza cada pago fijo.`,
+    `• Cuenta: ${p.calculation}.`,
+    `• ${balanceAfterText(p.balanceAfter)}`,
+    'Si me dices que sí, va por belotag con la aprobación de siempre en Belo.',
+  ].join('\n');
+}
+
 // --- D15 Alerta de tasa ---
 function fxParts(p: ExplainableProposal) {
   const i = p.inputs;
@@ -199,6 +229,7 @@ const INPUT_LABELS: Record<string, (v: string) => string> = {
 export function explainWhy(p: ExplainableProposal): string {
   if (p.ruleType === 'income_split') return splitWhy(p);
   if (p.ruleType === 'fx_alert') return fxWhy(p);
+  if (p.ruleType === 'bill_reminder') return billWhy(p);
   const datos = Object.entries(p.inputs).map(([k, v]) => (INPUT_LABELS[k] ? INPUT_LABELS[k](v) : `${k}: ${v}`));
   const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${ruleName(p.ruleType)}.`];
   if (datos.length) lines.push(`• Datos: ${datos.join(' · ')}.`);
@@ -256,6 +287,9 @@ export function explainResult(op: Pick<Operation, 'status'>, p: ExplainablePropo
       return `Aprobado. Belo está procesando: ${actionText(p)}.`;
     case 'success':
       if (p.ruleType === 'income_split') return splitDoneText(p);
+      if (p.ruleType === 'bill_reminder') {
+        return `Hecho: pagué ${p.inputs.bill ?? 'tu pago'}, ${formatMoney(p.amount)} a ${p.to?.belotag ?? 'tu contacto'}. ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
+      }
       if (p.ruleType === 'fx_alert') {
         const s = fxParts(p);
         return `Hecho: cambié ${s.amount} a ${s.rate} y te llegaron ${s.pesos} en pesos.`;

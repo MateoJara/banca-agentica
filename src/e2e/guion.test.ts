@@ -10,7 +10,7 @@ import { processInbound } from '@/lib/channels/inbound';
 import { memoryStorage, withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
-import { setDollarRate, simulateTransaction } from '@/lib/watcher';
+import { advanceClock, setDollarRate, simulateTransaction } from '@/lib/watcher';
 
 const storage = memoryStorage();
 
@@ -146,6 +146,17 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
     expect(r).toContain('Regla: alerta de tasa');
     expect(r).toContain('USD 220,25 × $4.200 = $925.050');
     expect(r).toContain('no una predicción');
+  });
+
+  it('C5: al día siguiente le recuerda el internet, que vence mañana, y lo paga con "sí, adelante"', async () => {
+    await paso(async () => runPipeline(LAURA_ID, await advanceClock(24))); // sáb 28 → dom 29 nov
+    const chat = await conversacion();
+    expect(chat).toContain('Te recuerdo: Internet vence mañana (30 nov).');
+    expect(chat).toContain('Son $89.900 a @conexion-hogar. Te quedarían $5.285.150 en pesos.');
+    expect((await apruebaElLink(await escribe('sí, adelante'))).ok).toBe(true);
+    expect(await escribe('saldo')).toContain('$5.285.150');
+    // Un pago no es ahorro: la meta del Viaje no se mueve
+    expect(await escribe('metas')).toContain('Viaje: $930.000 de $3.000.000 (31%)');
   });
 
   it('Reiniciar deja todo listo para grabar otra vez', async () => {

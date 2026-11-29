@@ -8,9 +8,10 @@ export type Currency = 'COLt' | 'USDT';
 export type Money = { amount: string; currency: Currency };        // string decimal, nunca number
 
 // Regla que define Laura
-export type RuleType = 'idle_balance' | 'round_up' | 'payday' | 'income_split' | 'fx_alert' | 'daily_cap' | 'monthly_cap' | 'manual_transfer';
+export type RuleType = 'idle_balance' | 'round_up' | 'payday' | 'income_split' | 'fx_alert' | 'bill_reminder' | 'daily_cap' | 'monthly_cap' | 'manual_transfer';
 // income_split (D15): reparte un pago en USDT. Params: { taxPercent, savePercent, taxEnvelopeId, saveEnvelopeId, monthlyPesos? }
 // fx_alert (D15): dólar sobre el promedio → cambiar parte de lo libre. Params: { minAboveAvgPercent, convertPercent, minFreeUsdt? }
+// bill_reminder (D15): recuerda un pago fijo antes de que venza y propone pagarlo por belotag. Params: { daysBefore }
 // WatchEvent nuevo (D15): { kind: 'fx_rate'; copPerUsdt; avg30d; at } cuando cambia la tasa del dólar
 // manual_transfer: pedido directo de Laura por el chat ("mándale…", "divide…", H-36). No es una regla
 // configurable: nunca va en la tabla rules, solo en proposals.rule_type (issue #14).
