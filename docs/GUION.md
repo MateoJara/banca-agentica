@@ -1,8 +1,8 @@
 # Guion del video (pitch + demo) · máximo 3:00
 
 Formato pedido: video de 3 minutos o menos, con el problema, la solución, a quién sirve, speech de
-los integrantes y demostraciones cortas. Dirige P4. Clips de la demo el domingo a las 8:00 a.m.;
-edición a las 9:00 a.m.; envío a las 10:30 a.m.
+los integrantes y demostraciones cortas. Dirige P4. La entrega se aplazó a las 5:00 p.m. del domingo:
+clips de la demo hasta las 12:30 p.m., edición y dos ensayos hasta las 2:30 p.m., envío a las 4:00 p.m.
 
 Reglas del texto (de `docs/GUIA-CLAUDE.md`): frases llanas, sin listas en el discurso, sin
 "no es X sino Y" y sin frases-eslogan de remate. Pasarlo por `humanizer` antes de grabar.
@@ -62,7 +62,7 @@ está en $4.000 y el promedio del mes en $3.950.
 
 Si alguien dice una cifra en voz, que sea una de esta tabla.
 
-## Lista de clips a grabar (dom 8:00 a.m.)
+## Lista de clips a grabar (dom, hasta las 12:30 p.m.)
 - [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja la Laura del teléfono), pulsar Reiniciar y comprobar que abre. Reiniciar también deja `/reglas` como al inicio: si alguien cambió el colchón, el reparto o los topes, las cifras del guion no cuadran hasta reiniciar. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
 - [ ] Comprobar que Twilio y Gemini estén en Vercel (P3). Si WhatsApp no responde, C1 a C5 se graban en el chat web `/chat`, que tiene la misma conversación.
 - [ ] Correr antes `npm test -- src/e2e/guion.test.ts`: si está en verde, las cifras de la tabla salen iguales.

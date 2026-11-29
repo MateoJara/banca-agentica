@@ -90,7 +90,7 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
   ahorro", quitar WhatsApp del portafolio "Prueba Hackathon Agente Ahorro" y borrarlo, regenerar el App
   Secret (pasó por un chat) y borrar los datos de la demo en Supabase, como promete `/privacidad`.
 
-## Lo que solo puede hacer Mateo (dom 29, antes de las 10:30 a.m.)
+## Lo que solo puede hacer Mateo (dom 29; entrega aplazada a las 5:00 p.m., enviamos a las 4:00 p.m.)
 
 Todo lo demás está en `main`, desplegado y probado en producción (cerebro v2, recorrido guiado, revisión
 de código con 10 errores corregidos; 782 pruebas a la 1:13 a.m., 903 a las 2:55 a.m. con las mejoras de
@@ -330,8 +330,11 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
 | Sáb 11:30 p.m. | Clip real de Belo grabado; flujo central por WhatsApp o se suspenden los Should |
 | Dom 1:00 a.m. | Facturas extraen bien o se cortan |
 | Dom 2:00 a.m. | Congelamiento de funciones (levantado: los organizadores movieron la entrega a las 5:00 p.m. por la demora del MCP; se siguió desarrollando) |
-| Dom 8:00 a.m. | Grabación de clips |
-| Dom 10:30 a.m. | Envío en HackRadar (el límite pasó de las 12:00 p.m. a las 5:00 p.m.) |
+| Dom 10:00 a.m. | Clip real de Belo y WhatsApp probado en el teléfono |
+| Dom 11:00 a.m. | Congelamiento de funciones: después solo arreglos pequeños y probados |
+| Dom 12:30 p.m. | Clips de la demo grabados (dos tomas de cada uno) |
+| Dom 2:30 p.m. | Video editado (3:00 o menos) y dos ensayos cronometrados |
+| Dom 4:00 p.m. | Envío en HackRadar (límite real 5:00 p.m.; la hora de margen es para imprevistos) |
 
 ## Acciones de las mini-retros
 - (Se anotan una o dos al cerrar cada sprint.)
