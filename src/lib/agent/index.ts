@@ -11,6 +11,8 @@ import { buildSummary } from '@/lib/engine/summary';
 import { nowIso } from '@/lib/watcher/clock';
 import { lauraSeed } from '@/lib/db/seed-data';
 import { analyzeInvoice } from '@/lib/invoices';
+import { analyzeInvoicePhoto, type Photo } from '@/lib/invoices/photo';
+import { invoicePhotoReply } from './invoice-chat';
 import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
 import { describeRules } from '@/lib/rules/describe';
 import { EDITABLE } from '@/lib/rules/edit';
@@ -221,6 +223,20 @@ export async function announceProposal(p: Proposal): Promise<NotifyResult> {
     rates = undefined; // sin tasas, la plantilla omite esa línea
   }
   return getNotifier().notify(p.userId, explainProposal(p, rates).short, proposalCard(p, rates));
+}
+
+/**
+ * Responde una foto de factura (chat web). La lee la IA (si está activa) y sigue el mismo camino que una
+ * factura pegada: guardianes, propuesta solo si todo coincide y aprobación en Belo. Nunca paga sola.
+ */
+export function replyToInvoicePhoto(userId: string, photo: Photo): Promise<string> {
+  const deps = realDeps();
+  return invoicePhotoReply(userId, photo, {
+    analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
+    proposeTransfer: deps.proposeTransfer,
+    card: setReplyCard,
+    ...(llm ? { readPhoto: (p: Photo) => analyzeInvoicePhoto(p, { userId, llm }) } : {}),
+  });
 }
 
 /** Responde un mensaje ya normalizado. `msg.from` debe ser el id de usuario (p. ej. LAURA_ID). */

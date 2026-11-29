@@ -2,12 +2,12 @@
 
 Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
 
-**Última corrida:** dom 29 nov 2026, al unir con `main` (`431f272`): 759 pruebas en 75 archivos, todas en verde.
+**Última corrida:** dom 29 nov 2026, en la rama `feat/facturas-por-foto` (sobre `main` en `a0ccf32`): 799 pruebas en 81 archivos, todas en verde.
 
 | Resultado | Valor |
 |---|---|
-| Pruebas | **759 pasan, 0 fallan** (706 de esta ronda más las nuevas del equipo en `main`) |
-| Archivos de prueba | 75 |
+| Pruebas | **799 pasan, 0 fallan** (incluye 40 de facturas por foto) |
+| Archivos de prueba | 81 |
 | Tiempo | unos 2 s en total (fuera de iCloud) |
 | Lint (`npm run lint`) | sin errores ni avisos |
 | Tipos (`tsc --noEmit`) | sin errores |
@@ -65,6 +65,20 @@ validación de `/reglas`, textos de las alertas de factura y cliente de Supabase
 **Fase 3. Lógica de las pantallas:** se sacó a funciones puras, sin cambiar lo que se ve, y se probó:
 `app/chat/chat-logic.ts`, `app/chat/cards-view.ts`, `app/aprobar/[ref]/code-input.ts`, `app/aprobar/[ref]/view.ts`,
 `describeEvent` en `app/panel/overview.ts` y `components/chat-fab.ts`. Ayudas compartidas en `src/test/next-mocks.ts`.
+
+## Facturas por foto (rama `feat/facturas-por-foto`, 40 pruebas)
+
+| Archivo | Qué cuida |
+|---|---|
+| `lib/invoices/photo.test.ts` | Tipo real por los bytes (un PDF renombrado no pasa), tamaño, que la foto vaya a la IA en base64 con más tiempo, `NO_ES_FACTURA` e `ILEGIBLE`, fallas de la IA, y que la transcripción pase por los mismos guardianes que el texto (subida, otro belotag, instrucción escondida en la foto) |
+| `lib/agent/gemini-image.test.ts` | La imagen viaja como `inlineData` en el mismo mensaje y la llave nunca va en la URL |
+| `lib/agent/invoice-photo.test.ts` | Propone el pago solo si todo coincide y pide comparar con la foto; con alertas solo avisa; un mensaje claro por cada problema |
+| `lib/channels/photo-inbound.test.ts` | En la conversación queda el aviso, no la foto |
+| `app/api/chat/foto/route.test.ts` | 400 sin foto, 415 si no es imagen, 413 si pesa de más (aunque el encabezado mienta), 500 sin detalles internos |
+| `app/chat/photo-resize.test.ts` y `chat-logic.test.ts` | Achicar sin deformar ni agrandar, mismo límite en chat y servidor, y botones en la tarjeta de factura solo si hay propuesta |
+
+Rompiendo a propósito: aceptar cualquier archivo (2 pruebas en rojo), proponer pago con alertas (2) y analizar una
+foto que no es factura (3). **No probado aquí:** la lectura real con Gemini (no hay llave en local).
 
 ## Errores que encontraron las pruebas (y se corrigieron)
 

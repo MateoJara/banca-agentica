@@ -2,6 +2,8 @@
 // No calcula montos: solo copia lo que viene en la propuesta.
 import type { Money, Operation, Proposal } from '@/contratos';
 import type { GoalProgress } from '@/lib/engine/goals';
+import type { InvoiceAnalysis } from '@/lib/invoices';
+import { describeAlert, isWarning } from '@/lib/invoices/alerts';
 import type { ChatCard } from './cards';
 import { explainProposal, ruleName, type YieldRates } from './explainer';
 
@@ -58,5 +60,26 @@ export function balanceCard(balances: Money[], cushion?: string, goal?: GoalProg
     balances,
     ...(cushion && Number(cushion) > 0 ? { cushion } : {}),
     ...(goal ? { goal: { name: goal.name, saved: goal.saved, target: goal.target, percent: goal.percent } } : {}),
+  };
+}
+
+type InvoiceOk = Extract<InvoiceAnalysis, { ok: true }>;
+
+/** Tarjeta de una factura leída, con la propuesta de pago si se pudo armar. Solo copia lo que ya se calculó. */
+export function invoiceCard(r: InvoiceOk, source: 'photo' | 'text', proposal?: Proposal): ChatCard {
+  const f = r.fields;
+  const warnings = r.alerts.filter(isWarning).map(describeAlert);
+  const newIssuer = r.alerts.some((a) => a.kind === 'new_issuer');
+  return {
+    kind: 'invoice',
+    source,
+    issuer: f.issuer,
+    amount: f.amount,
+    ...(f.belotag ? { belotag: f.belotag } : {}),
+    ...(f.dueDate ? { dueDate: f.dueDate } : {}),
+    ...(f.concept ? { concept: f.concept } : {}),
+    warnings,
+    ...(warnings.length === 0 && newIssuer ? { note: describeAlert({ kind: 'new_issuer' }) } : {}),
+    ...(proposal ? { proposal: { id: proposal.id, expiresAt: proposal.expiresAt, balanceAfter: proposal.balanceAfter } } : {}),
   };
 }

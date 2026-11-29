@@ -59,6 +59,16 @@ aprobada. Respaldos antes de unir: etiquetas `respaldo/*`. Para volver atrás: `
 - Pendiente antes de unir a `main`: avisar a P1 (contratos), P2 (`orchestrator`, `/reglas`, `lib/rules`) y P4
   (`/panel`, `/aprobar`, `docs/ESTADO.md`); probar con Supabase real y `DEMO_PER_SESSION=1`.
 
+## Facturas por foto en el chat web (P3, rama `feat/facturas-por-foto`, D22)
+En el chat, el botón 📷 abre "Tomar foto" (cámara del celular) o "Elegir de la galería"; también se puede pegar o
+arrastrar la imagen. La foto se achica en el navegador, se ve en la conversación y la lee Gemini en
+`/api/chat/foto`: transcribe la factura y esa transcripción pasa por los mismos guardianes que el texto pegado.
+Responde con una tarjeta de factura (emisor, total, belotag, fecha, alertas) y, si todo coincide, la propuesta de
+pago con sus botones. Sin IA, foto borrosa o que no es factura: un mensaje claro que siempre deja pegar el texto.
+799 pruebas en verde (40 nuevas), lint, tipos y `next build`. Probado en local (escritorio y 375 px) hasta el
+mensaje de "IA no activa" y la tarjeta de factura; **falta probar la lectura real con la llave de Gemini** (en
+Vercel o con `LLM_PROVIDER=gemini` en `.env.local`). Por WhatsApp las fotos todavía no se leen.
+
 ## Modo oscuro como belo.app (P3, dom 29 nov, D21)
 Toda la app pasó al modo oscuro de belo.app/co, con su paleta medida (fondo #0F0F0F, tarjetas #1A1A1A, texto
 #BDBDBD/#E8E8E8, morado #5818D7 solo en insignias y botones) y sus fuentes (Inter, Sofia Sans Extra Condensed,

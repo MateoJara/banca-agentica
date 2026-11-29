@@ -36,6 +36,11 @@ export default function PrivacidadPage() {
           <li>
             El número de WhatsApp de quien escribe, solo para comprobar que es un número del equipo antes de responder.
           </li>
+          <li>
+            Las fotos de facturas que se manden desde el chat web, solo para leer el total, a quién se paga y la fecha. La
+            foto no se guarda: se envía una vez para leerla y en la conversación solo queda el aviso &ldquo;Foto de una
+            factura&rdquo;.
+          </li>
           <li>Datos ficticios de una usuaria inventada (&ldquo;Laura&rdquo;): saldos, metas y reglas de ahorro de mentira.</li>
         </ul>
       </section>
@@ -54,7 +59,7 @@ export default function PrivacidadPage() {
         <p>
           Para funcionar, los mensajes pasan por proveedores que actúan como encargados: Meta (WhatsApp) para enviar y
           recibir mensajes, Vercel para alojar la app, Supabase para guardar el estado de la demo y, cuando está activa,
-          Google (Gemini) para entender el texto. No se entregan datos a nadie más.
+          Google (Gemini) para entender el texto y leer las fotos de facturas. No se entregan datos a nadie más.
         </p>
       </section>
 

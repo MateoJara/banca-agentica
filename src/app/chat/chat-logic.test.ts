@@ -72,6 +72,12 @@ describe('openCardIndex', () => {
     expect(openCardIndex([{ ...pide, error: true }])).toBe(-1);
     expect(openCardIndex([{ from: 'laura' as const, text: 'Dime *sí, adelante*' }])).toBe(-1);
   });
+  it('una factura muestra botones solo si se pudo proponer el pago', () => {
+    const conPropuesta = { from: 'agente' as const, card: { kind: 'invoice', proposal: { id: 'p' } } };
+    const sinPropuesta = { from: 'agente' as const, card: { kind: 'invoice' } };
+    expect(openCardIndex([conPropuesta])).toBe(0);
+    expect(openCardIndex([sinPropuesta])).toBe(-1);
+  });
   it('si Laura escribió después, los botones se ocultan', () => {
     expect(openCardIndex([propuesta, laura])).toBe(-1);
     expect(openCardIndex([propuesta, laura, agente])).toBe(-1);

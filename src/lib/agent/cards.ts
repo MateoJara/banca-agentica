@@ -22,6 +22,20 @@ export type ChatCard =
   | { kind: 'approval'; beloRef: string; href: string; amount: Money; destination: string; expiresAt: string }
   | { kind: 'reminder'; amount: Money; minutesLeft: number; expiresAt: string }
   | {
+      // Factura leída (pegada como texto o desde una foto). Si se pudo proponer el pago, trae la propuesta
+      // y la tarjeta muestra los botones de respuesta.
+      kind: 'invoice';
+      source: 'photo' | 'text';
+      issuer: string;
+      amount: Money;
+      belotag?: string;
+      dueDate?: string;
+      concept?: string;
+      warnings: string[]; // alertas que piden revisar (subida, otro belotag, sin belotag…)
+      note?: string; // aviso informativo (emisor nuevo)
+      proposal?: { id: string; expiresAt: string; balanceAfter: Money };
+    }
+  | {
       kind: 'balance';
       balances: Money[];
       cushion?: string;

@@ -2,9 +2,12 @@
 // nunca tiene herramientas de dinero. LLM_PROVIDER=gemini | none (groq queda pendiente).
 // Con `none`, o si falla o tarda más de 5 s, el agente sigue con regex y plantillas.
 
+/** Imagen para el modelo (fotos de facturas): tipo MIME y contenido en base64, sin el prefijo data:. */
+export type LlmImage = { mimeType: string; data: string };
+
 export interface LlmClient {
   /** Devuelve el texto del modelo. Lanza error si falla o se pasa del tiempo. */
-  complete(input: { system: string; user: string; json?: boolean; timeoutMs?: number }): Promise<string>;
+  complete(input: { system: string; user: string; json?: boolean; timeoutMs?: number; image?: LlmImage }): Promise<string>;
 }
 
 export const LLM_TIMEOUT_MS = 5000;
@@ -19,7 +22,10 @@ export class GeminiClient implements LlmClient {
     private fetchFn: typeof fetch = fetch,
   ) {}
 
-  async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS }: Parameters<LlmClient['complete']>[0]) {
+  async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS, image }: Parameters<LlmClient['complete']>[0]) {
+    // La imagen va como parte del mismo mensaje, después del texto (Gemini lee imágenes)
+    const parts: Record<string, unknown>[] = [{ text: user }];
+    if (image) parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
     // Un solo plazo para todo, reintentos incluidos
     const deadline = Date.now() + timeoutMs;
     let lastError: Error = new Error('Gemini no respondió');
@@ -32,7 +38,7 @@ export class GeminiClient implements LlmClient {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts: [{ text: user }] }],
+          contents: [{ role: 'user', parts }],
           generationConfig: {
             temperature: 0,
             ...(json ? { responseMimeType: 'application/json' } : {}),

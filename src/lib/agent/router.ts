@@ -197,7 +197,11 @@ function balanceText(balances: Money[]): string {
 export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Promise<string> {
   // Issue #20: una cuenta de cobro pegada (varias líneas con total y monto) va a los guardianes de facturas
   if (deps.analyzeInvoice && looksLikeInvoice(msg.text)) {
-    return invoiceReply(msg.from, msg.text ?? '', { analyzeInvoice: deps.analyzeInvoice, proposeTransfer: deps.proposeTransfer });
+    return invoiceReply(msg.from, msg.text ?? '', {
+      analyzeInvoice: deps.analyzeInvoice,
+      proposeTransfer: deps.proposeTransfer,
+      card: deps.card,
+    });
   }
 
   if (deps.getRulesSummary && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRulesSummary(msg.from));

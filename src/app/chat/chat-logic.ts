@@ -43,13 +43,17 @@ export function splitAgentText(text: string): AgentBlock[] {
   return out;
 }
 
-type ChatMsg = { from: 'laura' | 'agente'; card?: { kind: string }; text?: string; error?: boolean };
+type ChatMsg = { from: 'laura' | 'agente'; card?: { kind: string; proposal?: unknown }; text?: string; error?: boolean };
 
 // Mensajes de texto que esperan un sí o un no (cuando no traen tarjeta): debajo van los mismos tres botones
 const PIDE_RESPUESTA = /\*sí, adelante\*/i;
 
 function waitsForAnswer(m: ChatMsg): boolean {
-  if (m.card) return m.card.kind === 'proposal' || m.card.kind === 'reminder';
+  if (m.card) {
+    // Una factura solo espera respuesta si se pudo proponer el pago
+    if (m.card.kind === 'invoice') return Boolean(m.card.proposal);
+    return m.card.kind === 'proposal' || m.card.kind === 'reminder';
+  }
   return m.from === 'agente' && !m.error && PIDE_RESPUESTA.test(m.text ?? '');
 }
 
