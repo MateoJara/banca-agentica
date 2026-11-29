@@ -4,19 +4,21 @@ Equipo Piedra-hito · 28 nov 2026 · Versión editable: https://claude.ai/artifa
 
 ## En 5 líneas
 
-Construimos un agente que ahorra y paga por Francisco desde WhatsApp, con reglas que él fija, aprobación en Belo y una explicación de cada peso. Tenemos de sábado 1:45 p.m. a domingo 10:30 a.m. (envío), con 4 personas, 4 cuentas Claude Pro y un solo repo en `main`. Desde las 3:00 p.m. del sábado siempre hay algo desplegado que corre de punta a punta, y a las 2:00 a.m. se congelan las funciones. Lo que no se negocia es esto: el ahorro por saldo ocioso con aprobación y explicación, por WhatsApp y con el chat web como respaldo. Las facturas son lo primero que se corta si no da el tiempo.
+Construimos a Belita, una agente que le propone a Francisco qué hacer con cada pago en dólares desde WhatsApp (cuánto guardar para impuestos, cuánto ahorrar, cuánto cambiar a pesos y qué pagar), con reglas que él fija, aprobación en Belo y una explicación de cada peso. La historia vigente es la de D15 y D27; las secciones 2 a 5 guardan además el alcance original (saldo ocioso), que sigue en el producto. Tenemos de sábado 1:45 p.m. a domingo 10:30 a.m. (envío), con 4 personas, 4 cuentas Claude Pro y un solo repo en `main`. Desde las 3:00 p.m. del sábado siempre hay algo desplegado que corre de punta a punta, y a las 2:00 a.m. se congelan las funciones. Lo que no se negocia es esto: el ahorro por saldo ocioso con aprobación y explicación, por WhatsApp y con el chat web como respaldo. Las facturas son lo primero que se corta si no da el tiempo.
 
 **Cómo usar este documento.** Es la fuente de verdad para decidir alcance, prioridades y reglas. El detalle de cada servicio vive en el [plan de servicios](https://claude.ai/artifact/NYjTaqcM2Vc5Nx39adrqSR), y aquí solo se referencia. En el repo viven el backlog, las instrucciones para el asistente (`docs/INSTRUCCIONES-IA.md`), el estado diario (`docs/ESTADO.md`) y los contratos (`docs/contratos.md`). Si algo choca con `CONTRIBUTING.md`, manda `CONTRIBUTING.md`. Lo marcado **\[SUPUESTO\]** se confirma en el sprint 0.
 
 ## 1. Visión y objetivo
 
-**Product Goal.** Que Francisco ahorre y pague sin pensarlo desde WhatsApp: el agente propone con una regla que él fijó, él aprueba en Belo y recibe en una línea qué se hizo, por qué y con cuánta plata.
+**Product Goal.** Que Francisco tome las decisiones de su plata una sola vez (sus reglas) y después solo diga "sí" o "no" desde WhatsApp: el agente propone en el momento justo, él aprueba en Belo y recibe en una línea qué se hizo, por qué y con cuánta plata.
 
-**Problema.** La plata se queda quieta en la cuenta y el ahorro se pospone porque exige acordarse, decidir y abrir otra app. Los pagos cotidianos (dividir cuentas, pagarle a un colaborador) se hacen a mano y sin revisar si algo cambió.
+**Problema.** A quien le pagan en dólares le toca decidir cada mes cuánto cambiar a pesos, cuánto guardar para impuestos, cuánto ahorrar y qué pagar primero. Son muchas decisiones en un mal momento, así que casi todos cambian todo de una vez, el día del pago y a la tasa que haya: pierden la protección en dólares, llega la renta sin plata guardada y el ahorro queda para después. Ninguna app lo resuelve, porque todas esperan que la persona abra la app y decida.
 
-**Usuario objetivo.** Francisco es ficticio: tiene 24 años, es diseñador freelance en Bogotá y usa Belo. Vive en WhatsApp, recibe ingresos irregulares por belotag y deja saldo quieto en pesos.
+**Usuario objetivo.** Francisco es ficticio (D27): tiene 24 años, es diseñador en Bogotá y trabaja remoto para una empresa de afuera, que le paga unos USD 1.800 al mes (USDT) en su Belo. Gasta en pesos (COLt) y vive en WhatsApp. Representa al cliente natural de Belo: colombianos que cobran en dólares (remotos, freelancers, creadores).
 
-**Propuesta de valor.** Es un agente que aprovecha momentos naturales (saldo quieto, cada gasto, cada ingreso) para proponer ahorro con un toque, en el chat que él ya usa. Nunca mueve plata sin su aprobación en Belo y siempre explica la regla que lo activó.
+**Propuesta de valor.** Belita, la agente, le escribe cuando pasa algo que le importa: cuando le llega el pago, se lo reparte (impuestos y ahorro se quedan en dólares, a pesos pasa solo lo del mes y el resto queda libre); si el dólar sube sobre el promedio del mes, le avisa una vez sin prometer nada; un día antes de un pago fijo, le propone pagarlo; y le responde si le alcanza para algo o le arma un envío por belotag. Todo en el chat que él ya usa, nunca mueve plata sin su aprobación en Belo con el código del correo y siempre explica la regla y la cuenta. Belita es el nombre del agente en el prototipo, no un producto de Belo.
+
+**La historia del pitch.** Un mes de Francisco, de pago a pago, en tres actos: le llega el pago y Belita se lo reparte; el dólar sube y le avisa con honestidad; le escribe como a un amigo ("ando antojado de unos tenis de 280 lucas", "mándale 50 mil a mamá") y la IA conversa mientras las cifras las pone el motor. Cierre: "Francisco decide qué hacer con cada dólar y aprueba cada movimiento en Belo." Tiempos y textos en `docs/GUION.md`.
 
 **Las tres exigencias del reto y cómo las cumplimos.**
 
@@ -28,7 +30,7 @@ Construimos un agente que ahorra y paga por Francisco desde WhatsApp, con reglas
 
 ## 2. Alcance del MVP
 
-La demo muestra un día de Francisco por WhatsApp, con el chat web como respaldo idéntico. El alcance completo, con ID y prioridad, está en el backlog (sección 4).
+La demo muestra un día de Francisco por WhatsApp, con el chat web como respaldo idéntico. El alcance completo, con ID y prioridad, está en el backlog (sección 4). Desde D15 el centro de la demo es el pago en dólares (reparto, alerta de tasa y recordatorios de pago); la lista de abajo es el alcance original, que sigue en el producto.
 
 **Entra en la demo (Must).** Son seis piezas:
 
@@ -568,11 +570,11 @@ La entrega es un video de 3 minutos o menos, con el problema, la solución y par
 
 **Flujo principal pulido (lo que sale en cámara).**
 
-1. Francisco escribe "saldo" y recibe su estado en una línea.
-2. Desde el panel se simulan tres gastos y se adelanta el reloj 4 horas. Llega la propuesta de saldo ocioso con la regla, el monto, COLt vs USDT y el saldo final.
-3. Francisco responde "1", recibe el link, aprueba con el código y el bot cierra con el resultado y la meta avanzando.
-4. Pregunta "¿me alcanza para unos tenis de 280 mil?" y recibe la respuesta con números.
-5. Escribe "por qué" y ve la regla y el cálculo.
+1. Francisco escribe "saldo" y recibe su estado.
+2. Le llega el pago de USD 1.800 y Belita propone repartirlo: impuestos y ahorro en dólares, lo del mes a pesos y el resto libre.
+3. Responde "sí, adelante", recibe el link, aprueba con el código del correo y Belita cierra con el resultado y la meta avanzando.
+4. El dólar sube a $4.200: Belita avisa una vez, propone cambiar la mitad de lo libre y dice que no sabe si seguirá subiendo.
+5. Pregunta "¿me alcanza para unos tenis de 280 mil?" y escribe "por qué" para ver la regla y la cuenta. Un día antes del internet, Belita propone pagarlo.
 6. Clip real: un belotag aprobado en Belo con el código del correo.
 
 **Estados de carga y error que deben verse bien.** En WhatsApp: "Estoy revisando tu saldo…" si la respuesta tarda más de 3 s, un mensaje claro si la propuesta venció, otro si el número no está vinculado y otro si no entendió (con la lista de comandos). En la web: indicador de carga, error con botón de reintentar y pantalla de aprobación con cuenta regresiva.

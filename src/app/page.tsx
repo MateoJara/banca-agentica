@@ -101,7 +101,7 @@ export default async function Home() {
           <span className="text-belo-mint">Vive en pesos.</span>
         </p>
         <p className="mt-4 max-w-md text-sm text-belo-faint">
-          Francisco es diseñador freelance en Bogotá y le pagan unos USD 1.800 al mes. Esta demo es su día: el agente propone, él decide y
+          Francisco es diseñador en Bogotá, trabaja remoto y le pagan unos USD 1.800 al mes. Esta demo es su día: el agente propone, él decide y
           aprueba en Belo.
         </p>
       </section>

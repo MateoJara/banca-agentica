@@ -5,8 +5,8 @@ Fuente de verdad del producto: el documento maestro (https://claude.ai/artifact/
 Si algo choca, mandan `CONTRIBUTING.md` y `docs/DOCUMENTO-MAESTRO.md`; marca `[por confirmar]` y pregunta.
 
 ## Qué construimos
-Agente que ahorra y paga por Francisco (usuario ficticio) desde WhatsApp: propone con reglas, él
-aprueba en Belo, el agente explica. Entrega dom 29 nov, 12:00 p.m. (hora Colombia); congelamiento
+Belita, una agente que le propone a Francisco (usuario ficticio: trabaja remoto y le pagan en dólares)
+qué hacer con cada pago desde WhatsApp: propone con reglas, él aprueba en Belo, el agente explica. Entrega dom 29 nov, 12:00 p.m. (hora Colombia); congelamiento
 dom 29 nov, 2:00 a.m.
 
 ## Stack
