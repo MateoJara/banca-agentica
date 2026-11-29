@@ -22,7 +22,7 @@ El video y el inicio de la web giran alrededor de estos tres.
 | 2 | Problema de nicho pero molesto | Colombianos que cobran en dólares y tienen que decidir cada mes cuánto cambiar, guardar para impuestos y pagar | Decirlo así, en una frase, al abrir el video | Juan Felipe · guion |
 | 3 | Novedoso, no solo nuevo | El agente actúa en los momentos que importan (llega el pago, sube el dólar, vence un pago), no cada X horas | Nombrarlo en el pitch | Juan Felipe · guion |
 | 4 | Hablar con jueces temprano | No lo hemos hecho | Mostrarle a un mentor o al equipo de Belo los 3 momentos wow (2 min) y anotar qué no entendió | Mateo · 10:00–10:30 |
-| 5 | Construir algo difícil | 786 pruebas, montos con decimales exactos, máquina de estados, MCP, IA con barandales, recorrido guiado | Decir los números en el pitch ("786 pruebas automáticas") | Mateo · bloque de arquitectura |
+| 5 | Construir algo difícil | 905 pruebas, montos con decimales exactos, máquina de estados, MCP, IA con barandales, recorrido guiado | Decir los números en el pitch ("905 pruebas automáticas") | Mateo · bloque de arquitectura |
 | 6 | Que se entienda en 10 segundos | El titular del inicio ("Ahorra sin abrir otra app") ya no cuenta la historia | Titular y subtítulo nuevos + los 3 momentos en el inicio | Claude · antes de las 11:00 |
 | 7 | Roles claros, cambios pequeños | Cada uno con su carpeta, commits pequeños, CI en cada push | Congelamiento a las 11:00 | Todos |
 | 8 | Planear sistemas, no tareas | Arquitectura en el README y el documento maestro | Usar el diagrama del README en el video | Mateo · bloque de arquitectura |
@@ -40,6 +40,7 @@ El video y el inicio de la web giran alrededor de estos tres.
 
 | Hora | Qué |
 |---|---|
+| 9:30 | Revisión hecha por Claude: producción responde (5 páginas en 200, saldo, dólar, tenis, contraseña, Netflix y resumen bien; 905 pruebas en verde). |
 | 10:00 | Clip real de Belo (Mateo). WhatsApp en el teléfono (Wilson). Primera "¿podemos hacer la demo ya?" (Juan Felipe) |
 | 10:00–10:30 | Mostrarle los 3 momentos a un mentor o a Belo y anotar lo que no se entienda (Mateo) |
 | 11:00 | Congelamiento: solo arreglos pequeños y probados |
