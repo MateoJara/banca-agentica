@@ -13,6 +13,25 @@ export const dynamic = 'force-dynamic';
 
 const REPO_URL = 'https://github.com/MateoJara/banca-agentica';
 
+// Los 3 momentos que el jurado debe recordar (docs/PLAN-DOMINGO.md)
+const MOMENTOS = [
+  {
+    label: 'Llega el pago',
+    title: '“¡Te llegó tu pago de USD 1.800!”',
+    text: 'En un solo mensaje lo reparte: impuestos y ahorro se quedan en dólares, lo del mes pasa a pesos y el resto queda libre. Laura dice “sí, adelante” y aprueba en Belo con su código.',
+  },
+  {
+    label: 'Sube el dólar',
+    title: '“Ojo: el dólar está alto”',
+    text: 'Compara con el promedio del mes, dice cuánto más recibiría si cambia la mitad de lo libre y admite que no sabe si va a seguir subiendo. Una alerta al día, como mucho.',
+  },
+  {
+    label: 'Habla como un amigo',
+    title: '“Ando antojada de unos tenis”',
+    text: 'Entiende frases normales y responde con la cuenta del motor: la IA nunca dice una cifra ni pide contraseñas, y nada se mueve sin la aprobación de Laura.',
+  },
+];
+
 const PASOS = [
   {
     n: '1',
@@ -56,14 +75,12 @@ export default async function Home() {
           <span className="belo-label inline-block rounded-full border border-white/20 bg-belo-violet px-4 py-1.5 text-[11px]">
             Equipo Piedra-hito · Hackathon 30X · Reto Belo
           </span>
-          <h1 className="belo-display mt-6 text-6xl sm:text-8xl">
-            Ahorra <span className="text-belo-violet-text">sin abrir</span> otra app
+          <h1 className="belo-display mt-6 text-5xl sm:text-7xl">
+            Te pagan en dólares. <span className="text-belo-violet-text">Tu agente</span> lo reparte.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-white/75">
-            Un agente que le ayuda a Laura con su plata desde WhatsApp. Le pagan en dólares: el agente le propone
-            repartir el pago entre impuestos, ahorro y lo del mes, le avisa cuando el dólar está alto y le recuerda sus
-            pagos. Ella fija las reglas, cada operación se aprueba en Belo con link y código, y el agente explica qué
-            hizo, por qué y con cuánta plata.
+            Un agente en WhatsApp que reparte tu pago entre impuestos, ahorro y el mes, te avisa cuando el dólar
+            conviene y te recuerda tus pagos. Tú fijas las reglas y apruebas cada peso en Belo.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/chat" className="belo-btn belo-btn-white !px-7 !py-3 !text-base">
@@ -78,6 +95,19 @@ export default async function Home() {
 
       <main className="belo-sky -mt-10 px-5 pb-4 pt-16">
         <div className="mx-auto max-w-[1100px] space-y-10">
+          <section aria-label="Tres momentos">
+            <h2 className="belo-display text-4xl sm:text-5xl">Tres momentos</h2>
+            <ol className="mt-5 grid gap-4 md:grid-cols-3">
+              {MOMENTOS.map((m) => (
+                <li key={m.title} className="belo-card flex flex-col p-6">
+                  <p className="belo-label text-belo-violet-text">{m.label}</p>
+                  <h3 className="mt-2 text-lg font-bold">{m.title}</h3>
+                  <p className="mt-1 flex-1 text-sm text-belo-muted">{m.text}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
           <section aria-label="Cómo probarlo">
             <h2 className="belo-display text-4xl sm:text-5xl">Cómo probarlo</h2>
             <ol className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">

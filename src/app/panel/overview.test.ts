@@ -82,3 +82,37 @@ describe('describeEvent', () => {
     expect(describeEvent({ kind: 'round_up_batch', at: '2026-11-28T20:00:00-05:00' }, at)).toBe('Lote de redondeo del día · [20:00]');
   });
 });
+
+describe('normalizeAmountInput (montos del simulador)', () => {
+  it('pesos con punto de miles, como antes', async () => {
+    const { normalizeAmountInput } = await import('./overview');
+    expect(normalizeAmountInput('45.000')).toBe('45000');
+    expect(normalizeAmountInput('1.200.000')).toBe('1200000');
+    expect(normalizeAmountInput('1.200.000,50')).toBe('1200000.50');
+    expect(normalizeAmountInput('$ 280000')).toBe('280000');
+  });
+  it('dólares con decimales, con punto o con coma', async () => {
+    const { normalizeAmountInput } = await import('./overview');
+    expect(normalizeAmountInput('10.50')).toBe('10.50');
+    expect(normalizeAmountInput('10,50')).toBe('10.50');
+    expect(normalizeAmountInput('10.5')).toBe('10.5');
+    expect(normalizeAmountInput('1.800')).toBe('1800');
+    expect(normalizeAmountInput('1,800.25')).toBe('1800.25');
+  });
+});
+
+describe('totalInCop (saldo total en Belo)', () => {
+  it('suma los pesos y los dólares a la tasa del momento', async () => {
+    const { totalInCop } = await import('./overview');
+    expect(
+      totalInCop(
+        [
+          { currency: 'COLt', available: '1450000.00' },
+          { currency: 'USDT', available: '220.50' },
+        ],
+        '4000',
+      ),
+    ).toBe('2332000.00');
+    expect(totalInCop([{ currency: 'COLt', available: '1450000.00' }], '4000')).toBe('1450000.00');
+  });
+});

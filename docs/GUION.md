@@ -1,8 +1,8 @@
 # Guion del video (pitch + demo) · máximo 3:00
 
 Formato pedido: video de 3 minutos o menos, con el problema, la solución, a quién sirve, speech de
-los integrantes y demostraciones cortas. Dirige P4. Clips de la demo el domingo a las 8:00 a.m.;
-edición a las 9:00 a.m.; envío a las 10:30 a.m.
+los integrantes y demostraciones cortas. Dirige P4. La entrega se aplazó a las 5:00 p.m. del domingo:
+clips de la demo hasta las 12:30 p.m., edición y dos ensayos hasta las 2:30 p.m., envío a las 4:00 p.m.
 
 Reglas del texto (de `docs/GUIA-CLAUDE.md`): frases llanas, sin listas en el discurso, sin
 "no es X sino Y" y sin frases-eslogan de remate. Pasarlo por `humanizer` antes de grabar.
@@ -47,7 +47,7 @@ está en $4.000 y el promedio del mes en $3.950.
 
 | Paso | Lo que se hace | Lo que debe verse |
 |---|---|---|
-| C1 | "saldo" | Pesos $1.450.000 · Dólares digitales 120,50 USDT |
+| C1 | "saldo" | Pesos $1.450.000 ($930.000 en tus sobres · $520.000 libres) · Dólares digitales 120,50 USDT (100,00 USDT en tus sobres · 20,50 USDT libres). Lo apartado en sobres sigue en Belo, pero no está libre (#22) |
 | C2a | Panel → Simular movimiento: **Ingreso**, **Dólares (USDT)**, 1800, "Pago Northwind" | "¡Te llegó tu pago de USD 1.800! Te propongo repartirlo así: • Impuestos: USD 270 (15%), se quedan en dólares • Ahorro: USD 360 (20%), también en dólares • Para el mes: USD 750 a pesos, son $3.000.000 con el dólar a $4.000 • Libres: USD 420 en dólares, te aviso cuando el dólar esté bueno para cambiarlos" |
 | C2b | "sí, adelante" | Link `/aprobar/op-…`, vence en 15 minutos |
 | C2b | Pantalla de aprobación: código del correo simulado → Aprobar | "Hecho: cambié USD 750 y te llegaron $3.000.000 en pesos. Aparté USD 270 para impuestos y USD 360 para tu ahorro, en dólares." Saldo: $4.450.000 y 1.170,50 USDT |
@@ -62,7 +62,7 @@ está en $4.000 y el promedio del mes en $3.950.
 
 Si alguien dice una cifra en voz, que sea una de esta tabla.
 
-## Lista de clips a grabar (dom 8:00 a.m.)
+## Lista de clips a grabar (dom, hasta las 12:30 p.m.)
 - [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja la Laura del teléfono), pulsar Reiniciar y comprobar que abre. Reiniciar también deja `/reglas` como al inicio: si alguien cambió el colchón, el reparto o los topes, las cifras del guion no cuadran hasta reiniciar. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
 - [ ] Comprobar que Twilio y Gemini estén en Vercel (P3). Si WhatsApp no responde, C1 a C5 se graban en el chat web `/chat`, que tiene la misma conversación.
 - [ ] Correr antes `npm test -- src/e2e/guion.test.ts`: si está en verde, las cifras de la tabla salen iguales.

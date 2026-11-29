@@ -112,12 +112,21 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
   no cambia nada de la demo. Si los organizadores se conectan por MCP, el token se les pasa por el canal
   privado de la entrega, nunca en el repo. Cómo comprobar: un POST sin `Authorization` a `/api/belo-mcp`
   debe responder 401.
-- [ ] **WhatsApp por Meta o por Twilio** (P1 Mateo). `/api/salud` dice `"whatsapp":"twilio"`: los avisos
-  que el agente manda solo (pago, propuestas, recordatorios) salen por Twilio, no por el número de Meta. El
-  webhook de Meta sí contesta lo que se le escribe. Si se quiere Meta: en Vercel `WHATSAPP_PROVIDER=meta` y
-  las cuatro variables `META_WA_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_APP_SECRET` y
-  `META_WEBHOOK_VERIFY_TOKEN`. Cómo comprobar: https://banca-agentica-sandy.vercel.app/api/salud debe decir
-  `"whatsapp":"meta"`. El token temporal de Meta dura unas 24 h (se generó el sáb 28 hacia las 10 p.m.).
+- [x] **WhatsApp por Meta funciona** (resuelto dom 29 ~10:40 a.m., Jose, Mateo y Wilson; Wilson recibió
+  respuesta en el +1 555 146 5989). `/api/salud` dice `"whatsapp":"meta"`. Lo que fallaba, en orden (sirve
+  si vuelve a fallar; los logs de Vercel filtrando `whatsapp-meta` dicen cuál es):
+  1. `WHATSAPP_PROVIDER` no estaba en `meta` (los avisos salían por Twilio).
+  2. La cuenta de WhatsApp de prueba no estaba conectada a la app: Meta le entregaba los mensajes a su app
+     interna. Se arregló con `POST /29239841672293587/subscribed_apps` (Graph API Explorer). Síntoma: ningún
+     POST a `/api/whatsapp-meta` en los logs.
+  3. Token vencido: "Meta respondió 401 (código 190)". Se reemplazó por un token de usuario del sistema
+     (`agente-ahorro-bot`, vence en 60 días, a fines de enero de 2027) en `META_WA_TOKEN`.
+  4. Permisos del usuario del sistema: Meta separa la "Cuenta de WhatsApp" (el número) de la "Cuenta de
+     mensajes" (`29239841672293587`, la que envía). Errores "(#10) Viewer cannot access the provided Paid
+     Message Account" y "(#10) You do not have WhatsApp granular permission for sending messages": se le
+     asignó la cuenta de mensajes con acceso total.
+  Solo responde al número de Wilson (`LAURA_PHONE`) y a los destinatarios registrados en Meta. Para los
+  jurados, el chat web (ver README, "WhatsApp o chat web").
 - [x] **Barra de topes del panel** (resuelto por P2, dom 29 2:45 a.m., con permiso de Jose; avisar al dueño
   de `src/app/panel`). `capsUsage` en `src/app/panel/overview.ts` solo sumaba operaciones en pesos: tras
   aprobar el reparto del pago ($3.000.000) la barra marcaba $0. Ahora cuenta el equivalente en pesos
@@ -136,11 +145,18 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
 - [ ] **Cuenta regresiva de `/aprobar`** (para saberlo, no hay que arreglarlo). El vencimiento lo decide el
   reloj de la demo, que no corre solo; la cuenta corre en tiempo real. Al llegar a "vencido" la operación
   todavía se puede aprobar, salvo que se adelante el reloj desde el panel.
-- [ ] **Limpieza después del evento** (Jose, 1 dic). Despublicar y borrar la app de Meta "Agente de
-  ahorro", quitar WhatsApp del portafolio "Prueba Hackathon Agente Ahorro" y borrarlo, regenerar el App
-  Secret (pasó por un chat) y borrar los datos de la demo en Supabase, como promete `/privacidad`.
+- [ ] **Limpieza después del evento** (Jose, a más tardar el 3 dic, o al final de la fase en que quede el
+  equipo; `/privacidad` lo promete y si se extiende hay que actualizar ahí la fecha antes de que venza):
+  1. En Meta Business Suite → Usuarios del sistema: revocar los tokens de `agente-ahorro-bot` y borrarlo.
+  2. Desconectar la cuenta de WhatsApp de la app (`DELETE /29239841672293587/subscribed_apps`), o dejar que
+     se vaya al borrar la app.
+  3. Despublicar y borrar la app de Meta "Agente de ahorro"; quitar WhatsApp del portafolio "Prueba
+     Hackathon Agente Ahorro" y borrarlo (Meta tarda unas 24 h).
+  4. Regenerar el App Secret si la app sigue viva (pasó por un chat).
+  5. Borrar los datos de la demo en Supabase (`demo_state`) y, si se quiere, las variables `META_*` y
+     `TWILIO_*` de Vercel.
 
-## Lo que solo puede hacer Mateo (dom 29, antes de las 10:30 a.m.)
+## Lo que solo puede hacer Mateo (dom 29; entrega aplazada a las 5:00 p.m., enviamos a las 4:00 p.m.)
 
 Todo lo demás está en `main`, desplegado y probado en producción (cerebro v2, recorrido guiado, revisión
 de código con 10 errores corregidos; 782 pruebas a la 1:13 a.m., 903 a las 2:55 a.m. con las mejoras de
@@ -148,8 +164,8 @@ P2). Falta lo que necesita una persona (la entrega pasó a las 5:00 p.m.):
 
 1. **Clip real de Belo** (`docs/CLIP-BELO.md`): la transferencia de 1.000 COLt con Claude Desktop y el
    código del correo. Es lo único que demuestra Belo real.
-2. **WhatsApp en el teléfono**: volver a unir el teléfono al sandbox de Twilio y escribir "saldo" para
-   confirmar que responde. Si no, se graba en el chat web (misma conversación).
+2. ~~**WhatsApp en el teléfono**~~ Hecho: responde por Meta en el teléfono de Wilson (+1 555 146 5989).
+   Para los avisos del agente en el video: `/panel?modo=grabacion` maneja la misma Laura que ese WhatsApp.
 3. **Grabar y editar el video** con `docs/GUION.md` v2 (las cifras de la tabla son las que da la demo).
    Antes de grabar: `/panel?modo=grabacion` → Reiniciar.
 4. **Decidir qué dice Daniel en cámara** (el guion lo deja `[por confirmar]`).
@@ -221,7 +237,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   inicial 1 USDT = 4.000 COLt, que el panel puede mover (D15), sin comisión (H-02, P1; issue #6 cerrado).
 - D15 fase 1 (P1): el dólar se mueve desde el panel y Laura tiene arriendo e internet como pagos fijos.
 - Belo simulado por MCP (D14, P1): el simulador se expone con las herramientas de Belo
-  (`belo_get_balances`, `belo_preview_transfer`, `belo_confirm`…) y la app lo usa con `BELO_MODE=mcp`.
+  (`belo_get_balances`, `belo_preview_transfer`, `belo_confirm_transfer`…) y la app lo usa con `BELO_MODE=mcp`.
   También está en `/api/belo-mcp` para cualquier cliente MCP.
 - Laura puede responder con palabras: "sí, adelante", "después" o "no, gracias" (P1).
 - Tablas en Supabase y `npm run seed` con los datos de Laura (H-51, P1). Supabase devuelve los
@@ -320,6 +336,10 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
     Además la meta Ahorro se muestra en dólares (antes salía "$100 / $5.000" como si fueran pesos).
   - `/reglas`: Deshacer queda registrado en "Tus últimos cambios" ("Deshiciste") y el cambio deshecho se
     marca; deshacer otra vez toma el cambio anterior.
+- Sobres contra el saldo (#21 y #22, P4 con aviso a P2 y P3, dom 29): las metas nunca muestran más de lo
+  que hay en Belo (con un gasto de $1.200.000, Viaje muestra $250.000 y "gastaste $680.000 de lo que tenías
+  apartado aquí"); "saldo" dice cuánto está en sobres y cuánto está libre; "¿me alcanza?" avisa si el gasto
+  toca plata de los sobres. La cifra de C4 del guion ($4.795.050) no cambia; C1 ahora muestra lo apartado.
 
 ## En curso
 | Quién | Qué |
@@ -392,8 +412,11 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
 | Sáb 11:30 p.m. | Clip real de Belo grabado; flujo central por WhatsApp o se suspenden los Should |
 | Dom 1:00 a.m. | Facturas extraen bien o se cortan |
 | Dom 2:00 a.m. | Congelamiento de funciones (levantado: los organizadores movieron la entrega a las 5:00 p.m. por la demora del MCP; se siguió desarrollando) |
-| Dom 8:00 a.m. | Grabación de clips |
-| Dom 10:30 a.m. | Envío en HackRadar (el límite pasó de las 12:00 p.m. a las 5:00 p.m.) |
+| Dom 10:00 a.m. | Clip real de Belo y WhatsApp probado en el teléfono |
+| Dom 11:00 a.m. | Congelamiento de funciones: después solo arreglos pequeños y probados |
+| Dom 12:30 p.m. | Clips de la demo grabados (dos tomas de cada uno) |
+| Dom 2:30 p.m. | Video editado (3:00 o menos) y dos ensayos cronometrados |
+| Dom 4:00 p.m. | Envío en HackRadar (límite real 5:00 p.m.; la hora de margen es para imprevistos) |
 
 ## Acciones de las mini-retros
 - (Se anotan una o dos al cerrar cada sprint.)

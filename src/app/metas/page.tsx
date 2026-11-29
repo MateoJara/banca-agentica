@@ -4,7 +4,7 @@
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
 import { formatMoney } from '@/lib/agent/router';
-import { LAURA_ID } from '@/lib/belo';
+import { getBelo, LAURA_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 import type { Currency } from '@/contratos';
 import { goalDeposits, goalEtaFromPace } from '@/lib/engine/goal-eta';
@@ -30,7 +30,7 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
     const orchestrator = getOrchestrator();
     const envelopes = orchestrator.envelopes(LAURA_ID);
     const log = getBitacora(LAURA_ID);
-    const goals = orchestrator.getGoals(LAURA_ID);
+    const goals = orchestrator.getGoals(LAURA_ID, await getBelo().getBalances(LAURA_ID)); // #21: sin pasar del saldo
     // "A tu ritmo": lo que cada meta recibió en los últimos 30 días (P2, engine/goal-eta)
     const pace = Object.fromEntries(
       goals.map((g) => [

@@ -7,6 +7,7 @@ import { setReplyCard } from './card-slot';
 import { explainProposal, type YieldRates } from './explainer';
 import { getNotifier, type NotifyResult } from './notifier';
 import { AGENT_OP_PREFIX, getBelo } from '@/lib/belo';
+import { setAsideByCurrency } from '@/lib/engine/goals';
 import { buildSummary } from '@/lib/engine/summary';
 import { nowIso } from '@/lib/watcher/clock';
 import { lauraSeed } from '@/lib/db/seed-data';
@@ -79,8 +80,13 @@ function realDeps(): RouterDeps {
         return e instanceof Error ? `${e.message}.` : 'No pude guardar ese recordatorio.';
       }
     },
+    // #21: lo ahorrado no pasa de lo que hay en Belo
     async getGoals(userId) {
-      return getOrchestrator().getGoals(userId);
+      return getOrchestrator().getGoals(userId, await getBelo().getBalances(userId));
+    },
+    // #22: cuánto está apartado en sobres por moneda, para "saldo" y "¿me alcanza?"
+    async getSetAside(userId) {
+      return setAsideByCurrency(getOrchestrator().envelopes(userId), await getBelo().getBalances(userId));
     },
     // H-36 (#15): "mándale…" y "divide…". La propuesta va en la respuesta misma del chat, por eso no se
     // llama a announceProposal: si no, Laura la recibiría dos veces por WhatsApp.

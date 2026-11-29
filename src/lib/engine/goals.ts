@@ -24,7 +24,44 @@ export type GoalProgress = {
   percent: number;
   currency: Currency;
   deadline?: string;
+  // #21: lo que el sobre dice tener pero ya no está en el saldo (Laura gastó de ahí). Solo si es > 0.
+  short?: string;
 };
+
+// #21 Un sobre es una etiqueta sobre el saldo (D6): nunca puede tener más de lo que hay en Belo. En cada
+// moneda, el saldo cubre los sobres en el orden en que se crearon; lo que no alcanza queda como `short`.
+// No cambia los sobres guardados: si vuelve a entrar plata, el sobre vuelve a estar completo.
+export type EnvelopeCoverage = { covered: string; short: string };
+
+export function coverEnvelopes(
+  envelopes: readonly Envelope[],
+  balances: readonly { currency: Currency; available: string }[],
+): Map<string, EnvelopeCoverage> {
+  const left = new Map(balances.map((b) => [b.currency, Decimal.max(toDecimal(b.available), 0)]));
+  const out = new Map<string, EnvelopeCoverage>();
+  for (const e of envelopes) {
+    const want = toDecimal(e.balance);
+    const has = left.get(e.currency) ?? new Decimal(0);
+    const covered = Decimal.min(want, has);
+    left.set(e.currency, has.minus(covered));
+    out.set(e.id, { covered: toAmountText(covered), short: toAmountText(want.minus(covered)) });
+  }
+  return out;
+}
+
+/** #22 Cuánto está apartado en sobres en cada moneda, sin pasar del saldo (para "saldo" y "¿me alcanza?"). */
+export function setAsideByCurrency(
+  envelopes: readonly Envelope[],
+  balances: readonly { currency: Currency; available: string }[],
+): Money[] {
+  const coverage = coverEnvelopes(envelopes, balances);
+  const totals = new Map<Currency, Decimal>();
+  for (const e of envelopes) {
+    const c = coverage.get(e.id)!;
+    totals.set(e.currency, (totals.get(e.currency) ?? new Decimal(0)).plus(toDecimal(c.covered)));
+  }
+  return [...totals].filter(([, v]) => v.gt(0)).map(([currency, v]) => ({ amount: toAmountText(v), currency }));
+}
 
 // Porcentaje entero hacia abajo, máximo 100: 930.000 de 3.000.000 = 31%
 export function goalPercent(e: Envelope): number {
@@ -35,19 +72,29 @@ export function goalPercent(e: Envelope): number {
   return Decimal.min(pct, 100).toNumber(); // porcentaje para mostrar, no es plata
 }
 
-// Solo los sobres con meta, en el orden en que se crearon
-export function goalsProgress(envelopes: readonly Envelope[]): GoalProgress[] {
+// Solo los sobres con meta, en el orden en que se crearon. Con `balances`, lo ahorrado no pasa del saldo (#21).
+export function goalsProgress(
+  envelopes: readonly Envelope[],
+  balances?: readonly { currency: Currency; available: string }[],
+): GoalProgress[] {
+  const coverage = balances ? coverEnvelopes(envelopes, balances) : undefined;
   return envelopes
     .filter((e) => e.kind === 'goal' && e.target !== null)
-    .map((e) => ({
-      id: e.id,
-      name: e.name,
-      saved: e.balance,
-      target: e.target!,
-      percent: goalPercent(e),
-      currency: e.currency,
-      ...(e.deadline ? { deadline: e.deadline } : {}),
-    }));
+    .map((e) => {
+      const c = coverage?.get(e.id);
+      const saved = c ? c.covered : e.balance;
+      const short = c && toDecimal(c.short).gt(0) ? c.short : undefined;
+      return {
+        id: e.id,
+        name: e.name,
+        saved,
+        target: e.target!,
+        percent: goalPercent({ ...e, balance: saved }),
+        currency: e.currency,
+        ...(e.deadline ? { deadline: e.deadline } : {}),
+        ...(short ? { short } : {}),
+      };
+    });
 }
 
 // A qué sobre va lo apartado: el que diga la propuesta; si no, el redondeo va al sobre de redondeo

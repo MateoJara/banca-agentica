@@ -16,7 +16,7 @@ import { countPending, getBitacora, PENDING_STATUSES } from './bitacora';
 import { getDemoSnapshot } from './demo';
 import { InvoiceForm } from './InvoiceForm';
 import { hora, LogRow } from './LogRow';
-import { annualRate, capsUsage, describeEvent } from './overview';
+import { annualRate, capsUsage, describeEvent, totalInCop } from './overview';
 
 // El estado cambia con cada botón
 export const dynamic = 'force-dynamic';
@@ -40,10 +40,11 @@ export default async function PanelPage({
   // Lee el estado compartido (D11): lo mismo que ven el chat, WhatsApp y /aprobar
   const { snap, log, goals, bills } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
+    const snap = await getDemoSnapshot();
     return {
-      snap: await getDemoSnapshot(),
+      snap,
       log: getBitacora(),
-      goals: orchestrator.getGoals(LAURA_ID),
+      goals: orchestrator.getGoals(LAURA_ID, snap.balances), // #21: sin pasar del saldo
       // Pagos fijos del seed más los que Laura creó desde el chat (D15)
       bills: [...lauraBills(LAURA_ID), ...orchestrator.customBills(LAURA_ID)],
     };
@@ -193,18 +194,25 @@ export default async function PanelPage({
                   <Icon name="wallet" size={18} />
                 </span>
               </div>
-              <p className="mt-3 text-5xl font-extrabold tracking-tight">
-                {coltBalance ? cop(coltBalance.available) : '—'} <span className="text-lg font-semibold text-white/60">COP</span>
+              {/* Total de verdad: pesos más dólares a la tasa del momento (antes solo mostraba los pesos) */}
+              <p className="mt-3 text-5xl font-extrabold tracking-tight" data-testid="total-cop">
+                {snap.balances.length > 0 ? cop(totalInCop(snap.balances, snap.fx.copPerUsdt)) : '—'}{' '}
+                <span className="text-lg font-semibold text-white/60">COP</span>
+              </p>
+              <p className="mt-1 text-sm text-white/70" data-testid="total-breakdown">
+                {coltBalance && <>Pesos {cop(coltBalance.available)}</>}
+                {coltBalance && usdtBalance && ' · '}
+                {usdtBalance && (
+                  <>
+                    {formatMoney({ amount: usdtBalance.available, currency: 'USDT' })} ≈{' '}
+                    {cop(totalInCop([usdtBalance], snap.fx.copPerUsdt))}
+                  </>
+                )}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {coltBalance && (
                   <span className="belo-chip belo-chip-dark">
                     <Icon name="trend" size={13} /> COLt {annualRate(coltBalance.yield.rate)}
-                  </span>
-                )}
-                {usdtBalance && (
-                  <span className="belo-chip belo-chip-dark">
-                    {formatMoney({ amount: usdtBalance.available, currency: 'USDT' })}
                   </span>
                 )}
               </div>

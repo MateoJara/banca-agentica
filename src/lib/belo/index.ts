@@ -2,7 +2,7 @@
 // BELO_MODE:
 //   mock (por defecto) → el Belo simulado, llamado directo.
 //   mcp                → el mismo Belo simulado, pero por MCP con las herramientas de Belo (belo_get_balances,
-//                        belo_preview_transfer, belo_confirm...). Es el camino que usaría Belo real.
+//                        belo_preview_transfer, belo_confirm_transfer...). Es el camino que usaría Belo real.
 // No lanza nada al importar, así `npm run dev` corre sin llaves.
 import { nowIso } from '@/lib/watcher/clock';
 import { registerDemoPart } from '@/lib/db/demo-state';

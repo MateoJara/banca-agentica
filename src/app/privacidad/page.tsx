@@ -26,7 +26,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
 
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold">Política de privacidad</h1>
-        <p className="opacity-70">Prototipo de hackathon · Vigente mientras dure la prueba (28 nov a 1 dic de 2026)</p>
+        <p className="opacity-70">Prototipo de hackathon · Vigente mientras dure la prueba (28 nov a 3 dic de 2026)</p>
       </header>
 
       <section className="space-y-2">
@@ -107,7 +107,9 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         <h2 className="text-lg font-semibold">Dónde se guardan y cuándo se borran</h2>
         <p>
           El estado de la demo (la conversación y los datos ficticios) se guarda en una base de datos de prueba mientras
-          dura el hackathon. Al terminar el evento, el equipo borra esos datos y la app de prueba de WhatsApp.
+          dura el hackathon. A más tardar el 3 de diciembre de 2026, el equipo borra esos datos y la app de prueba de
+          WhatsApp. Si el equipo pasa a otra fase del hackathon, la prueba sigue y esta fecha se actualiza aquí antes de
+          que venza.
         </p>
       </section>
 

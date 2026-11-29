@@ -90,3 +90,33 @@ export function describeEvent(e: WatchEvent, at: (iso: string) => string): strin
       return `Lote de redondeo del día · ${at(e.at)}`;
   }
 }
+
+/**
+ * Monto escrito a mano en el panel: "45.000", "1.800", "10.50", "10,50", "1.200.000,50", "$ 280000".
+ * Si hay punto y coma, el último es el decimal. Si hay un solo tipo de separador, cuenta como miles
+ * cuando se repite o cuando le siguen exactamente tres dígitos; si no, es el decimal. Antes se borraban
+ * todos los puntos y "10.50" dólares se leía como 1.050.
+ */
+export function normalizeAmountInput(raw: string): string {
+  const s = raw.trim().replace(/[\s$]/g, '');
+  const lastDot = s.lastIndexOf('.');
+  const lastComma = s.lastIndexOf(',');
+  if (lastDot >= 0 && lastComma >= 0) {
+    const dec = Math.max(lastDot, lastComma);
+    return s.slice(0, dec).replace(/[.,]/g, '') + '.' + s.slice(dec + 1);
+  }
+  const sep = lastDot >= 0 ? '.' : lastComma >= 0 ? ',' : null;
+  if (!sep) return s;
+  const parts = s.split(sep);
+  const thousands = parts.length > 2 || parts[1].length === 3;
+  return thousands ? parts.join('') : `${parts[0]}.${parts[1]}`;
+}
+
+/** Saldo total en Belo en pesos: los pesos más los dólares a la tasa del momento. */
+export function totalInCop(balances: readonly { currency: string; available: string }[], copPerUsdt: string): string {
+  const total = balances.reduce((acc, b) => {
+    const v = toDecimal(b.available);
+    return acc.plus(b.currency === 'USDT' ? v.times(toDecimal(copPerUsdt)) : v);
+  }, new Decimal(0));
+  return total.toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed(2);
+}

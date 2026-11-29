@@ -114,3 +114,21 @@ describe('resetAction', () => {
     expect(await colt()).toBe('1450000.00');
   });
 });
+
+describe('simulateAction en dólares', () => {
+  it('un ingreso de 10.50 dólares suma 10,50 y no 1.050', async () => {
+    const { getBeloMock, LAURA_ID } = await import('@/lib/belo');
+    const usdt = async () => (await getBeloMock().getBalances(LAURA_ID)).find((b) => b.currency === 'USDT')!.available;
+    const antes = await usdt();
+    await destino(() => actions.simulateAction(form({ kind: 'income', amount: '10.50', currency: 'USDT' })));
+    expect((Number(await usdt()) - Number(antes)).toFixed(2)).toBe('10.50');
+  });
+  it('un gasto de 10,50 dólares con coma también funciona', async () => {
+    const { getBeloMock, LAURA_ID } = await import('@/lib/belo');
+    const usdt = async () => (await getBeloMock().getBalances(LAURA_ID)).find((b) => b.currency === 'USDT')!.available;
+    const antes = await usdt();
+    const url = await destino(() => actions.simulateAction(form({ kind: 'expense', amount: '10,50', currency: 'USDT' })));
+    expect(url).toBe('/panel');
+    expect((Number(antes) - Number(await usdt())).toFixed(2)).toBe('10.50');
+  });
+});

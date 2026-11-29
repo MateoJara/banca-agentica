@@ -359,8 +359,9 @@ export class Orchestrator {
   }
 
   // Para el comando "metas": nombre, ahorrado, objetivo y porcentaje de cada meta
-  getGoals(userId: string): GoalProgress[] {
-    return goalsProgress(this.envelopes(userId));
+  // Con `balances`, lo ahorrado en cada meta no pasa de lo que hay en Belo (#21)
+  getGoals(userId: string, balances?: readonly Balance[]): GoalProgress[] {
+    return goalsProgress(this.envelopes(userId), balances);
   }
 
   // Panel: "Rechazar" en una fila de la bitácora. A diferencia de answerProposal(3), rechaza la
