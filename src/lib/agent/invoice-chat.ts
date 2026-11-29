@@ -55,8 +55,9 @@ async function replyForAnalysis(
   deps: InvoiceDeps,
 ): Promise<string> {
   const head = source === 'photo' ? `📷 ${r.message}` : r.message;
-  // Con alertas (monto que subió, otro belotag...) o sin belotag claro solo se avisa: nada se propone
-  if (r.alerts.some(isWarning) || !r.fields.belotag || !deps.proposeTransfer) {
+  // Un comprobante de algo ya pagado, con alertas (monto que subió, otro belotag...) o sin belotag claro:
+  // solo se cuenta o se avisa; nada se propone
+  if (r.paid || r.alerts.some(isWarning) || !r.fields.belotag || !deps.proposeTransfer) {
     deps.card?.(invoiceCard(r, source));
     return head;
   }

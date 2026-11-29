@@ -79,7 +79,8 @@ export function invoiceCard(r: InvoiceOk, source: 'photo' | 'text', proposal?: P
     ...(f.dueDate ? { dueDate: f.dueDate } : {}),
     ...(f.concept ? { concept: f.concept } : {}),
     warnings,
-    ...(warnings.length === 0 && newIssuer ? { note: describeAlert({ kind: 'new_issuer' }) } : {}),
+    ...(r.paid ? { paid: true as const } : {}),
+    ...(!r.paid && warnings.length === 0 && newIssuer ? { note: describeAlert({ kind: 'new_issuer' }) } : {}),
     ...(proposal ? { proposal: { id: proposal.id, expiresAt: proposal.expiresAt, balanceAfter: proposal.balanceAfter } } : {}),
   };
 }

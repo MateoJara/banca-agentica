@@ -148,13 +148,26 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
         <Shell
           tone={warn ? 'warn' : 'violet'}
           icon={card.source === 'photo' ? 'camera' : 'receipt'}
-          label={card.source === 'photo' ? 'Factura leída de tu foto' : 'Factura leída'}
+          label={
+            card.paid
+              ? card.source === 'photo'
+                ? 'Comprobante leído de tu foto'
+                : 'Comprobante leído'
+              : card.source === 'photo'
+                ? 'Factura leída de tu foto'
+                : 'Factura leída'
+          }
         >
           <div>
             <p className="text-sm text-belo-muted">{card.issuer}</p>
             <p className="text-3xl font-extrabold tracking-tight">{formatMoney(card.amount)}</p>
             {card.concept && <p className="text-xs text-belo-muted">{card.concept}</p>}
           </div>
+          {card.paid ? (
+            <p className="flex items-center gap-1.5 text-sm text-belo-mint-ink">
+              <Icon name="check" size={15} /> Ya está pagado. No hay nada que pagar.
+            </p>
+          ) : (
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             <dt className="text-belo-muted">Pagar a</dt>
             <dd className="text-right font-mono">{card.belotag ?? '—'}</dd>
@@ -165,7 +178,8 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
               </>
             )}
           </dl>
-          {warn ? (
+          )}
+          {card.paid ? null : warn ? (
             <ul className="space-y-1.5" aria-label="Alertas">
               {card.warnings.map((w) => (
                 <li key={w} className="rounded-xl bg-belo-error/10 p-2.5 text-sm text-belo-error">

@@ -33,6 +33,7 @@ export type ChatCard =
       concept?: string;
       warnings: string[]; // alertas que piden revisar (subida, otro belotag, sin belotag…)
       note?: string; // aviso informativo (emisor nuevo)
+      paid?: true; // comprobante de algo que ya se pagó: no hay nada que pagar
       proposal?: { id: string; expiresAt: string; balanceAfter: Money };
     }
   | {

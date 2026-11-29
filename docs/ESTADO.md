@@ -65,7 +65,9 @@ arrastrar la imagen. La foto se achica en el navegador, se ve en la conversació
 `/api/chat/foto`: transcribe la factura y esa transcripción pasa por los mismos guardianes que el texto pegado.
 Responde con una tarjeta de factura (emisor, total, belotag, fecha, alertas) y, si todo coincide, la propuesta de
 pago con sus botones. Sin IA, foto borrosa o que no es factura: un mensaje claro que siempre deja pegar el texto.
-799 pruebas en verde (40 nuevas), lint, tipos y `next build`. Probado en local (escritorio y 375 px) hasta el
+832 pruebas en verde, lint, tipos y `next build`. Probado con 20 fotos reales (carpeta Sample_facturas, que no se
+sube): distingue comprobantes ya pagados de cuentas por pagar, lee montos con punto o coma de miles y el "valor en
+letras", y no inventa quién cobra. Detalle en `docs/PRUEBAS.md`. Probado en local (escritorio y 375 px) hasta el
 mensaje de "IA no activa" y la tarjeta de factura; **falta probar la lectura real con la llave de Gemini** (en
 Vercel o con `LLM_PROVIDER=gemini` en `.env.local`). Por WhatsApp las fotos todavía no se leen.
 
