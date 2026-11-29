@@ -1,26 +1,229 @@
 @import "tailwindcss";
 
+/* Estilo de la app: layout de los mockups (Mockups estilo/) con la identidad de belo.app/co:
+   fondo casi negro, morado #5818D7, botones en píldora blanca o negra, titulares compactos en Inter,
+   rótulos grandes en Sofia Sans Extra Condensed, etiquetas en Fragment Mono y tarjetas que van de
+   azul noche a morado. Solo modo claro. */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f9f9f9;
+  --foreground: #1a1c1c;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-fragment-mono);
+  --font-display: var(--font-sofia);
+
+  --color-belo-violet: #5818d7;
+  --color-belo-violet-deep: #3b0ea0;
+  --color-belo-violet-soft: rgba(88, 24, 215, 0.08);
+  --color-belo-ink: #0f0f0f;
+  --color-belo-night: #121212;
+  --color-belo-night-2: #1a1a1a;
+  --color-belo-mint: #00ffa3;
+  --color-belo-mint-soft: rgba(0, 255, 163, 0.15);
+  /* Texto verde sobre fondo claro: la menta pura no tiene contraste suficiente */
+  --color-belo-mint-ink: #006d43;
+  --color-belo-sky: #cfe0fb;
+  --color-belo-canvas: #f9f9f9;
+  --color-belo-card: #ffffff;
+  --color-belo-line: rgba(15, 15, 15, 0.09);
+  --color-belo-muted: #5c5666;
+  --color-belo-warn: #b45309;
+  --color-belo-error: #ba1a1a;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Las clases dark: de pantallas viejas solo se activan con data-theme="dark" (no se usa): el diseño
+   es claro y no debe cambiar si el computador está en modo oscuro. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-belo-line);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-feature-settings: 'tnum';
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* En la capa components para que las utilidades de Tailwind (hidden, md:hidden, !py-1.5) las puedan pisar */
+@layer components {
+/* Cielo de belo.app: azul claro arriba que se funde con el fondo */
+.belo-sky {
+  background: linear-gradient(180deg, #cfe0fb 0%, #e4edfb 320px, #f9f9f9 720px) no-repeat, var(--background);
+}
+
+/* Banda oscura de arriba (nav + controles) */
+.belo-band {
+  background: radial-gradient(120% 140% at 85% 0%, rgba(88, 24, 215, 0.35) 0%, rgba(88, 24, 215, 0) 55%), #0f0f0f;
+  color: #fff;
+}
+
+/* Tarjeta destacada: azul noche que baja a morado, como las tarjetas de belo.app */
+.belo-feature {
+  background:
+    radial-gradient(90% 70% at 100% 100%, rgba(0, 255, 163, 0.16) 0%, rgba(0, 255, 163, 0) 60%),
+    linear-gradient(170deg, #05001a 0%, #140640 48%, #5818d7 135%);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.belo-card {
+  background: var(--color-belo-card);
+  border: 1px solid var(--color-belo-line);
+  border-radius: 1.5rem;
+  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.04), 0 12px 32px -16px rgba(15, 15, 15, 0.12);
+}
+
+/* Rótulo grande en mayúsculas (GIRA SIN ROLLOS) */
+.belo-display {
+  font-family: var(--font-sofia), var(--font-inter), sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  line-height: 0.95;
+}
+
+/* Etiqueta pequeña en mono ($BELOTAG, NUEVO) */
+.belo-label {
+  font-family: var(--font-fragment-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Botones: píldoras como en belo.app */
+.belo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.1s, opacity 0.15s, background 0.15s;
+}
+.belo-btn:active {
+  transform: scale(0.98);
+}
+.belo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.belo-btn-primary {
+  background: var(--color-belo-violet);
+  color: #fff;
+}
+.belo-btn-primary:hover {
+  background: #6a2be8;
+}
+.belo-btn-white {
+  background: #fff;
+  color: #000;
+}
+.belo-btn-dark {
+  background: #000;
+  color: #fff;
+}
+.belo-btn-ghost {
+  background: transparent;
+  border-color: var(--color-belo-line);
+  color: inherit;
+}
+.belo-btn-ghost:hover {
+  background: var(--color-belo-violet-soft);
+}
+.belo-btn-on-dark {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.belo-btn-on-dark:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.belo-btn-mint {
+  background: var(--color-belo-mint);
+  color: #0f0f0f;
+}
+.belo-btn-danger {
+  background: transparent;
+  border-color: rgba(255, 120, 120, 0.5);
+  color: #ff9a9a;
+}
+
+/* Chips y etiquetas de estado */
+.belo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1rem;
+  background: var(--color-belo-violet-soft);
+  color: var(--color-belo-violet);
+}
+.belo-chip-mint {
+  background: var(--color-belo-mint-soft);
+  color: var(--color-belo-mint-ink);
+}
+.belo-chip-warn {
+  background: #fef3c7;
+  color: var(--color-belo-warn);
+}
+.belo-chip-error {
+  background: #ffdad6;
+  color: #93000a;
+}
+.belo-chip-dark {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.belo-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--color-belo-line);
+  background: #fff;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+.belo-input:focus {
+  border-color: var(--color-belo-violet);
+  box-shadow: 0 0 0 4px rgba(88, 24, 215, 0.18);
+}
+
+/* Barra de progreso */
+.belo-bar {
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: rgba(15, 15, 15, 0.08);
+  overflow: hidden;
+}
+.belo-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #5818d7, #00ffa3);
+}
 }

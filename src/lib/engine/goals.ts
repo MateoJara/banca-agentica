@@ -2,7 +2,8 @@
 // Funciones puras: progreso de cada meta y abono al sobre cuando una operación termina en success.
 import Decimal from 'decimal.js';
 import type { Currency, Money, Proposal } from '@/contratos';
-import { toAmountText, toDecimal } from './money';
+import { z } from 'zod';
+import { isDecimalText, toAmountText, toDecimal } from './money';
 
 // Misma forma que la tabla envelopes y el seed de P1 (lib/db), con id
 export type Envelope = {
@@ -12,9 +13,17 @@ export type Envelope = {
   target: string | null;
   balance: string;
   currency: Currency;
+  deadline?: string; // fecha estimada de la meta, "2027-03-31" (opcional)
 };
 
-export type GoalProgress = { id: string; name: string; saved: string; target: string; percent: number };
+export type GoalProgress = {
+  id: string;
+  name: string;
+  saved: string;
+  target: string;
+  percent: number;
+  deadline?: string;
+};
 
 // Porcentaje entero hacia abajo, máximo 100: 930.000 de 3.000.000 = 31%
 export function goalPercent(e: Envelope): number {
@@ -29,7 +38,14 @@ export function goalPercent(e: Envelope): number {
 export function goalsProgress(envelopes: readonly Envelope[]): GoalProgress[] {
   return envelopes
     .filter((e) => e.kind === 'goal' && e.target !== null)
-    .map((e) => ({ id: e.id, name: e.name, saved: e.balance, target: e.target!, percent: goalPercent(e) }));
+    .map((e) => ({
+      id: e.id,
+      name: e.name,
+      saved: e.balance,
+      target: e.target!,
+      percent: goalPercent(e),
+      ...(e.deadline ? { deadline: e.deadline } : {}),
+    }));
 }
 
 // A qué sobre va lo apartado: el que diga la propuesta; si no, el redondeo va al sobre de redondeo
@@ -46,4 +62,38 @@ export function creditEnvelope(e: Envelope, amount: Money): Envelope {
     throw new Error(`El sobre ${e.name} es en ${e.currency} y el monto en ${amount.currency}`);
   }
   return { ...e, balance: toAmountText(toDecimal(e.balance).plus(toDecimal(amount.amount))) };
+}
+
+// Cuánto apartar por semana para llegar a la meta en la fecha estimada. null si no hay fecha, si ya
+// pasó o si la meta ya se cumplió. Se redondea hacia arriba a pesos: apartar de menos no la cumple.
+export function suggestedWeekly(goal: Pick<Envelope, 'target' | 'balance' | 'deadline'>, now: string): string | null {
+  if (goal.target === null || !goal.deadline) return null;
+  const missing = toDecimal(goal.target).minus(toDecimal(goal.balance));
+  if (missing.lte(0)) return null;
+  const end = Date.parse(`${goal.deadline}T23:59:59-05:00`);
+  const weeks = new Decimal(end - Date.parse(now)).div(7 * 24 * 3_600_000);
+  if (!weeks.isFinite() || weeks.lte(0)) return null;
+  return toAmountText(missing.div(Decimal.max(weeks, 1)).toDecimalPlaces(0, Decimal.ROUND_UP));
+}
+
+// Lo que Laura escribe al crear una meta en el panel. Los montos van como pesos enteros, sin puntos.
+export const goalInputSchema = z.object({
+  name: z.string().trim().min(1, 'Ponle un nombre a la meta').max(40, 'El nombre es muy largo (máximo 40 letras)'),
+  target: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, 'El objetivo va solo con números, sin puntos ni comas')
+    .refine((v) => Number(v) >= 10_000 && Number(v) <= 10_000_000_000, 'El objetivo debe estar entre $10.000 y $10.000.000.000'),
+  deadline: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha va como AAAA-MM-DD')
+    .refine((v) => !Number.isNaN(Date.parse(`${v}T12:00:00-05:00`)), 'La fecha no existe')
+    .optional(),
+});
+export type GoalInput = z.infer<typeof goalInputSchema>;
+
+// Monto positivo en pesos para mover entre sobres ("11400" o "11400.50")
+export function isPositiveAmount(value: string): boolean {
+  return isDecimalText(value) && toDecimal(value).gt(0);
 }

@@ -2,10 +2,13 @@
 // el mismo texto de entrada produce el mismo texto de salida en ambos canales.
 // No mueve plata: solo lee el saldo a través de las dependencias que recibe.
 import Decimal from 'decimal.js';
-import type { Command, InboundMessage, Money } from '@/contratos';
+import type { Command, InboundMessage, Money, Rule } from '@/contratos';
+import type { ChatCard } from './cards';
+import { formatMoney } from '@/lib/format';
 import { parseAmountCop } from './amount';
 import type { GoalProgress } from '@/lib/engine/goals';
 import type { Interpreted } from './interpreter';
+import { invoiceReply, looksLikeInvoice, type InvoiceDeps } from './invoice-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
   parseTransfer,
@@ -31,6 +34,12 @@ export type RouterDeps = {
   getGoals?(userId: string): Promise<GoalProgress[]>;
   /** Envíos y dividir la cuenta (H-36, orquestador de P2). Opcional mientras no exista. */
   proposeTransfer?(userId: string, cmd: TransferCommand): Promise<TransferResult>;
+  /** Reglas de la persona, para el comando "reglas". Opcional. */
+  getRules?(userId: string): Promise<Rule[]>;
+  /** Deja una tarjeta junto a la respuesta (solo la dibuja el chat web; WhatsApp recibe el texto). */
+  card?(card: ChatCard): void;
+  /** Lee una cuenta de cobro pegada (H-40 y H-41, P4). Opcional: sin esto, el texto largo no se entiende. */
+  analyzeInvoice?: InvoiceDeps['analyzeInvoice'];
 };
 
 export const SIN_METAS = 'Todavía no tienes metas. Puedes crearlas desde el panel.';
@@ -50,6 +59,7 @@ export const MENU =
   'Esto es lo que puedo hacer:\n' +
   '• *saldo*: cuánto tienes disponible\n' +
   '• *metas*: cómo van tus ahorros\n' +
+  '• *reglas*: lo que el agente puede proponer, con tus límites\n' +
   '• *por qué*: la cuenta de mi última propuesta\n' +
   '• *¿me alcanza para 280 mil?*: si puedes gastar sin tocar tu colchón\n' +
   '• *menú*: ver esta lista\n' +
@@ -140,21 +150,29 @@ function canAffordText(balances: Money[], amount: Money, cushionText: string): s
   return `No te alcanza: tienes ${cop(available)} en pesos y te faltarían ${cop(spend.minus(available))}.`;
 }
 
-/** Pone puntos de miles a la parte entera de un string decimal, sin pasar por float. */
-function groupThousands(intPart: string): string {
-  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export { formatMoney };
+
+/** "Tus reglas activas": lee las reglas que Laura fijó (en /reglas) y las cuenta en una lista. */
+export function rulesText(rules: readonly Rule[]): string {
+  const cop = (a: string) => formatMoney({ amount: a, currency: 'COLt' });
+  const active = rules.filter((r) => r.active);
+  const lines: string[] = [];
+  const idle = active.find((r) => r.type === 'idle_balance');
+  if (idle) {
+    lines.push(
+      `• *Saldo ocioso*: aparta el ${idle.params.percent}% de lo que pase de ${cop(idle.params.cushion)} si el saldo lleva ${idle.params.idleHours} h quieto`,
+    );
+  }
+  const round = active.find((r) => r.type === 'round_up');
+  if (round) lines.push(`• *Redondeo*: a múltiplos de ${cop(round.params.multiple)}, con lote a las ${round.params.batchAt}`);
+  const daily = active.find((r) => r.type === 'daily_cap');
+  const monthly = active.find((r) => r.type === 'monthly_cap');
+  if (daily && monthly) lines.push(`• *Topes*: ${cop(daily.params.amount)} al día y ${cop(monthly.params.amount)} al mes`);
+  if (lines.length === 0) return 'No tienes reglas activas. Puedes activarlas en la sección *Reglas* de la web (/reglas).';
+  return `Tus reglas activas:\n${lines.join('\n')}\nPuedes cambiarlas en la sección *Reglas* de la web (/reglas).`;
 }
 
-/** "1450000.00" COLt → "$1.450.000"; "12.5" USDT → "12,50 USDT". */
-export function formatMoney(m: Money): string {
-  const negative = m.amount.trim().startsWith('-');
-  const [rawInt, rawDec = ''] = m.amount.trim().replace(/^[-+]/, '').split('.');
-  const intPart = groupThousands(rawInt.replace(/^0+(?=\d)/, '') || '0');
-  const sign = negative ? '-' : '';
-  if (m.currency === 'COLt') return `${sign}$${intPart}`;
-  const dec = (rawDec + '00').slice(0, 2);
-  return `${sign}${intPart},${dec} USDT`;
-}
+const esReglas = (normalized: string) => /^(mis |ver )?reglas( activas)?$/.test(normalized);
 
 function balanceText(balances: Money[]): string {
   if (balances.length === 0) return 'No encontré saldos en tu cuenta.';
@@ -166,6 +184,13 @@ function balanceText(balances: Money[]): string {
 
 /** Punto de entrada común de los canales: recibe el mensaje y devuelve el texto a responder. */
 export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Promise<string> {
+  // Issue #20: una cuenta de cobro pegada (varias líneas con total y monto) va a los guardianes de facturas
+  if (deps.analyzeInvoice && looksLikeInvoice(msg.text)) {
+    return invoiceReply(msg.from, msg.text ?? '', { analyzeInvoice: deps.analyzeInvoice, proposeTransfer: deps.proposeTransfer });
+  }
+
+  if (deps.getRules && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRules(msg.from));
+
   let cmd = parseCommand(msg.text);
 
   // H-34: si las regex no entendieron, se le pregunta a la IA (si está activa). Si falla, sigue regex.
@@ -174,15 +199,27 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
     if (ai?.type === 'set_cushion') {
       return (
         `Entendí que quieres dejar siempre ${formatMoney(ai.amount)} en tu cuenta. ` +
-        'Por ahora ese colchón se cambia desde el panel; desde aquí todavía no lo puedo cambiar.'
+        'Ese colchón lo cambias tú en la sección *Reglas* de la web (/reglas); yo no modifico tus reglas desde el chat.'
       );
     }
     if (ai) cmd = ai;
   }
 
   switch (cmd.type) {
-    case 'balance':
-      return balanceText(await deps.getBalances(msg.from));
+    case 'balance': {
+      const balances = await deps.getBalances(msg.from);
+      if (deps.card && balances.length > 0) {
+        const [cushion, goals] = await Promise.all([deps.getCushion(msg.from), deps.getGoals?.(msg.from) ?? []]);
+        const goal = goals[0];
+        deps.card({
+          kind: 'balance',
+          balances,
+          ...(Number(cushion) > 0 ? { cushion } : {}),
+          ...(goal ? { goal: { name: goal.name, saved: goal.saved, target: goal.target, percent: goal.percent } } : {}),
+        });
+      }
+      return balanceText(balances);
+    }
     case 'menu':
       return MENU;
     case 'help':

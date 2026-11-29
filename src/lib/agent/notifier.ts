@@ -7,8 +7,9 @@ import { LAURA_ID } from '@/lib/belo';
 import type { Channel } from '@/contratos';
 import { twilioConfigFromEnv, WhatsAppSender } from '@/lib/channels/whatsapp-sender';
 import { registerDemoPart } from '@/lib/db/demo-state';
+import type { ChatCard } from './cards';
 
-export type OutboxMessage = { id: number; text: string; at: string; from: 'laura' | 'agente' };
+export type OutboxMessage = { id: number; text: string; at: string; from: 'laura' | 'agente'; card?: ChatCard };
 
 // Se guardan los últimos mensajes por persona (el estado de la demo viaja a Supabase en cada petición)
 export const MAX_MESSAGES = 100;
@@ -28,14 +29,20 @@ export class Notifier {
   ) {}
 
   /** Guarda un mensaje en la conversación sin enviarlo. Devuelve su id. */
-  record(userId: string, from: OutboxMessage['from'], text: string): number {
-    const msg: OutboxMessage = { id: ++this.lastId, text, at: this.deps.now?.() ?? new Date().toISOString(), from };
+  record(userId: string, from: OutboxMessage['from'], text: string, card?: ChatCard): number {
+    const msg: OutboxMessage = {
+      id: ++this.lastId,
+      text,
+      at: this.deps.now?.() ?? new Date().toISOString(),
+      from,
+      ...(card ? { card } : {}),
+    };
     this.outbox.set(userId, [...(this.outbox.get(userId) ?? []), msg].slice(-MAX_MESSAGES));
     return msg.id;
   }
 
-  async notify(userId: string, text: string): Promise<NotifyResult> {
-    const msg = { id: this.record(userId, 'agente', text) };
+  async notify(userId: string, text: string, card?: ChatCard): Promise<NotifyResult> {
+    const msg = { id: this.record(userId, 'agente', text, card) };
 
     const phone = this.deps.phoneFor(userId);
     if (!this.deps.whatsapp || !phone) return { id: msg.id, whatsapp: 'skipped' };

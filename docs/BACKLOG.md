@@ -44,7 +44,7 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 
 | Orden | ID | Historia | Est. | Dueño | Estado |
 |---|---|---|---|---|---|
-| 27 | H-35 | Horario permitido y modo pausa | 0,5 h | P3 | pendiente |
+| 27 | H-35 | Horario permitido y modo pausa | 0,5 h | P3 | en curso: el modo pausa ya existe (regla Activa/Pausada en `/reglas`); falta el horario por franja |
 
 ## Won't (esta vez)
 Alcancías, subcuentas o bancos colombianos; botones interactivos; notas de voz; retos; fondo de

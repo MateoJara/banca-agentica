@@ -1,0 +1,287 @@
+'use client';
+// Chat web (H-30): respaldo de WhatsApp con la misma conversación. Habla con /api/chat.
+// Estilo de Mockups estilo/chat_asistente_*. El texto es el mismo que sale por WhatsApp: aquí solo se
+// dibuja mejor (listas, link de aprobación como tarjeta, hora), sin cambiar lo que dice el agente.
+import Link from 'next/link';
+import { Icon } from '@/components/icons';
+import type { ChatCard } from '@/lib/agent/cards';
+import { CardView } from './ChatCards';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+
+type Msg = { from: 'laura' | 'agente'; text: string; at?: string; error?: boolean; card?: ChatCard };
+type ServerMsg = Msg & { id: number };
+
+const BIENVENIDA: Msg = {
+  from: 'agente',
+  text: 'Hola, Laura. Escribe *saldo*, *menú* o *ayuda* para empezar.',
+};
+
+// Atajos del mockup. "¿Me alcanza?" necesita un monto, así que deja la frase empezada en el campo.
+const CHIPS = [
+  { label: 'Saldo', send: 'saldo' },
+  { label: 'Metas', send: 'metas' },
+  { label: 'Ver reglas', send: 'reglas' },
+  { label: '¿Me alcanza?', fill: '¿Me alcanza para ' },
+  { label: 'Por qué', send: 'por qué' },
+  { label: 'Menú', send: 'menú' },
+] as const;
+
+const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' });
+const LINK = /(https?:\/\/\S+|\/aprobar\/\S+)/;
+
+/** Muestra *negrita* como en WhatsApp, sin interpretar HTML. */
+function WhatsText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*[^*\n]+\*)/g).map((part, i) =>
+        part.startsWith('*') && part.endsWith('*') && part.length > 2 ? (
+          <strong key={i}>{part.slice(1, -1)}</strong>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** Texto del agente: las líneas "• …" salen como lista y el link de /aprobar como tarjeta con botón. */
+function AgentBody({ text }: { text: string }) {
+  const parts = text.split(LINK);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (i % 2 === 1) {
+          const href = part;
+          return (
+            <a
+              key={i}
+              href={href}
+              className="my-2 flex items-center gap-3 rounded-xl border bg-belo-canvas p-3 no-underline"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-belo-violet text-white">
+                <Icon name="lock" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-belo-violet">Aprobar operación en Belo →</span>
+                <span className="block truncate text-xs text-belo-muted">{href}</span>
+              </span>
+            </a>
+          );
+        }
+        return part
+          .split('\n')
+          .filter((line, j, all) => line !== '' || (j > 0 && j < all.length - 1))
+          .map((line, j) =>
+            line.startsWith('• ') ? (
+              <p key={`${i}-${j}`} className="flex gap-2">
+                <span className="text-belo-violet">•</span>
+                <span>
+                  <WhatsText text={line.slice(2)} />
+                </span>
+              </p>
+            ) : (
+              <p key={`${i}-${j}`}>
+                <WhatsText text={line} />
+              </p>
+            ),
+          );
+      })}
+    </>
+  );
+}
+
+export function ChatClient() {
+  const [msgs, setMsgs] = useState<Msg[]>([BIENVENIDA]);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [msgs]);
+
+  // La conversación vive en el servidor (issue #16): al abrir o recargar se trae completa, y cada 3 s
+  // llega lo nuevo (avisos del agente y lo que Laura escriba por WhatsApp). Si el panel se reinicia,
+  // el chat vuelve a empezar.
+  const lastIdRef = useRef(0);
+  const seenRef = useRef(new Set<number>()); // ids que este chat ya pintó al enviar
+  const sendingRef = useRef(false);
+
+  useEffect(() => {
+    let stopped = false;
+    async function poll() {
+      if (sendingRef.current) return; // la respuesta del envío llega por su lado
+      try {
+        const res = await fetch(`/api/chat?after=${lastIdRef.current}`, { cache: 'no-store' });
+        const data = (await res.json()) as { messages: ServerMsg[]; latest: number };
+        if (stopped || sendingRef.current) return;
+        if (data.latest < lastIdRef.current) {
+          // Reiniciar en el panel: la conversación del servidor volvió a cero
+          lastIdRef.current = 0;
+          seenRef.current.clear();
+          setMsgs([BIENVENIDA]);
+          return;
+        }
+        if (data.messages.length === 0) return;
+        lastIdRef.current = data.messages[data.messages.length - 1].id;
+        const fresh = data.messages.filter((x) => !seenRef.current.has(x.id));
+        setMsgs((m) => [...m, ...fresh.map((x) => ({ from: x.from, text: x.text, at: x.at, card: x.card }))]);
+      } catch {
+        // Sin conexión: se intenta en la siguiente vuelta
+      }
+    }
+    void poll();
+    const timer = setInterval(poll, 3000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, []);
+
+  async function sendText(raw: string) {
+    const t = raw.trim();
+    if (!t || sending) return;
+    setMsgs((m) => [...m, { from: 'laura', text: t, at: new Date().toISOString() }]);
+    setText('');
+    setSending(true);
+    sendingRef.current = true;
+    const reply = (text: string, error = false, card?: ChatCard) =>
+      setMsgs((m) => [...m, { from: 'agente', text, at: new Date().toISOString(), error, card }]);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: t }),
+      });
+      const data = (await res.json()) as { reply?: string; error?: string; ids?: number[]; card?: ChatCard };
+      // Lo que ya se pintó aquí no se repite cuando llegue por la consulta periódica
+      for (const id of data.ids ?? []) seenRef.current.add(id);
+      if (data.reply) reply(data.reply, false, data.card);
+      else reply(data.error ?? 'Algo salió mal.', true);
+    } catch {
+      reply('No hay conexión. Intenta de nuevo.', true);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
+
+  // Los botones de una propuesta solo se ven en la última tarjeta que espera respuesta y mientras
+  // Laura no haya escrito nada después
+  const lastActionable = msgs.reduce((acc, m, i) => (m.card?.kind === 'proposal' || m.card?.kind === 'reminder' ? i : acc), -1);
+  const answered = msgs.slice(lastActionable + 1).some((m) => m.from === 'laura');
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void sendText(text);
+  }
+
+  return (
+    <section className="belo-card flex h-[calc(100dvh-15rem)] min-h-[540px] flex-col overflow-hidden">
+      <header className="flex items-center gap-3 border-b px-5 py-4">
+        <span className="relative grid size-11 place-items-center rounded-2xl bg-belo-violet text-white">
+          <Icon name="spark" />
+          <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-white bg-belo-mint" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="flex items-center gap-2 text-base font-bold tracking-tight text-belo-ink">
+            Asistente de ahorro
+            <span className="belo-chip belo-chip-mint">En línea</span>
+          </h1>
+          <p className="truncate text-xs text-belo-muted">Misma conversación que WhatsApp · Belo simulado</p>
+        </div>
+        <Link href="/panel" className="belo-btn belo-btn-ghost !py-1.5">
+          <Icon name="back" size={16} /> Panel
+        </Link>
+      </header>
+
+      <div className="flex-1 space-y-3 overflow-y-auto bg-belo-canvas px-4 py-4" aria-live="polite">
+        <p className="mx-auto w-fit rounded-full border bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-belo-muted">
+          Hoy
+        </p>
+        {msgs.map((m, i) =>
+          m.from === 'laura' ? (
+            <div key={i} className="flex flex-col items-end gap-1">
+              <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-belo-violet px-4 py-2 text-sm font-medium text-white">
+                {m.text}
+              </p>
+              {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
+            </div>
+          ) : (
+            <div key={i} className="flex items-end gap-2">
+              <span
+                className={`grid size-7 shrink-0 place-items-center rounded-full text-white ${m.error ? 'bg-belo-error' : 'bg-belo-violet'}`}
+              >
+                <Icon name="spark" />
+              </span>
+              <div className="flex max-w-[85%] flex-col gap-1">
+                {m.card ? (
+                  <CardView card={m.card} open={i === lastActionable && !answered} onSend={(t) => void sendText(t)} />
+                ) : (
+                  <div
+                    className={`space-y-1 rounded-2xl rounded-bl-md border bg-white px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}
+                  >
+                    <AgentBody text={m.text} />
+                  </div>
+                )}
+                {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
+              </div>
+            </div>
+          ),
+        )}
+        {sending && (
+          <p className="ml-9 text-xs text-belo-muted" role="status">
+            Escribiendo…
+          </p>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      <div className="border-t bg-white">
+        <div className="flex gap-2 overflow-x-auto px-4 pt-3" aria-label="Atajos">
+          {CHIPS.map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              disabled={sending}
+              onClick={() => {
+                if ('send' in c) void sendText(c.send);
+                else {
+                  setText(c.fill);
+                  inputRef.current?.focus();
+                }
+              }}
+              className="shrink-0 rounded-full border bg-belo-canvas px-3 py-1.5 text-xs font-semibold text-belo-ink hover:border-belo-violet disabled:opacity-50"
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <form onSubmit={onSubmit} className="flex items-center gap-2 p-4">
+          <label htmlFor="msg" className="sr-only">
+            Mensaje
+          </label>
+          <input
+            ref={inputRef}
+            id="msg"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Escribe un mensaje o comando…"
+            autoComplete="off"
+            maxLength={500}
+            className="flex-1 rounded-full border-[1.5px] border-belo-line bg-belo-canvas px-4 py-2.5 text-sm outline-none focus:border-belo-violet focus:ring-4 focus:ring-belo-violet/20"
+          />
+          <button
+            type="submit"
+            disabled={sending || !text.trim()}
+            className="belo-btn belo-btn-primary !px-5 !py-2.5"
+          >
+            Enviar
+            <Icon name="send" />
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+}

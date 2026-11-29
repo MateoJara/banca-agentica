@@ -7,16 +7,23 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { LAURA_ID } from '@/lib/belo';
+import { formatMoney, getNotifier } from '@/lib/agent';
 import { llmFromEnv } from '@/lib/agent/llm';
 import { withDemoState } from '@/lib/db/demo-state';
 import { analyzeInvoice, type InvoiceAnalysis } from '@/lib/invoices';
 import { MAX_INVOICE_CHARS } from '@/lib/invoices/extract';
+import { getOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
 import { advanceClock, MAX_ADVANCE_HOURS, resetDemo, simulateInputSchema, simulateTransaction } from './demo';
 
-function back(error?: string): never {
+// Solo se vuelve a páginas de la app, nunca a una dirección que llegue en el formulario
+const RETURN_TO = ['/panel', '/historial'] as const;
+
+function back(error?: string, returnTo: string = '/panel'): never {
+  const path = (RETURN_TO as readonly string[]).includes(returnTo) ? returnTo : '/panel';
   revalidatePath('/panel');
-  redirect(error ? `/panel?error=${encodeURIComponent(error)}` : '/panel');
+  revalidatePath('/historial');
+  redirect(error ? `${path}?error=${encodeURIComponent(error)}` : path);
 }
 
 async function run(fn: () => Promise<unknown>, fallback: string): Promise<string | undefined> {
@@ -59,6 +66,71 @@ export async function advanceAction(formData: FormData): Promise<void> {
       'No se pudo adelantar el reloj',
     ),
   );
+}
+
+// "Nueva meta" (sobre de meta con objetivo y fecha estimada opcional). Los montos llegan como "3.000.000".
+export async function createGoalAction(formData: FormData): Promise<void> {
+  const deadline = String(formData.get('deadline') ?? '').trim();
+  const input = {
+    name: String(formData.get('name') ?? ''),
+    target: String(formData.get('target') ?? '').replace(/[.\s$]/g, ''),
+    ...(deadline ? { deadline } : {}),
+  };
+  let error: string | undefined;
+  try {
+    await withDemoState(async () => {
+      const res = getOrchestrator().createGoal(LAURA_ID, input);
+      if (!res.ok) error = res.error;
+    });
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'No se pudo crear la meta';
+  }
+  back(error);
+}
+
+// "Transferir al viaje": pasa lo del sobre de redondeo a una meta. Movimiento virtual (D12).
+export async function moveToGoalAction(formData: FormData): Promise<void> {
+  const fromId = String(formData.get('fromId') ?? '');
+  const toId = String(formData.get('toId') ?? '');
+  let error: string | undefined;
+  try {
+    await withDemoState(async () => {
+      const res = await getOrchestrator().moveBetweenEnvelopes(LAURA_ID, { fromId, toId });
+      if (!res.ok) {
+        error = res.error;
+        return;
+      }
+      const names = Object.fromEntries(res.envelopes.map((e) => [e.id, e.name]));
+      await getNotifier()
+        .notify(LAURA_ID, `Pasaste lo del sobre ${names[fromId]} a ${names[toId]}. Es un movimiento entre tus sobres: no se movió plata de tu cuenta.`)
+        .catch(() => undefined);
+    });
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'No se pudo mover';
+  }
+  back(error);
+}
+
+// "Rechazar" en una fila de la bitácora: rechaza esa propuesta y se lo cuenta a Laura en el chat.
+export async function rejectProposalAction(formData: FormData): Promise<void> {
+  const proposalId = String(formData.get('proposalId') ?? '');
+  const returnTo = String(formData.get('returnTo') ?? '/panel');
+  let error: string | undefined;
+  try {
+    await withDemoState(async () => {
+      const res = getOrchestrator().rejectProposal(LAURA_ID, proposalId);
+      if (!res.ok) {
+        error = res.reason;
+        return;
+      }
+      await getNotifier()
+        .notify(LAURA_ID, `Listo, rechazaste la propuesta de ${formatMoney(res.proposal.amount)}. No se movió nada.`)
+        .catch(() => undefined);
+    });
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'No se pudo rechazar';
+  }
+  back(error, returnTo);
 }
 
 export async function resetAction(): Promise<void> {

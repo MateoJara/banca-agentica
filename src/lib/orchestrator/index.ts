@@ -3,6 +3,7 @@
 import { getBelo, getBeloMock } from '@/lib/belo';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import { lauraSeed } from '@/lib/db/seed-data';
+import { getRules } from '@/lib/rules/store';
 import type { Envelope } from '@/lib/engine/goals';
 import { nowIso } from '@/lib/watcher/clock';
 import { Orchestrator, type ApproveResult, type MockApprover } from './orchestrator';
@@ -13,7 +14,11 @@ export type {
   AnswerResult,
   ApprovalResult,
   ApproveResult,
+  CancelResult,
+  GoalResult,
   MockApprover,
+  MoveResult,
+  ResendResult,
   TransferCommand,
   TransferResult,
 } from './orchestrator';
@@ -22,6 +27,8 @@ export type {
 // pasa dentro de Belo y el orquestador solo consulta el estado con getTransaction.
 const mockApprover: MockApprover = {
   approve: (ref: string, code: string): Promise<ApproveResult> => getBeloMock().approve(ref, code),
+  resend: (ref: string) => getBeloMock().resendApprovalCode(ref),
+  cancel: (ref: string) => getBeloMock().cancel(ref),
 };
 
 type Shared = { orchestrator?: Orchestrator; store?: MemoryStore };
@@ -44,10 +51,9 @@ registerDemoPart('orchestrator', {
   },
 });
 
-// Reglas y sobres del seed de Laura (lib/db, P1). Cuando el estado viva en Supabase se leen de ahí.
+// Reglas de Laura: arrancan del seed y las edita ella en /reglas (lib/rules, viajan con el estado compartido).
 export function lauraRules(userId: string) {
-  const seed = lauraSeed();
-  return seed.user.id === userId ? seed.rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` })) : [];
+  return getRules(userId);
 }
 
 function lauraEnvelopes(userId: string): Envelope[] {

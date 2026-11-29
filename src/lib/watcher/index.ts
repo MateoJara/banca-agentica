@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { Currency, WatchEvent } from '@/contratos';
 import { getBelo, getBeloMock, LAURA_ID, type Balance, type Tx } from '@/lib/belo';
 import { registerDemoPart } from '@/lib/db/demo-state';
+import { watcherConfigFromRules } from '@/lib/rules/store';
 import { advance, nowIso, resetClock } from './clock';
 import { DEFAULT_WATCHER_CONFIG, initialMemory, runWatch, type WatcherConfig, type WatcherMemory } from './watcher';
 
@@ -60,7 +61,13 @@ export async function runWatcher(userId: string = LAURA_ID): Promise<WatchEvent[
   const [transactions, balances] = await Promise.all([belo.listTransactions(userId), belo.getBalances(userId)]);
   const s = state();
   s.memory ??= initialMemory(transactions);
-  const events = runWatch({ now: nowIso(), transactions, balances, config: s.config }, s.memory);
+  // Las horas quietas y la hora del lote salen de las reglas activas que Laura edita en /reglas
+  const fromRules = watcherConfigFromRules(userId);
+  const config: WatcherConfig = {
+    idleHours: fromRules.idleHours ?? s.config.idleHours,
+    batchAt: fromRules.batchAt ?? s.config.batchAt,
+  };
+  const events = runWatch({ now: nowIso(), transactions, balances, config }, s.memory);
   // Historial para el panel: más reciente primero
   s.events = [...[...events].reverse(), ...s.events].slice(0, MAX_EVENTS);
   return events;
