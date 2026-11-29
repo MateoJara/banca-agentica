@@ -4,6 +4,7 @@ import { getBelo, getBeloMock } from '@/lib/belo';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import { lauraSeed } from '@/lib/db/seed-data';
 import type { Envelope } from '@/lib/engine/goals';
+import { getRules, resetRules } from '@/lib/rules/store';
 import { nowIso } from '@/lib/watcher/clock';
 import { Orchestrator, type ApproveResult, type MockApprover } from './orchestrator';
 import { MemoryStore, type StoreDump } from './store';
@@ -45,9 +46,9 @@ registerDemoPart('orchestrator', {
 });
 
 // Reglas y sobres del seed de Laura (lib/db, P1). Cuando el estado viva en Supabase se leen de ahí.
+// H-71: las reglas del seed con lo que Laura cambió en /reglas (por sesión). Sin cambios, son el seed.
 export function lauraRules(userId: string) {
-  const seed = lauraSeed();
-  return seed.user.id === userId ? seed.rules.map((r, i) => ({ ...r, id: `seed-rule-${i}` })) : [];
+  return getRules(userId);
 }
 
 // Pagos fijos de Laura (seed, D15) para los recordatorios
@@ -80,4 +81,5 @@ export function getOrchestrator(): Orchestrator {
 // Con estado compartido, el reinicio solo se guarda si corre dentro de withDemoState.
 export function resetOrchestrator(): void {
   shared().store?.reset();
+  resetRules(); // H-71: Reiniciar también vuelve las reglas al seed
 }

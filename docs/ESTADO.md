@@ -70,6 +70,11 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   hace el agente, con los números de las reglas de D15 (reparto 15% y 20%, $3.000.000 al mes, dólar 3%
   sobre el promedio, pagos fijos, topes de $8.000.000 y $15.000.000). Solo lectura; lee de `lauraRules`,
   `lauraBills` y `getFxRate`. Probado en local a 375 px. Todavía sin link desde ninguna pantalla.
+- Reglas editables en `/reglas` (H-71, P2): colchón, reparto, alerta del dólar y topes, validados y
+  guardados por sesión (D16). El orquestador ya los usa (`lauraRules` → `src/lib/rules/store.ts`) y
+  Reiniciar los vuelve al seed. Probado en local: un tope diario mayor que el mensual se rechaza; ahorro
+  25% y tope de $2.000.000 se guardan y se ven arriba; Reiniciar vuelve a 20% y $8.000.000. Falta P3: el
+  colchón de "¿me alcanza?" y "deja siempre 300 mil" todavía leen el seed (issue para P3).
 
 ## En curso
 | Quién | Qué |
