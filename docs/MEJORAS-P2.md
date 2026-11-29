@@ -80,6 +80,20 @@ de dos decimales.
   ninguna otra dependencia.
 - Lista cuando: corren en `npm test` en menos de 5 s y el CI sigue verde.
 
+## Mejoras del dom 29 (la entrega pasó a las 5:00 p.m.)
+
+Con el plazo nuevo el equipo siguió desarrollando después de las 2:00 a.m. Todo en `main` y probado en
+producción.
+
+| Qué | Dónde | Lista cuando |
+|---|---|---|
+| "¿Cuándo llegas a tu meta?": meses y mes de llegada según el % de ahorro, en vivo antes de guardar | `src/lib/engine/goal-eta.ts`, `src/app/reglas/goal-eta.tsx` | Con los números del seed da 14 meses (enero de 2028); más % nunca llega más tarde (fast-check) |
+| Proyección a 3, 6 y 12 meses por perfil y fecha de la meta | `src/lib/profiles/projection.ts`, `/perfiles` | Sale del reparto que propone el motor; si un tope lo frena, no suma nada |
+| Revisión de accesibilidad de `/aprobar` y `/reglas` | `src/app/aprobar/[ref]/page.tsx`, `src/app/reglas/save-button.tsx` | El código del correo simulado se lee en modo oscuro; "Guardando…" al guardar; cabe en 375 px |
+| Revisión de seguridad | `src/app/api/chat/route.ts`, `src/lib/channels/rate-limit.ts`, `src/app/api/belo-mcp/route.ts` | 20 mensajes por minuto por navegador (429 después); token de `/api/belo-mcp` en tiempo constante |
+
+Pendiente de otros: `BELO_MCP_TOKEN` en Vercel (P1); nombres para los 4 botones sin etiqueta del chat.
+
 ## Lo que toca a otros (no lo cambia P2)
 
 | Qué | Dueño | Cómo se pide |

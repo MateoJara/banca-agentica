@@ -67,11 +67,11 @@ Abre http://localhost:3000.
 | `/chat` | Chat web, el respaldo de WhatsApp. Usa el mismo router de comandos |
 | `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj, reiniciar, bitácora y prueba de facturas |
 | `/aprobar/[ref]` | Pantalla que imita la aprobación de Belo: detalle, comparador pesos o dólares y código de 6 dígitos |
-| `/reglas` | Tus reglas: qué revisa el agente, qué propone, qué siempre pregunta y qué nunca hace, con los números de Laura. Laura puede cambiar colchón, reparto, alerta del dólar y topes (se guardan en su demo; Reiniciar los vuelve al inicio) |
-| `/perfiles` | El mismo día de Laura (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real y sin guardar nada |
+| `/reglas` | Tus reglas: qué revisa el agente, qué propone, qué siempre pregunta y qué nunca hace, con los números de Laura. Laura puede cambiar colchón, reparto, alerta del dólar y topes (se guardan en su demo; Reiniciar los vuelve al inicio). Mientras escribe el % de ahorro ve en cuántos meses llega a su meta |
+| `/perfiles` | El mismo día de Laura (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real y sin guardar nada, y cuánto ahorraría cada uno en 3, 6 y 12 meses |
 | `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp), con la firma validada |
-| `/api/chat` | API del chat web |
-| `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido |
+| `/api/chat` | API del chat web. Máximo 20 mensajes por minuto por navegador, para cuidar la cuota de la IA |
+| `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido (comparado en tiempo constante) |
 
 Comandos para revisar el código:
 

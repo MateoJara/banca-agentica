@@ -155,6 +155,17 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   vuelve al saldo; en dólares no se recorta), que el reparto del pago suma exacto al centavo y nunca
   cambia más de lo que hay, que la alerta del dólar no toca lo apartado en sobres, que el colchón nunca
   se toca y que dividir la cuenta cubre el total. Corren en `npm test` en menos de 1 s.
+- Mejoras de P2 del dom 29 de madrugada (`docs/MEJORAS-P2.md`), probadas en producción:
+  - "¿Cuándo llegas a tu meta?" en `/reglas`: mientras Laura escribe el % de ahorro, antes de guardar,
+    dice en cuántos meses llega a su meta Ahorro y en qué mes (20 % → 14 meses, enero de 2028; 30 % → 10
+    meses). Función pura `src/lib/engine/goal-eta.ts`, con pruebas de propiedades.
+  - Proyección a 3, 6 y 12 meses en `/perfiles`: repite cada mes el reparto que propone el motor.
+    Equilibrada llega a la meta en enero de 2028, Ahorradora en junio de 2027; Cuidadosa no aparta nada
+    porque su tope frena el reparto.
+  - `/aprobar`: el código del correo simulado no se leía en modo oscuro (texto claro sobre fondo blanco).
+    Arreglado. `/reglas` dice "Guardando…" mientras guarda.
+  - Seguridad: `/api/chat` acepta máximo 20 mensajes por minuto por navegador (responde 429) para que
+    nadie gaste la cuota de Gemini con un script; `/api/belo-mcp` compara el token en tiempo constante.
 
 ## En curso
 | Quién | Qué |
@@ -198,7 +209,9 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   cambia el colchón (H-71, P2). Groq no está hecho (no se menciona en el guion).
 - **`/api/belo-mcp` está abierta en Vercel** (probado 7:37 p.m.: responde sin token). Cualquiera puede
   crear y confirmar cotizaciones sobre la Laura compartida, y `/aprobar` muestra el código simulado.
-  Antes de grabar, poner `BELO_MCP_TOKEN` en Vercel (P1).
+  Antes de grabar, poner `BELO_MCP_TOKEN` en Vercel (P1). Sigue abierta el dom 29 a las 2:15 a.m.
+  (revisión de seguridad de P2). La app no usa esa ruta, así que el token no cambia nada de la demo;
+  si los organizadores se conectan por MCP, se les pasa el token por el canal privado de la entrega.
 - **Webhook de WhatsApp sin `after()`**: carga el estado, corre vigía y pipeline, envía por Twilio y
   llama a la IA antes de responder. Cronometrarlo en la prueba con el teléfono.
 - **Twilio y Gemini no están en Vercel** (P3): faltan `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
