@@ -35,8 +35,41 @@ const BOTH =
 
 const TO = /^cuanto (?:le )?(?:he|e|hemos) (?:enviado|mandado|pagado|transferido) (?:a|de|en|por) (?:mi |la |el )?(.{2,40})$|^cuanto (?:le )?(?:envie|mande|pague) (?:a|de|en) (?:mi |la |el )?(.{2,40})$/;
 
-/** Entiende la consulta (sin IA). null si no es sobre el historial. */
+// --- Frases libres (sin IA): "dame la lista de usuarios y movimientos pasados", "quiero ver lo que he recibido" ---
+// Se busca por palabras clave, no por la frase exacta. Para no robarle frases a otros comandos, hace falta una
+// palabra de historial y no puede haber cifras, pedidos de pago ni temas de recordatorios, metas, categorías o chat.
+const HIST = /\b(movimientos?|historial|transacciones?|transferencias?|operaciones|extracto|envios|enviado|enviaste|envie|recibido|recibi|recibidos|mandado|pagado|pagos? (pasados|anteriores|hechos|que (he|hice|hiciste))|ingresos y gastos|entradas y salidas|lo que (he|e) (gastado|pagado|enviado|recibido|movido)|lo que (paso|ha pasado)|lo que (hiciste|has hecho|moviste))\b/;
+const PERSONAS = /\b(usuarios?|personas?|gente|contactos?|quien|quienes|a quien|de quien|con quien|cada uno|cada persona|belotags?)\b/;
+const RECIBIDO = /\b(recibido|recibidos|recibi|recibo|me (ha|han) (enviado|mandado|pagado|transferido)|me (envio|enviaron|mando|mandaron|pago|pagaron|transfirio|transfirieron)|de quien(es)?|entradas?|ingresos?)\b/;
+const ENVIADO = /\b(enviado|envie|envios|mandado|mande|transferido|transferi|pagado|pague|le (he|e) |les (he|e) |a quien(es)?|salidas?)\b/;
+const DEL_AGENTE = /\b(agente|belita|hiciste|has hecho|moviste|has movido|tu (hiciste|moviste)|por mi)\b/;
+const NO_ES_HISTORIAL =
+  /\d|\b(mandale|enviale|pasale|pagale|transfierele|divide|recuerdame|recordatorio|pendientes?|tengo que pagar|proximos?|meta|metas|sobre|categoria|categorias|chat|conversacion|mensajes|regla|reglas|resumen|saldo|dolar|cambia|borra|elimina|vacia|guarda)\b/;
+
+function fuzzyHistory(t: string): HistoryQuery | null {
+  if (!HIST.test(t) || NO_ES_HISTORIAL.test(t)) return null;
+  if (PERSONAS.test(t)) {
+    const recibido = RECIBIDO.test(t);
+    const enviado = ENVIADO.test(t.replace(RECIBIDO, ' '));
+    if (recibido && !enviado) return { kind: 'people', direction: 'received' };
+    if (enviado && !recibido && !/\bmovimientos?|historial|transferencias?\b/.test(t)) return { kind: 'people', direction: 'sent' };
+    return { kind: 'people', direction: 'both' };
+  }
+  if (DEL_AGENTE.test(t)) return { kind: 'agent' };
+  // "muéstrame lo que he recibido" sin decir de quién: igual es por persona
+  if (/\b(recibido|recibi|me (han|ha) (enviado|pagado))\b/.test(t)) return { kind: 'people', direction: 'received' };
+  if (/\blo que (he|e) (enviado|mandado)\b/.test(t)) return { kind: 'people', direction: 'sent' };
+  return { kind: 'all' };
+}
+
+/** Entiende la consulta (sin IA): primero las frases conocidas y después por palabras clave. null si no es del historial. */
 export function parseHistoryQuery(text: string | undefined): HistoryQuery | null {
+  const strict = parseStrictHistory(text);
+  if (strict) return strict;
+  return fuzzyHistory(normalize(text ?? ''));
+}
+
+function parseStrictHistory(text: string | undefined): HistoryQuery | null {
   const t = normalize(text ?? '');
   if (BOTH.test(t)) return { kind: 'people', direction: 'both' };
   if (SENT.test(t)) return { kind: 'people', direction: 'sent' };

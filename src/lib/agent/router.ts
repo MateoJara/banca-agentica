@@ -15,6 +15,7 @@ import { invoiceReply, invoiceTextFrom, type InvoiceDeps } from './invoice-chat'
 import { parseSaveContact, QUE_BELOTAG, type ContactOffer, type SaveContactRequest } from './contacts';
 import { parseContactsQuery, type ContactsQuery } from './contacts-list';
 import { parseHistoryQuery, type HistoryQuery } from './history-chat';
+import { isClearChat } from './clear-chat';
 import { parseDelete, type DeleteRequest } from './delete-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
@@ -77,6 +78,8 @@ export type RouterDeps = {
   contactsInfo?(userId: string, q: ContactsQuery): Promise<string>;
   /** "¿Qué pagos hizo el agente?", "mis movimientos", "¿cuánto le he enviado a mamá?", del historial (D32). Solo lee. */
   historyInfo?(userId: string, q: HistoryQuery): Promise<string>;
+  /** Vacía la conversación ("borra el chat"). Solo los mensajes; devuelve la confirmación (D33). */
+  clearChat?(userId: string): Promise<string>;
 };
 
 export const SIN_METAS = 'Todavía no tienes metas. Puedes crearlas desde el panel.';
@@ -266,6 +269,9 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
     });
   }
 
+  // D33: "borra el chat", "elimina la conversación que tenemos", "vaciar chat" (antes que borrar metas o contactos)
+  if (deps.clearChat && isClearChat(msg.text)) return deps.clearChat(msg.from);
+
   // "guarda a @admin-cerezos como Edificio Los Cerezos" o "guardar contacto" (después de una factura)
   const offer = deps.contactOffer?.(msg.from);
   const saveContact = deps.saveContact ? parseSaveContact(msg.text, offer) : null;
@@ -431,6 +437,10 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
       const req: SaveContactRequest = trusted ? { belotag: tag, ...(cmd.name ? { name: cmd.name } : {}) } : {};
       return deps.saveContact ? deps.saveContact(msg.from, req) : QUE_BELOTAG;
     }
+    case 'history':
+      return deps.historyInfo ? deps.historyInfo(msg.from, cmd.query) : NO_ENTENDI;
+    case 'clear_chat':
+      return deps.clearChat ? deps.clearChat(msg.from) : NO_ENTENDI;
     case 'send':
     case 'split':
       return deps.proposeTransfer ? transferText(await deps.proposeTransfer(msg.from, cmd)) : transfersNotReady(cmd);

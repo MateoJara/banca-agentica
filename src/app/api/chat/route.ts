@@ -44,6 +44,21 @@ export async function GET(req: Request) {
   }
 }
 
+// D33: botón "Vaciar chat". Borra solo la conversación (no la plata ni las propuestas); el chat web lo nota
+// porque el último id baja, igual que con Reiniciar.
+export async function DELETE(req: Request) {
+  if (!limiter.take(clientKey(req, DEMO_SESSION_COOKIE))) {
+    return NextResponse.json({ error: 'Vas muy rápido. Espera un momento.' }, { status: 429 });
+  }
+  try {
+    await withDemoState(async () => getNotifier().clear(FRANCISCO_ID));
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error('[api/chat DELETE]', err);
+    return NextResponse.json({ error: 'No pude vaciar el chat. Intenta de nuevo.' }, { status: 500 });
+  }
+}
+
 export async function POST(req: Request) {
   if (!limiter.take(clientKey(req, DEMO_SESSION_COOKIE))) {
     return NextResponse.json(

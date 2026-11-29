@@ -32,6 +32,7 @@ import { syncHistory } from '@/lib/dashboard/sync';
 import { currentDemoKey } from '@/lib/db/demo-state';
 import { historyStore } from '@/lib/db/history-store';
 import { historyReply } from './history-chat';
+import { CHAT_VACIADO } from './clear-chat';
 import { isBelotag, offerContact, pendingContactOffer, resetContactOffers, saveContactReply } from './contacts';
 import { deleteReply } from './delete-chat';
 import type { InvoiceDeps } from './invoice-chat';
@@ -177,6 +178,10 @@ ${mailed}` : explainAnswer(res);
         removeBill: (u, name) => getOrchestrator().removeBill(u, name),
         removeContact: (u, name) => getBeloMock().removeContact(u, name),
       });
+    },
+    async clearChat(userId) {
+      getNotifier().clear(userId);
+      return CHAT_VACIADO;
     },
     async historyInfo(userId, q) {
       // Lee la tabla de movimientos ya al día (lo mismo que /historial y /resumen), con los nombres de los contactos

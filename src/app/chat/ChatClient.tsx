@@ -197,6 +197,20 @@ export function ChatClient() {
     };
   }, []);
 
+  // D33: vaciar la conversación con el botón. Pregunta antes; no toca la plata ni las propuestas.
+  async function clearChat() {
+    if (!window.confirm('¿Vaciar la conversación con Belita? Tu plata, tus reglas y tus propuestas siguen igual.')) return;
+    try {
+      const res = await fetch('/api/chat', { method: 'DELETE' });
+      if (!res.ok) throw new Error(String(res.status));
+      lastIdRef.current = 0;
+      seenRef.current.clear();
+      setMsgs([BIENVENIDA]);
+    } catch {
+      setMsgs((m) => [...m, { from: 'agente', text: 'No pude vaciar el chat. Intenta de nuevo.', at: new Date().toISOString(), error: true }]);
+    }
+  }
+
   async function sendText(raw: string) {
     const t = raw.trim();
     if (!t || sending) return;
@@ -398,6 +412,15 @@ export function ChatClient() {
               <Icon name={readAloud ? 'speaker' : 'speakerOff'} size={16} />
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => void clearChat()}
+            aria-label="Vaciar el chat"
+            title="Vaciar el chat (no toca tu plata)"
+            className="grid size-9 shrink-0 place-items-center rounded-full border text-belo-muted hover:border-belo-error hover:text-belo-error"
+          >
+            <Icon name="trash" size={16} />
+          </button>
           <Link
             href="/panel"
             aria-label="Volver al panel"

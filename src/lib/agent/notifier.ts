@@ -72,6 +72,16 @@ export class Notifier {
     return (this.outbox.get(userId) ?? []).filter((m) => m.id > afterId);
   }
 
+  /**
+   * Vacía la conversación de una persona ("borra el chat" o el botón del chat web). Solo los mensajes: no toca
+   * la plata ni las propuestas. Si ya no queda nadie, los ids vuelven a cero y el chat web empieza de nuevo
+   * (ve que el último id bajó, igual que con Reiniciar).
+   */
+  clear(userId: string): void {
+    this.outbox.delete(userId);
+    if (this.outbox.size === 0) this.lastId = 0;
+  }
+
   /** Para el botón Reiniciar del panel de demo. */
   reset(): void {
     this.outbox.clear();

@@ -24,6 +24,10 @@ está en `34a931a` o después, con 1.243 pruebas en verde y `/api/salud` en `"ok
 | 7 | Copia del documento maestro en claude.ai: la fuente de verdad ahora es `docs/DOCUMENTO-MAESTRO.md` (historia de Francisco remoto, D15 y D27) | Mateo | Actualizar el artifact o poner un aviso que mande al repo |
 | 8 | Limpieza de Meta y Supabase (incluida la fila vieja `laura`) | Jose | A más tardar el 3 dic; pasos en el aviso de abajo |
 
+**Chat más natural y vaciar el chat (P2, D33):** el historial se entiende con frases libres ("dame la lista de usuarios
+y movimientos pasados", "de quién he recibido plata") y la IA tiene la acción de historial; "borra el chat", "vaciar
+chat" o la papelera del chat web vacían la conversación (no la plata ni las propuestas; con D29, para todos). 1.336 pruebas.
+
 **Reproducibilidad para los jueces (P2):** README con "Para los jueces: qué pueden probar y cómo" (código en
 /aprobar con "¿No tienes ese correo?…", facturas pegadas o en foto, WhatsApp en el video, token del MCP por issue,
 qué hacer con una propuesta ajena en la demo compartida, qué pasa si se agota Gemini) y la nota de instalación

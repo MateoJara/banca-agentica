@@ -68,6 +68,9 @@ const Action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('create_goal'), name: z.string().trim().min(2).max(40), target: MoneyText, currency: z.enum(['COLt', 'USDT']).optional() }),
   z.object({ type: z.literal('save_to_goal'), goal: z.string().trim().min(2).max(40), amount: MoneyText, currency: z.enum(['COLt', 'USDT']).optional() }),
   z.object({ type: z.literal('convert'), amount: MoneyText, from: z.enum(['COLt', 'USDT']) }),
+  // D33: consultas del historial y vaciar el chat, pedidas con palabras libres
+  z.object({ type: z.literal('history'), about: z.enum(['agent', 'all', 'sent', 'received', 'people']), who: z.string().trim().min(2).max(40).optional() }),
+  z.object({ type: z.literal('clear_chat') }),
   z.object({ type: z.literal('none') }),
 ]);
 
@@ -134,6 +137,10 @@ Respondes SOLO un objeto JSON: {"reply": "texto corto para Francisco", "action":
 {"type":"convert","amount":"100","from":"USDT"} cambiar dólares a pesos (from USDT) o pesos a dólares (from COLt)
 {"type":"spending"} en qué ha gastado esta quincena · {"type":"reminders"} qué pagos tiene pendientes
 {"type":"rules"} qué hace el agente con su plata (sus reglas)
+{"type":"history","about":"people"} historial con cada persona (a quién le envió y de quién recibió). about: "sent" (a quién le envió),
+  "received" (quién le envió), "people" (los dos), "agent" (lo que pagó el agente con su aprobación), "all" (sus movimientos);
+  con "who" si pregunta cuánto le ha enviado a alguien ({"type":"history","about":"sent","who":"mamá"})
+{"type":"clear_chat"} vaciar o borrar la conversación del chat (no toca la plata)
 {"type":"none"} solo conversar: consejos, ánimo, dudas de cómo funciona el ahorro, o preguntar un dato que falta
 
 Reglas que nunca rompes:
@@ -244,6 +251,12 @@ function toCommand(a: z.infer<typeof Action>): Interpreted | null {
       };
     case 'rules':
       return { type: 'rules' };
+    case 'history':
+      if (a.who) return { type: 'history', query: { kind: 'to', who: a.who } };
+      if (a.about === 'agent' || a.about === 'all') return { type: 'history', query: { kind: a.about } };
+      return { type: 'history', query: { kind: 'people', direction: a.about === 'people' ? 'both' : a.about } };
+    case 'clear_chat':
+      return { type: 'clear_chat' };
     case 'save_contact':
       return { type: 'save_contact', ...(a.belotag ? { belotag: a.belotag.toLowerCase() } : {}), ...(a.name ? { name: a.name } : {}) };
     default:

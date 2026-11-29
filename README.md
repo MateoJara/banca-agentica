@@ -122,7 +122,7 @@ para correr la demo ni las pruebas.
 | `/perfiles` | El mismo día de Francisco (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real, y cuánto ahorraría cada uno en 3, 6 y 12 meses. Ver no cambia nada; "Usar este perfil" copia sus números a las reglas |
 | `/api/whatsapp-meta` | Webhook de la WhatsApp Cloud API de Meta (el que se usa en la demo), con la firma `X-Hub-Signature-256` validada; solo responde al número vinculado de Francisco |
 | `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp, respaldo), con la firma validada |
-| `/api/chat` | API del chat web. Máximo 20 mensajes por minuto por navegador, para cuidar la cuota de la IA. Un mensaje va hasta 500 caracteres; una factura pegada de varias líneas, hasta 4.000 |
+| `/api/chat` | API del chat web. `DELETE` vacía la conversación (botón de la papelera, D33). Máximo 20 mensajes por minuto por navegador, para cuidar la cuota de la IA. Un mensaje va hasta 500 caracteres; una factura pegada de varias líneas, hasta 4.000 |
 | `/api/chat/foto` | Foto de una factura desde el chat web (JPEG, PNG, WebP o HEIC, hasta 4 MB). La lee Gemini y pasa por los mismos guardianes que una factura escrita |
 | `/api/historial`, `/api/historial/pagos` | CSV de la bitácora y CSV del historial de pagos |
 | `/api/resumen/excel`, `/api/resumen/pdf` | Descargas del resumen del año |
