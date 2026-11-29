@@ -219,6 +219,20 @@ export class Orchestrator {
 
   // D15: true la primera vez que se pide una llave (p. ej. el resumen de una quincena); luego false.
   // Usa el mismo conjunto persistente de avisos del store, con un prefijo para no chocar con propuestas.
+  // D15: deja vencidas las propuestas que esperan respuesta (no movieron nada) para que entre una más
+  // importante, como el reparto del pago. Así nunca hay dos esperando y un "sí" no queda ambiguo.
+  supersedePending(userId: string): Proposal[] {
+    const { store } = this.deps;
+    const out: Proposal[] = [];
+    for (const p of store.listProposals(userId)) {
+      if (p.status !== 'proposed') continue;
+      const expired = advance(p, 'expired');
+      store.updateProposal(expired);
+      out.push(expired);
+    }
+    return out;
+  }
+
   markOnce(key: string): boolean {
     return this.deps.store.markReminded(`once:${key}`);
   }

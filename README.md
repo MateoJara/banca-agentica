@@ -37,7 +37,7 @@ y "divide 180 mil entre 4, pagó @sofi", y lee cuentas de cobro con alertas desd
 | Requisito | Cómo lo cumplimos |
 |---|---|
 | Reglas claras | Cada propuesta sale de una regla de Laura (reparto del pago, alerta de tasa, recordatorio de pago) con topes diario y mensual. Los montos los calcula un motor determinista con `decimal.js`, nunca la IA |
-| Control humano | Nada se ejecuta sin su "sí" y la aprobación con código en Belo. Las propuestas vencen a los 15 min y cada operación pasa por una máquina de estados con idempotencia. Nunca hay dos propuestas esperando a la vez, para que un "sí" no quede ambiguo |
+| Control humano | Nada se ejecuta sin su "sí" y la aprobación con código en Belo. Las propuestas vencen a los 15 min y cada operación pasa por una máquina de estados con idempotencia. Nunca hay dos propuestas esperando a la vez: la alerta y el recordatorio esperan su turno, y si llega el pago la anterior se vence sin mover nada, para que un "sí" no quede ambiguo |
 | Transparencia | Cada propuesta trae la regla, los datos usados, la cuenta (`USD 1.800 − 15% impuestos (USD 270) − 20% ahorro (USD 360) − libres (USD 420) = USD 750 × $4.000 = $3.000.000`) y el saldo final |
 
 La IA tiene barandales: solo puede pedir una acción de una lista cerrada que se valida con Zod, su

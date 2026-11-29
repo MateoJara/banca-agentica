@@ -6,7 +6,7 @@ import { getNotifier } from '@/lib/agent';
 import { getBeloMock, LAURA_ID } from '@/lib/belo';
 import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
-import { resetDemo, simulateTransaction } from '@/lib/watcher';
+import { advanceClock, resetDemo, setDollarRate, simulateTransaction } from '@/lib/watcher';
 import { processInbound } from './inbound';
 
 const say = (text: string, channel: InboundMessage['channel'] = 'web') =>
@@ -98,5 +98,33 @@ describe('flujo central: pago en dólares → reparto → "sí, adelante" → ap
       'laura: por qué',
       expect.stringMatching(/^agente: Por qué te propuse/),
     ]);
+  });
+});
+
+describe('D15: nunca dos propuestas esperando a la vez', () => {
+  beforeEach(async () => {
+    await resetDemo();
+    resetOrchestrator();
+    getNotifier().reset();
+  });
+
+  const esperando = () => getOrchestrator().listLog(LAURA_ID).filter((x) => x.proposal.status === 'proposed');
+
+  it('con el reparto sin responder, el dólar alto no manda la alerta', async () => {
+    await say('saldo');
+    await runPipeline(LAURA_ID, await llegaElPago());
+    await runPipeline(LAURA_ID, await setDollarRate('4300'));
+    expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['income_split']);
+  });
+
+  it('si llega el pago con un recordatorio pendiente, el recordatorio se vence y queda solo el reparto', async () => {
+    await say('saldo');
+    await runPipeline(LAURA_ID, await advanceClock(24)); // dom 29: recordatorio del internet
+    expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['bill_reminder']);
+    await runPipeline(LAURA_ID, await llegaElPago());
+    expect(esperando().map((x) => x.proposal.ruleType)).toEqual(['income_split']);
+    expect(getNotifier().list(LAURA_ID).map((m) => m.text).join('\n')).toContain(
+      'Dejé de lado la propuesta de $89.900 para que veas primero tu pago. No se movió nada.',
+    );
   });
 });

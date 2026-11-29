@@ -81,7 +81,11 @@ export default async function AprobarPage({
         <p className="text-sm">Pasar {destino}</p>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
           <dt className="opacity-60">Te quedarían</dt>
-          <dd>{formatMoney(proposal.balanceAfter)} en pesos</dd>
+          {/* D15: en una conversión desde dólares lo que queda es en USDT */}
+          <dd>
+            {formatMoney(proposal.balanceAfter)}
+            {proposal.balanceAfter.currency === 'COLt' ? ' en pesos' : ''}
+          </dd>
           <dt className="opacity-60">Cuenta</dt>
           <dd className="break-words">{proposal.calculation}</dd>
           <dt className="opacity-60">Estado</dt>
