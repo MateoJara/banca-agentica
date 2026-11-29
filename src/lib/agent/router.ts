@@ -39,6 +39,8 @@ export type RouterDeps = {
   interpret?(text: string): Promise<Interpreted | null>;
   /** Metas con su avance (H-13, orquestador de P2). */
   getGoals?(userId: string): Promise<GoalProgress[]>;
+  /** #22: cuánto está apartado en sobres por moneda, sin pasar del saldo. */
+  getSetAside?(userId: string): Promise<Money[]>;
   /** ¿Hay una propuesta esperando respuesta? (para "sí, pero la mitad") */
   hasPendingProposal?(userId: string): Promise<boolean>;
   /** Guarda un recordatorio de pago y devuelve la confirmación (D15). */
@@ -67,7 +69,13 @@ function goalsText(goals: GoalProgress[]): string {
   const money = (a: string, c: GoalProgress['currency'] = 'COLt') => formatMoney({ amount: a, currency: c });
   return (
     'Tus metas:\n' +
-    goals.map((g) => `• ${g.name}: ${money(g.saved, g.currency)} de ${money(g.target, g.currency)} (${g.percent}%)`).join('\n')
+    goals
+      .map((g) => {
+        const line = `• ${g.name}: ${money(g.saved, g.currency)} de ${money(g.target, g.currency)} (${g.percent}%)`;
+        // #21: si Laura gastó plata que tenía apartada, se lo decimos en vez de mostrar plata que no está
+        return g.short ? `${line}. Gastaste ${money(g.short, g.currency)} de lo que tenías apartado aquí` : line;
+      })
+      .join('\n')
   );
 }
 
@@ -158,15 +166,22 @@ function isCanAffordQuestion(normalized: string): boolean {
 }
 
 /** H-33: compara lo que quiere gastar contra el saldo en pesos menos el colchón. */
-function canAffordText(balances: Money[], amount: Money, cushionText: string): string {
+function canAffordText(balances: Money[], amount: Money, cushionText: string, setAside: readonly Money[] = []): string {
   const available = new Decimal(balances.find((b) => b.currency === 'COLt')?.amount ?? '0');
   const spend = new Decimal(amount.amount);
   const cushion = new Decimal(cushionText);
   const cop = (d: Decimal) => formatMoney({ amount: d.toFixed(2), currency: 'COLt' });
+  const aside = new Decimal(setAside.find((m) => m.currency === 'COLt')?.amount ?? '0');
 
   const overCushion = available.minus(spend).minus(cushion);
   if (overCushion.gte(0)) {
-    return `Sí. Después de gastar ${cop(spend)} te quedan ${cop(overCushion)} por encima de tu colchón de ${cop(cushion)}.`;
+    const yes = `Sí. Después de gastar ${cop(spend)} te quedan ${cop(overCushion)} por encima de tu colchón de ${cop(cushion)}.`;
+    // #22: si para pagarlo tendría que usar plata de sus sobres, se lo decimos
+    if (aside.gt(overCushion)) {
+      const fromEnvelopes = Decimal.min(aside.minus(overCushion), spend);
+      return `${yes} Ojo: ${cop(aside)} de tus pesos están apartados en tus sobres; si lo pagas, usas ${cop(fromEnvelopes)} de ahí.`;
+    }
+    return yes;
   }
   if (available.gte(spend)) {
     return (
@@ -189,11 +204,16 @@ export function rulesText(lines: readonly string[]): string {
 
 const esReglas = (normalized: string) => /^(mis |ver )?reglas( activas)?$/.test(normalized);
 
-function balanceText(balances: Money[]): string {
+function balanceText(balances: Money[], setAside: readonly Money[] = []): string {
   if (balances.length === 0) return 'No encontré saldos en tu cuenta.';
-  const lines = balances.map((b) =>
-    b.currency === 'COLt' ? `• Pesos: ${formatMoney(b)}` : `• Dólares digitales: ${formatMoney(b)}`,
-  );
+  const lines = balances.map((b) => {
+    const line = b.currency === 'COLt' ? `• Pesos: ${formatMoney(b)}` : `• Dólares digitales: ${formatMoney(b)}`;
+    // #22: lo apartado en sobres sigue en Belo, pero no está libre
+    const aside = setAside.find((m) => m.currency === b.currency);
+    if (!aside || new Decimal(aside.amount).lte(0)) return line;
+    const free = Decimal.max(new Decimal(b.amount).minus(aside.amount), 0).toFixed(2);
+    return `${line} (${formatMoney(aside)} en tus sobres · ${formatMoney({ amount: free, currency: b.currency })} libres)`;
+  });
   return 'Tu saldo disponible:\n' + lines.join('\n');
 }
 
@@ -301,7 +321,7 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
           ...(goal ? { goal: { name: goal.name, saved: goal.saved, target: goal.target, percent: goal.percent } } : {}),
         });
       }
-      return balanceText(balances);
+      return balanceText(balances, (await deps.getSetAside?.(msg.from)) ?? []);
     }
     case 'menu':
       return MENU;
@@ -332,7 +352,8 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
       return deps.answerProposal ? deps.answerProposal(msg.from, cmd.option) : SIN_PROPUESTA;
     case 'can_afford': {
       const [balances, cushion] = await Promise.all([deps.getBalances(msg.from), deps.getCushion(msg.from)]);
-      return canAffordText(balances, cmd.amount, cushion);
+      const setAside = (await deps.getSetAside?.(msg.from)) ?? [];
+      return canAffordText(balances, cmd.amount, cushion, setAside);
     }
     case 'send':
     case 'split':

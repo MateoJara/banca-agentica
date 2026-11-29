@@ -40,10 +40,11 @@ export default async function PanelPage({
   // Lee el estado compartido (D11): lo mismo que ven el chat, WhatsApp y /aprobar
   const { snap, log, goals, bills } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
+    const snap = await getDemoSnapshot();
     return {
-      snap: await getDemoSnapshot(),
+      snap,
       log: getBitacora(),
-      goals: orchestrator.getGoals(LAURA_ID),
+      goals: orchestrator.getGoals(LAURA_ID, snap.balances), // #21: sin pasar del saldo
       // Pagos fijos del seed más los que Laura creó desde el chat (D15)
       bills: [...lauraBills(LAURA_ID), ...orchestrator.customBills(LAURA_ID)],
     };

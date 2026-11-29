@@ -258,6 +258,10 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
     Además la meta Ahorro se muestra en dólares (antes salía "$100 / $5.000" como si fueran pesos).
   - `/reglas`: Deshacer queda registrado en "Tus últimos cambios" ("Deshiciste") y el cambio deshecho se
     marca; deshacer otra vez toma el cambio anterior.
+- Sobres contra el saldo (#21 y #22, P4 con aviso a P2 y P3, dom 29): las metas nunca muestran más de lo
+  que hay en Belo (con un gasto de $1.200.000, Viaje muestra $250.000 y "gastaste $680.000 de lo que tenías
+  apartado aquí"); "saldo" dice cuánto está en sobres y cuánto está libre; "¿me alcanza?" avisa si el gasto
+  toca plata de los sobres. La cifra de C4 del guion ($4.795.050) no cambia; C1 ahora muestra lo apartado.
 
 ## En curso
 | Quién | Qué |

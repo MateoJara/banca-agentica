@@ -47,7 +47,7 @@ está en $4.000 y el promedio del mes en $3.950.
 
 | Paso | Lo que se hace | Lo que debe verse |
 |---|---|---|
-| C1 | "saldo" | Pesos $1.450.000 · Dólares digitales 120,50 USDT |
+| C1 | "saldo" | Pesos $1.450.000 ($930.000 en tus sobres · $520.000 libres) · Dólares digitales 120,50 USDT (100,00 USDT en tus sobres · 20,50 USDT libres). Lo apartado en sobres sigue en Belo, pero no está libre (#22) |
 | C2a | Panel → Simular movimiento: **Ingreso**, **Dólares (USDT)**, 1800, "Pago Northwind" | "¡Te llegó tu pago de USD 1.800! Te propongo repartirlo así: • Impuestos: USD 270 (15%), se quedan en dólares • Ahorro: USD 360 (20%), también en dólares • Para el mes: USD 750 a pesos, son $3.000.000 con el dólar a $4.000 • Libres: USD 420 en dólares, te aviso cuando el dólar esté bueno para cambiarlos" |
 | C2b | "sí, adelante" | Link `/aprobar/op-…`, vence en 15 minutos |
 | C2b | Pantalla de aprobación: código del correo simulado → Aprobar | "Hecho: cambié USD 750 y te llegaron $3.000.000 en pesos. Aparté USD 270 para impuestos y USD 360 para tu ahorro, en dólares." Saldo: $4.450.000 y 1.170,50 USDT |
