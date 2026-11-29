@@ -7,6 +7,9 @@ import type { Currency, Money } from '@/contratos';
 import { INITIAL_FX, FRANCISCO_ID, franciscoInitialState, type MockBeloState } from './francisco';
 import type { Balance, BeloClient, Contact, FxRate, Preview, TransferInput, Tx } from './types';
 
+// Contactos que trae la demo: no se borran desde el chat
+const SEED_CONTACT_IDS = new Set(franciscoInitialState().contacts.map((c) => c.id));
+
 // Tasa inicial del mock: 1 USDT = 4.000 COLt (el panel la mueve). Sin comisiones (belotag no cobra en Belo real).
 export const MOCK_COLT_PER_USDT = '4000';
 export const PREVIEW_TTL_MS = 15 * 60_000;
@@ -146,6 +149,21 @@ export class BeloMock implements BeloClient {
     const contact: Contact = { id: `ct-${randomUUID().slice(0, 8)}`, name, belotag };
     contacts.push(contact);
     return { contact: structuredClone(contact), created: true };
+  }
+
+  // Borrar un contacto que se guardó desde el chat ("borra a @sofi-nueva de mis contactos"). Los contactos que
+  // trae la demo quedan protegidos: el guion y los pagos fijos les pagan. No mueve plata.
+  removeContact(userId: string, query: string): { ok: true; contact: Contact } | { ok: false; reason: string } {
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const q = norm(query);
+    const contacts = this.state(userId).contacts;
+    const matches = contacts.filter((c) => norm(c.belotag) === q || norm(c.name) === q);
+    if (matches.length === 0) return { ok: false, reason: `No tienes un contacto ${query}` };
+    if (matches.length > 1) return { ok: false, reason: `Hay varios contactos que se llaman ${query}. Dime el belotag` };
+    const contact = matches[0];
+    if (SEED_CONTACT_IDS.has(contact.id)) return { ok: false, reason: `${contact.name} viene con la demo y no se puede borrar` };
+    this.state(userId).contacts = contacts.filter((c) => c.id !== contact.id);
+    return { ok: true, contact: structuredClone(contact) };
   }
 
   // Cotiza y deja la operación esperando aprobación. No mueve saldo.

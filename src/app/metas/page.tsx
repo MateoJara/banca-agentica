@@ -13,7 +13,7 @@ import { getOrchestrator } from '@/lib/orchestrator';
 import { nowIso } from '@/lib/watcher/clock';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { remaining } from '@/app/panel/overview';
-import { createGoalAction, moveToGoalAction } from '@/app/panel/actions';
+import { createGoalAction, deleteGoalAction, moveToGoalAction } from '@/app/panel/actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +26,7 @@ const monthName = (ym: string) => month.format(new Date(`${ym}-15T12:00:00-05:00
 
 export default async function MetasPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const { goals, roundUp, pending, pace } = await withDemoState(async () => {
+  const { goals, roundUp, pending, pace, removable } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
     const envelopes = orchestrator.envelopes(FRANCISCO_ID);
     const log = getBitacora(FRANCISCO_ID);
@@ -41,6 +41,8 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
     return {
       goals,
       pace,
+      // Solo las metas que creó Francisco se pueden borrar; las de la demo (Ahorro y Viaje) no
+      removable: new Set(goals.filter((g) => orchestrator.canRemoveGoal(FRANCISCO_ID, g.id)).map((g) => g.id)),
       roundUp: orchestrator.envelopes(FRANCISCO_ID).find((e) => e.kind === 'round_up'),
       pending: countPending(getBitacora()),
     };
@@ -119,6 +121,20 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
                       <span className="font-semibold text-belo-violet-text">Aporte sugerido: {cop(weekly(g)!)}/semana</span>
                     )}
                   </p>
+                )}
+                {removable.has(g.id) && (
+                  // Dos pasos sin JavaScript: abrir y confirmar. No mueve plata (la meta es una etiqueta)
+                  <details className="mt-3 text-xs">
+                    <summary className="cursor-pointer text-belo-faint hover:text-belo-ink">Borrar meta</summary>
+                    <form action={deleteGoalAction} className="mt-2 flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="goalId" value={g.id} />
+                      <input type="hidden" name="returnTo" value="/metas" />
+                      <span className="text-belo-muted">Tu plata sigue igual en Belo.</span>
+                      <button type="submit" className="belo-btn belo-btn-danger !py-1 !text-xs">
+                        Sí, borrar {g.name}
+                      </button>
+                    </form>
+                  </details>
                 )}
               </div>
             ))}

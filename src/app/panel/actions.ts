@@ -99,6 +99,22 @@ export async function createGoalAction(formData: FormData): Promise<void> {
   back(error, returnTo);
 }
 
+// "Borrar meta" en /metas: solo las metas que creó Francisco (las de la demo quedan protegidas). No mueve plata.
+export async function deleteGoalAction(formData: FormData): Promise<void> {
+  const returnTo = String(formData.get('returnTo') ?? '/metas');
+  const goalId = String(formData.get('goalId') ?? '');
+  let error: string | undefined;
+  try {
+    await withDemoState(async () => {
+      const res = getOrchestrator().removeGoal(FRANCISCO_ID, goalId);
+      if (!res.ok) error = res.reason;
+    });
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'No se pudo borrar la meta';
+  }
+  back(error, returnTo);
+}
+
 // "Transferir al viaje": pasa lo del sobre de redondeo a una meta. Movimiento virtual (D12).
 export async function moveToGoalAction(formData: FormData): Promise<void> {
   const returnTo = String(formData.get('returnTo') ?? '/metas');
