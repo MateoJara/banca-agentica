@@ -93,7 +93,20 @@ export default async function Home() {
         </div>
       </header>
 
-      <main className="belo-sky -mt-10 px-5 pb-4 pt-16">
+      {/* Franja de campaña, como los rótulos de belo.app ("GIRA SIN ROLLOS"): una sola por página (D25) */}
+      <section aria-label="La idea en una frase" className="belo-strip mx-auto mt-10 max-w-[1100px] px-5">
+        <p className="belo-campaign text-[clamp(3.25rem,11vw,8.5rem)] text-white">
+          Cobra en dólares.
+          <br />
+          <span className="text-belo-mint">Vive en pesos.</span>
+        </p>
+        <p className="mt-4 max-w-md text-sm text-belo-faint">
+          Laura es diseñadora freelance en Bogotá y le pagan unos USD 1.800 al mes. Esta demo es su día: el agente propone, ella decide y
+          aprueba en Belo.
+        </p>
+      </section>
+
+      <main className="belo-sky px-5 pb-4 pt-12">
         <div className="mx-auto max-w-[1100px] space-y-10">
           <section aria-label="Tres momentos">
             <h2 className="belo-display text-4xl sm:text-5xl">Tres momentos</h2>

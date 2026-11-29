@@ -333,7 +333,7 @@ export function ChatClient() {
         )}
         <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-5 sm:py-4">
           <span className="relative grid size-10 shrink-0 place-items-center rounded-2xl bg-belo-violet text-white sm:size-11">
-            <Icon name="spark" />
+            <Icon name="chat" />
             <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-belo-card bg-belo-mint" />
           </span>
           <div className="min-w-0 flex-1">
@@ -407,7 +407,7 @@ export function ChatClient() {
                 <span
                   className={`grid size-7 shrink-0 place-items-center rounded-full text-white ${m.error ? 'bg-belo-error' : 'bg-belo-violet'}`}
                 >
-                  <Icon name="spark" />
+                  <Icon name="chat" />
                 </span>
                 <div className="flex max-w-[85%] flex-col gap-1">
                   {m.card ? (
@@ -428,7 +428,7 @@ export function ChatClient() {
           {(sending || stepBusy) && (
             <div className="belo-pop flex items-end gap-2" role="status">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-belo-violet text-white">
-                <Icon name="spark" />
+                <Icon name="chat" />
               </span>
               <span className="belo-typing flex items-center gap-1 rounded-2xl rounded-bl-md border bg-belo-card px-4 py-3.5">
                 <span className="size-2 rounded-full bg-belo-violet" />

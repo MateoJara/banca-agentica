@@ -7,6 +7,9 @@ import { getDashboard } from '@/lib/dashboard/data';
 import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
+import { Categories } from './Categories';
+import { Flash } from './Flash';
+import { greetingFor, monthLine } from './greeting';
 import { ResumenClient } from './ResumenClient';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +17,8 @@ export const dynamic = 'force-dynamic';
 // En pantalla solo van los últimos movimientos; el Excel los trae todos
 const RECENT = 8;
 
-export default async function ResumenPage() {
+export default async function ResumenPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; at?: string }> }) {
+  const { ok, error, at } = await searchParams;
   const { dashboard, pending } = await withDemoState(async () => {
     getOrchestrator(); // registra el estado del orquestador antes de leer
     return { dashboard: await getDashboard(LAURA_ID), pending: countPending(getBitacora()) };
@@ -32,7 +36,7 @@ export default async function ResumenPage() {
               Resumen <span className="text-belo-violet-text">{d.year}</span>
             </h1>
             <p className="mt-2 max-w-xl text-sm text-white/70">
-              En qué se fue tu plata, cuánto entró y cómo vas con el presupuesto, mes a mes y semana a semana.
+              <span className="font-semibold text-white">{greetingFor(dashboard.now)}, Laura.</span> {monthLine(dashboard)}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -49,9 +53,16 @@ export default async function ResumenPage() {
       <main className="belo-sky -mt-8 px-5 pb-4 pt-12">
         <div className="mx-auto max-w-[1280px] space-y-6">
           <ResumenClient d={d} />
+          <Categories
+            categories={dashboard.categories}
+            month={dashboard.months.at(-1)?.byCategory ?? {}}
+            monthKey={dashboard.months.at(-1)?.key ?? `${dashboard.year}-01`}
+            error={error}
+          />
         </div>
       </main>
       <SiteFooter />
+      <Flash ok={ok} error={error} at={at} />
     </div>
   );
 }

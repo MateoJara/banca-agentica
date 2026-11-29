@@ -162,7 +162,7 @@ export function DemoGuideInline({
         aria-controls="demo-pasos"
         className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-bold text-belo-violet-text"
       >
-        <Icon name="spark" size={15} />
+        <Icon name="chat" size={15} />
         Prueba la demo en 4 pasos
         <span className={`ml-auto transition ${open ? 'rotate-90' : ''}`} aria-hidden>
           <Icon name="forward" size={15} />

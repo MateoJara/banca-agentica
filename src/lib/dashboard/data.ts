@@ -8,6 +8,7 @@ import { currentDemoKey } from '@/lib/db/demo-state';
 import { historyStore, type MovementRow } from '@/lib/db/history-store';
 import { nowIso } from '@/lib/watcher/clock';
 import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
+import { getAssignments, getCategories } from './category-store';
 import { buildDashboard } from './summary';
 import { EXAMPLE_UNTIL, syncHistory } from './sync';
 import type { Dashboard, DashTx } from './types';
@@ -71,5 +72,7 @@ export async function getDashboard(userId: string): Promise<Dashboard> {
     budget,
     savedByAgent: savedByAgent.toFixed(2),
     exampleUntil: EXAMPLE_UNTIL,
+    categories: getCategories(),
+    assignments: getAssignments(),
   });
 }

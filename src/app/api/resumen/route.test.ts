@@ -1,8 +1,8 @@
 // Descargas del resumen (/resumen): Excel y PDF.
-import { inflateRawSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDemo } from '@/app/panel/demo';
 import * as data from '@/lib/dashboard/data';
+import { unzip } from '@/lib/dashboard/unzip';
 import { GET as excel } from './excel/route';
 import { GET as pdf } from './pdf/route';
 
@@ -21,11 +21,12 @@ describe('GET /api/resumen/excel y /api/resumen/pdf', () => {
     const buf = Buffer.from(await res.arrayBuffer());
     expect(res.headers.get('content-length')).toBe(String(buf.length));
     expect(buf.subarray(0, 2).toString()).toBe('PK');
-    // El primer archivo del ZIP es [Content_Types].xml y se puede leer
-    const nameLen = buf.readUInt16LE(26);
-    expect(buf.subarray(30, 30 + nameLen).toString()).toBe('[Content_Types].xml');
-    const size = buf.readUInt32LE(18);
-    expect(inflateRawSync(buf.subarray(30 + nameLen, 30 + nameLen + size)).toString()).toContain('spreadsheetml');
+    // Es la plantilla Resumen.xlsx: sus 7 hojas, con los datos de Laura
+    const files = new Map(unzip(buf).map((f) => [f.name, f.data.toString('utf8')]));
+    expect(files.get('[Content_Types].xml')).toContain('spreadsheetml');
+    const sheets = [...files.get('xl/workbook.xml')!.matchAll(/<sheet [^>]*name="([^"]+)"/g)].map((m) => m[1]);
+    expect(sheets).toEqual(['Resumen Mensual', 'Resumen Semanal', 'Resumen Ingresos', 'Revisión tarjeta', 'Gastos_Tarjeta_de_Credito', 'Ingresos', 'Gastos']);
+    expect(files.get('xl/worksheets/sheet7.xml')).toContain('Arriendo');
   });
 
   it('PDF: archivo .pdf para descargar', async () => {

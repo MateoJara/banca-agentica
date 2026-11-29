@@ -3,7 +3,8 @@
 // mismas hojas del Excel. Todo el movimiento es CSS o requestAnimationFrame y se apaga con "menos movimiento".
 import Link from 'next/link';
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { EXPENSE_CATEGORIES, INCOME_SOURCES } from '@/lib/dashboard/categories';
+import { INCOME_SOURCES } from '@/lib/dashboard/categories';
+import { moveMovementAction } from './actions';
 import { pesos, pesosShort, percent } from '@/lib/dashboard/format';
 import type { Dashboard } from '@/lib/dashboard/types';
 import { axis, budgetUse, countUpValue, daysLeftInMonth, shortDate, TABS, weekTick, type TabId } from './view';
@@ -260,6 +261,36 @@ function Kpi({ label, value, format, accent, note }: { label: string; value: num
   );
 }
 
+/** Cambia la categoría de un movimiento: se guarda al elegir (o con el botón si no hay JavaScript). */
+function MoveCategory({ id, description, value, categories }: { id: string; description: string; value: string; categories: Dashboard['categories'] }) {
+  return (
+    <form action={moveMovementAction} className="inline-flex items-center">
+      <input type="hidden" name="tx" value={id} />
+      <label htmlFor={`cat-${id}`} className="sr-only">
+        Categoría de {description}
+      </label>
+      <select
+        id={`cat-${id}`}
+        name="category"
+        defaultValue={value}
+        onChange={(e) => e.currentTarget.form?.requestSubmit()}
+        className="-my-1 cursor-pointer rounded-full border border-transparent bg-transparent py-0.5 pl-1 pr-1 text-xs text-belo-faint transition hover:border-white/15 hover:text-belo-ink focus-visible:text-belo-ink"
+      >
+        {categories.map((c) => (
+          <option key={c.id} value={c.id} className="bg-belo-card text-belo-ink">
+            {c.label}
+          </option>
+        ))}
+      </select>
+      <noscript>
+        <button type="submit" className="ml-1 underline">
+          Mover
+        </button>
+      </noscript>
+    </form>
+  );
+}
+
 export function ResumenClient({ d }: { d: Dashboard }) {
   const [tab, setTab] = useState<TabId>('mensual');
   const [allWeeks, setAllWeeks] = useState(false);
@@ -269,7 +300,7 @@ export function ResumenClient({ d }: { d: Dashboard }) {
   const use = current ? budgetUse(n(current.spent), budget) : null;
   const daysLeft = daysLeftInMonth(d.now.slice(0, 10));
   const catSegments = (byCategory: Record<string, string>): Segment[] =>
-    EXPENSE_CATEGORIES.map((c) => ({ id: c.id, label: c.label, color: c.color, value: n(byCategory[c.id]) }));
+    d.categories.map((c) => ({ id: c.id, label: c.label, color: c.color, value: n(byCategory[c.id]) }));
   // El historial de ejemplo llega hasta el día antes de exampleUntil
   const exampleDay = shortDate(new Date(Date.parse(d.exampleUntil) - 86_400_000 + 5 * 3_600_000).toISOString());
 
@@ -373,15 +404,15 @@ export function ResumenClient({ d }: { d: Dashboard }) {
               </div>
               <Table
                 caption="Resumen mensual por categoría"
-                head={['Mes', ...EXPENSE_CATEGORIES.map((c) => c.label), 'Total gasto', 'Ingreso', 'Balance']}
+                head={['Mes', ...d.categories.map((c) => c.label), 'Total gasto', 'Ingreso', 'Balance']}
                 rows={d.months.map((m) => [
                   `${m.label} ${d.year}`,
-                  ...EXPENSE_CATEGORIES.map((c) => cellMoney(m.byCategory[c.id])),
+                  ...d.categories.map((c) => cellMoney(m.byCategory[c.id])),
                   pesos(m.spent),
                   pesos(m.income),
                   pesos(m.balance),
                 ])}
-                total={['Total', ...EXPENSE_CATEGORIES.map((c) => cellMoney(d.totals.byCategory[c.id])), pesos(k.spent), pesos(k.income), pesos(k.balance)]}
+                total={['Total', ...d.categories.map((c) => cellMoney(d.totals.byCategory[c.id])), pesos(k.spent), pesos(k.income), pesos(k.balance)]}
               />
             </>
           )}
@@ -404,14 +435,14 @@ export function ResumenClient({ d }: { d: Dashboard }) {
               />
               <Table
                 caption="Resumen semanal"
-                head={['Semana', 'Fechas', ...EXPENSE_CATEGORIES.map((c) => c.label), 'Gasto', 'Ingreso', 'Ahorro bruto']}
+                head={['Semana', 'Fechas', ...d.categories.map((c) => c.label), 'Gasto', 'Ingreso', 'Ahorro bruto']}
                 rows={[...d.weeks]
                   .reverse()
                   .slice(0, allWeeks ? undefined : 8)
                   .map((w) => [
                     String(w.n),
                     w.label,
-                    ...EXPENSE_CATEGORIES.map((c) => cellMoney(w.byCategory[c.id])),
+                    ...d.categories.map((c) => cellMoney(w.byCategory[c.id])),
                     pesos(w.spent),
                     cellMoney(w.income),
                     pesos(w.savings),
@@ -514,14 +545,14 @@ export function ResumenClient({ d }: { d: Dashboard }) {
       </section>
 
       {/* Últimos movimientos */}
-      <section className="belo-card p-6" aria-label="Últimos movimientos">
+      <section id="movimientos" className="belo-card scroll-mt-24 p-6" aria-label="Últimos movimientos">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-bold text-belo-ink">Últimos movimientos</h2>
-          <p className="text-xs text-belo-faint">Todos están en el Excel, hoja Movimientos</p>
+          <p className="text-xs text-belo-faint">¿Uno quedó en la categoría que no es? Cámbialo aquí. Todos están en el Excel (hojas Gastos e Ingresos).</p>
         </div>
         <ul className="mt-4 divide-y divide-white/[0.06]">
           {d.movements.map((m, i) => {
-            const cat = m.category ? EXPENSE_CATEGORIES.find((c) => c.id === m.category) : INCOME_SOURCES.find((s) => s.id === m.source);
+            const cat = m.category ? d.categories.find((c) => c.id === m.category) : INCOME_SOURCES.find((s) => s.id === m.source);
             return (
               <li key={m.id} className="dash-legend flex items-center gap-3 py-3" style={{ animationDelay: `${i * 40}ms` }}>
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.05]">
@@ -529,8 +560,10 @@ export function ResumenClient({ d }: { d: Dashboard }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-belo-ink">{m.description}</span>
-                  <span className="text-xs text-belo-faint">
-                    {shortDate(m.date)} · {cat?.label}
+                  <span className="flex flex-wrap items-center gap-x-1 text-xs text-belo-faint">
+                    {shortDate(m.date)} ·{' '}
+                    {m.kind === 'gasto' ? <MoveCategory id={m.id} description={m.description} value={m.category ?? ''} categories={d.categories} /> : cat?.label}
+                    {m.manual ? ' · movido a mano' : ''}
                     {m.example ? ' · ejemplo' : ''}
                   </span>
                 </span>

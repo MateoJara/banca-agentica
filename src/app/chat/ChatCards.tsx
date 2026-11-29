@@ -11,7 +11,7 @@ const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour
 
 export type SendFn = (text: string) => void;
 
-function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | 'warn'; icon: 'spark' | 'lock' | 'hourglass' | 'wallet' | 'receipt' | 'camera'; label: string; children: React.ReactNode }) {
+function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | 'warn'; icon: 'trend' | 'lock' | 'hourglass' | 'wallet' | 'receipt' | 'camera'; label: string; children: React.ReactNode }) {
   return (
     <div className={`w-full min-w-[240px] overflow-hidden rounded-2xl border bg-belo-card ${tone === 'warn' ? 'border-belo-warn/40' : ''}`}>
       <div className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold ${tone === 'warn' ? 'bg-belo-warn/10 text-belo-warn' : 'bg-belo-violet-soft text-belo-violet-text'}`}>
@@ -84,7 +84,7 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
       const context = proposalContext(card.lines);
       const destino = proposalDestination(card);
       return (
-        <Shell icon="spark" label={proposalLabel(card.title)}>
+        <Shell icon="trend" label={proposalLabel(card.title)}>
           <div>
             <p className="belo-label text-belo-muted">Monto a movilizar</p>
             <p className="text-3xl font-extrabold tracking-tight">{formatMoney(card.amount)}</p>
