@@ -17,7 +17,7 @@ está al día con `main`, con 1.345 pruebas en verde y `/api/salud` en `"ok":tru
 |---|---|---|---|
 | 1 | ~~`BELO_MCP_TOKEN` en Vercel~~ Hecho: un POST sin token a `/api/belo-mcp` da 401 (revisado a las 2:40 p.m.) | Mateo | Marcar el aviso de abajo |
 | 2 | ~~Un Francisco o uno por navegador~~ Decidido: la entrega queda con un solo Francisco (D29), a propósito. Reiniciar, "Usar este perfil" y la papelera del chat cambian la demo de todos | Equipo | El README se lo dice a los jueces |
-| 3 | Grabar con el guion 5 (`docs/GUION.md`, 2:00 con la plantilla de la mentoría): hook con pregunta y dato, "Construimos a Belita…", demo en tres momentos, MCP de Belo, qué sigue. Completar la frase del equipo [por confirmar]. Ensayar con cronómetro y grabar backup | P4 y quien grabe | Clips C0 a C4 y C6 marcados; corte final en 2:00 o menos |
+| 3 | Grabar con el guion 5 (`docs/GUION.md`, 2:00 con la plantilla de la mentoría): hook con pregunta y dato, "Construimos a Belita…", demo en tres momentos, MCP de Belo, qué sigue. La frase del equipo y el reparto entre los cinco ya están en el guion. Ensayar con cronómetro y grabar backup | P4 y quien grabe | Clips C0 a C4 y C6 marcados; corte final en 2:00 o menos |
 | 4 | Revisar video y diapositivas: nada de "Laura" ni mujer como personaje; el agente se llama Belita | P4 | Aviso de abajo en [x] |
 | 5 | Mirar en un celular real el inicio, `/chat`, `/reglas` y `/perfiles` (las capturas desde el navegador interno salieron con las animaciones congeladas) | Quien grabe | Se ven completas en 375 px |
 | 6 | Renombrar `LAURA_PHONE`/`LAURA_EMAIL` a `FRANCISCO_*` en Vercel | Mateo | No es urgente: el código lee las viejas |
@@ -282,7 +282,7 @@ P2). Falta lo que necesita una persona (la entrega pasó a las 5:00 p.m.):
    Para los avisos del agente en el video: `/panel?modo=grabacion` maneja el mismo Francisco que ese WhatsApp.
 3. **Grabar y editar el video** con `docs/GUION.md` v2 (las cifras de la tabla son las que da la demo).
    Antes de grabar: `/panel?modo=grabacion` → Reiniciar.
-4. **Decidir qué dice Daniel en cámara** (el guion lo deja `[por confirmar]`).
+4. ~~Decidir qué dice Daniel en cámara~~ Hecho: en el guion de 2:00 narra el dólar y "como a un amigo" (1:05-1:30).
 5. **Enviar en HackRadar** con el link de la demo, el repo y el video.
 
 ## Sprint Goal actual

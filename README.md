@@ -255,7 +255,8 @@ pitch y la demo. El guion del video está en [docs/GUION.md](docs/GUION.md) (2 m
 
 ## Licencia
 
-Todavía no tiene licencia definida. [por confirmar con el equipo]
+Sin licencia. El código es público para que el jurado lo pueda revisar, pero no se da permiso de usarlo, copiarlo
+ni distribuirlo: todos los derechos quedan con el equipo.
 
 ## Contacto
 
@@ -274,7 +275,7 @@ A Belo por el reto y su MCP, y a 30X por el hackathon y la mentoría de pitch.
 | Wilson | P3 Conversación (WhatsApp, chat y agente) |
 | Jose | P2 Motor y orquestador (reglas, montos y aprobación) |
 | Juan Felipe | P4 Panel y pitch · Scrum Master |
-| Daniel | [por confirmar] |
+| Daniel | P5 Resumen e historial (resumen del año, historial de pagos en Supabase y datos de ejemplo) |
 
 Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md). Alcance y cronograma:
 [docs/DOCUMENTO-MAESTRO.md](docs/DOCUMENTO-MAESTRO.md). Backlog: [docs/BACKLOG.md](docs/BACKLOG.md).
