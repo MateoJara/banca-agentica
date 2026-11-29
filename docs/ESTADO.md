@@ -19,6 +19,9 @@ solo lo que se puede mostrar hoy.
 - La demo de WhatsApp arranca de cero en la fila "francisco" de Supabase. `?modo=grabacion` sigue igual, pero
   quien ya lo tenía activo debe abrirlo otra vez. `/api/salud` ahora dice `"unFranciscoPorSesion"`.
 - Clips ya grabados o diapositivas que digan "Laura" hay que rehacerlos (P4).
+- Desde este pull, al abrir Claude Code en el repo un hook (`.claude/settings.json` → `scripts/claude-session-start.mjs`)
+  le recuerda a cada Claude lo de Francisco y, si su copia va detrás de `origin/main`, le pide `git pull` como
+  primer paso. `CLAUDE.md` no sirve para esto: está en el `.gitignore` y es de cada persona.
 
 ## Para quien arranca el dom 29 por la mañana (léelo primero)
 
