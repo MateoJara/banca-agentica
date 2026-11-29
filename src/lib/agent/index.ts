@@ -5,7 +5,7 @@ import type { InboundMessage, Proposal } from '@/contratos';
 import { approvalCard, proposalCard } from './card-builders';
 import { setReplyCard } from './card-slot';
 import { explainProposal, supersededLines, type YieldRates } from './explainer';
-import { getNotifier, type NotifyResult } from './notifier';
+import { getNotifier, resetNotifier as resetConversation, type NotifyResult } from './notifier';
 import { AGENT_OP_PREFIX, getBelo, getBeloMock } from '@/lib/belo';
 import { setAsideByCurrency } from '@/lib/engine/goals';
 import { buildSummary } from '@/lib/engine/summary';
@@ -25,10 +25,10 @@ import { getDashboard } from '@/lib/dashboard/data';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
-import { isBelotag, offerContact, pendingContactOffer, saveContactReply } from './contacts';
+import { isBelotag, offerContact, pendingContactOffer, resetContactOffers, saveContactReply } from './contacts';
 import { deleteReply } from './delete-chat';
 import type { InvoiceDeps } from './invoice-chat';
-import { approvalMailConfig, emailsApprovalCode, mailApprovalCode, maskEmail } from './approval-mail';
+import { approvalMailConfig, emailsApprovalCode, mailApprovalCode, maskEmail, resetApprovalMail } from './approval-mail';
 import { invoiceReply } from './invoice-chat';
 import { invoiceFileReply, type Attachment } from './invoice-file';
 import { llmFromEnv } from './llm';
@@ -36,7 +36,17 @@ import { formatMoney, handleMessage, type RouterDeps } from './router';
 
 export { formatMoney } from './router';
 // Avisos proactivos: otros módulos llaman getNotifier().notify(userId, texto)
-export { getNotifier, resetNotifier } from './notifier';
+export { getNotifier } from './notifier';
+
+/**
+ * Reiniciar del panel (issue #16): vacía la conversación y también lo que el agente dejó esperando
+ * respuesta, para que un "sí" después de reiniciar no guarde el contacto de una factura vieja.
+ */
+export function resetNotifier(): void {
+  resetConversation();
+  resetContactOffers();
+  resetApprovalMail();
+}
 export { billNoticeText, explainProposal, explainResult, explainAnswer } from './explainer';
 
 const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];

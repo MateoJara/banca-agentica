@@ -178,6 +178,11 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
 - [ ] **Renombrar en Vercel `LAURA_PHONE` → `FRANCISCO_PHONE` y `LAURA_EMAIL` → `FRANCISCO_EMAIL`** (P1 Mateo, D27).
   No es urgente: el código lee las viejas si faltan las nuevas. Después de renombrarlas, quitar el respaldo de
   `src/lib/channels/linked.ts`.
+- [ ] **Código de aprobación por correo** (P1 Mateo en Vercel, P3 Wilson en Apps Script). Para que el código del
+  Francisco de WhatsApp llegue al correo en vez de verse en `/aprobar`: Wilson publica `scripts/gmail-facturas.gs`
+  como aplicación web y pasa la URL `/exec`; Mateo pone en Vercel `APPROVAL_MAIL_URL` (esa URL) y `APPROVAL_EMAIL_TO`
+  (el correo que recibe el código) y hace Redeploy. Sin ellas todo sigue igual (código en pantalla). Cómo comprobar:
+  por WhatsApp "mándale 50 mil a mamá" → "dale": el chat dice "Te mandé el código de aprobación a fr***@…".
 - [ ] **Revisar el video y las diapositivas** (P4, D27): nada debe decir "Laura" ni mostrar a una mujer como el personaje.
 
 - [ ] **`BELO_MCP_TOKEN` en Vercel** (P1 Mateo). `/api/belo-mcp` sigue abierta: cualquiera puede crear

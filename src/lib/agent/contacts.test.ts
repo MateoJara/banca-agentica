@@ -1,7 +1,7 @@
 // Guardar contactos desde el chat y pagar la factura de un belotag que no estaba en contactos.
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { InboundMessage } from '@/contratos';
-import { getNotifier } from '@/lib/agent';
+import { getNotifier, resetNotifier } from '@/lib/agent';
 import { FRANCISCO_ID, getBelo, getBeloMock } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
@@ -82,6 +82,15 @@ describe('factura de un belotag que no está en contactos', () => {
     expect(ref, r3).toBeTruthy();
     expect(getOrchestrator().latestProposal(FRANCISCO_ID)!.status).toBe('awaiting_approval');
     expect((await getOrchestrator().approveOperation(ref!, getBeloMock().getApprovalCode(ref!)!)).ok).toBe(true);
+  });
+
+  it('Reiniciar borra la oferta: un "sí" después no guarda el contacto de la factura vieja', async () => {
+    await say(CEREZOS);
+    expect(pendingContactOffer(FRANCISCO_ID)).toBeDefined();
+    resetNotifier();
+    expect(pendingContactOffer(FRANCISCO_ID)).toBeUndefined();
+    expect(await say('sí')).not.toContain('guardé');
+    expect(await contacts()).not.toContain('Administración Edificio Los Cerezos @admin-cerezos');
   });
 
   it('con alertas (otro belotag) no ofrece guardar ni pagar', async () => {
