@@ -57,6 +57,6 @@ describe('evaluateBillReminders', () => {
     const { short } = explainProposal(d);
     expect(short).toContain('Te recuerdo: Internet vence mañana (30 nov).');
     expect(short).toContain('*sí, adelante*');
-    expect(explainResult({ status: 'success' }, d)).toBe('Hecho: pagué Internet, $89.900 a @conexion-hogar. Te quedan $1.360.100 en pesos.');
+    expect(explainResult({ status: 'success' }, d)).toBe('Hecho: pagué Internet, $89.900 a @conexion-hogar. Te quedan $1.360.100 en pesos. Quedó en tu historial y cuenta en tu resumen.');
   });
 });

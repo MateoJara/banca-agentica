@@ -251,7 +251,21 @@ export async function runTool(userId: string, cmd: ToolCommand, deps: ToolDeps):
             bogotaDay(t.at) <= period.to,
         )
         .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-      if (spent.length === 0) return 'En esta quincena no veo gastos por tu cuenta. ¡Bien ahí!';
+      // D32: lo que el agente pagó o envió con tu aprobación también es gasto; va aparte para no confundirlo
+      const byAgent = txs.filter(
+        (t) =>
+          t.direction === 'out' &&
+          t.status === 'success' &&
+          t.type !== 'swap' &&
+          t.id.startsWith(deps.agentOpPrefix) &&
+          bogotaDay(t.at) >= period.from &&
+          bogotaDay(t.at) <= period.to,
+      );
+      const agentPesos = byAgent.filter((t) => t.amount.currency === 'COLt').reduce((s, t) => s.plus(t.amount.amount), new Decimal(0));
+      const agentLine = agentPesos.gt(0)
+        ? `Además, con tu aprobación pagué o envié por ti ${cop(agentPesos)} (escribe *¿qué pagos hiciste?* para ver el detalle).`
+        : null;
+      if (spent.length === 0) return ['En esta quincena no veo gastos por tu cuenta. ¡Bien ahí!', ...(agentLine ? [agentLine] : [])].join('\n');
       // Total por moneda: pesos y dólares no se suman entre sí
       const totalIn = (c: Currency) =>
         spent.filter((t) => t.amount.currency === c).reduce((s, t) => s.plus(t.amount.amount), new Decimal(0));
@@ -260,7 +274,7 @@ export async function runTool(userId: string, cmd: ToolCommand, deps: ToolDeps):
         ...(totalIn('USDT').gt(0) ? [usd(totalIn('USDT'))] : []),
       ].join(' y ');
       const top = spent.slice(0, 5).map((t) => `• ${t.description ?? t.counterparty ?? 'Gasto'}: ${money(t.amount)}`);
-      return [`En esta quincena gastaste ${totals} por tu cuenta. Lo último:`, ...top].join('\n');
+      return [`En esta quincena gastaste ${totals} por tu cuenta. Lo último:`, ...top, ...(agentLine ? [agentLine] : [])].join('\n');
     }
 
     case 'rules':

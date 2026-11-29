@@ -28,7 +28,10 @@ import { interpret } from './interpreter';
 import { contactsReply } from './contacts-list';
 // Registra el paso a Supabase (movimientos, bitácora y metas) después de cada guardado, también cuando la
 // petición llega solo por WhatsApp o /aprobar y nadie abrió /resumen ni /historial.
-import '@/lib/dashboard/sync';
+import { syncHistory } from '@/lib/dashboard/sync';
+import { currentDemoKey } from '@/lib/db/demo-state';
+import { historyStore } from '@/lib/db/history-store';
+import { historyReply } from './history-chat';
 import { isBelotag, offerContact, pendingContactOffer, resetContactOffers, saveContactReply } from './contacts';
 import { deleteReply } from './delete-chat';
 import type { InvoiceDeps } from './invoice-chat';
@@ -174,6 +177,11 @@ ${mailed}` : explainAnswer(res);
         removeBill: (u, name) => getOrchestrator().removeBill(u, name),
         removeContact: (u, name) => getBeloMock().removeContact(u, name),
       });
+    },
+    async historyInfo(_userId, q) {
+      // Lee la tabla de movimientos ya al día (lo mismo que /historial y /resumen)
+      const rows = await syncHistory(currentDemoKey(), historyStore());
+      return historyReply(q, rows, nowIso());
     },
     async contactsInfo(userId, q) {
       const belo = getBelo();

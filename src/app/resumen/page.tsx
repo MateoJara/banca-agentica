@@ -4,7 +4,11 @@ import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
 import { FRANCISCO_ID } from '@/lib/belo';
 import { getDashboard } from '@/lib/dashboard/data';
-import { withDemoState } from '@/lib/db/demo-state';
+import { agentMonth } from '@/lib/agent/history-chat';
+import { currentDemoKey, withDemoState } from '@/lib/db/demo-state';
+import { historyStore } from '@/lib/db/history-store';
+import { nowIso } from '@/lib/watcher/clock';
+import { AgentMoves } from './AgentMoves';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { Categories } from './Categories';
@@ -19,9 +23,12 @@ const RECENT = 8;
 
 export default async function ResumenPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; at?: string }> }) {
   const { ok, error, at } = await searchParams;
-  const { dashboard, pending } = await withDemoState(async () => {
+  const { dashboard, pending, agent } = await withDemoState(async () => {
     getOrchestrator(); // registra el estado del orquestador antes de leer
-    return { dashboard: await getDashboard(FRANCISCO_ID), pending: countPending(getBitacora()) };
+    const dashboard = await getDashboard(FRANCISCO_ID); // pone al día la tabla de movimientos
+    // D32: lo que movió el agente, leído de la misma tabla (ya sincronizada por getDashboard)
+    const agent = agentMonth(await historyStore().listMovements(currentDemoKey()), nowIso());
+    return { dashboard, pending: countPending(getBitacora()), agent };
   });
   const d = { ...dashboard, movements: dashboard.movements.slice(0, RECENT) };
 
@@ -53,6 +60,7 @@ export default async function ResumenPage({ searchParams }: { searchParams: Prom
       <main className="belo-sky -mt-8 px-5 pb-4 pt-12">
         <div className="mx-auto max-w-[1280px] space-y-6">
           <ResumenClient d={d} />
+          <AgentMoves a={agent} />
           <Categories
             categories={dashboard.categories}
             month={dashboard.months.at(-1)?.byCategory ?? {}}

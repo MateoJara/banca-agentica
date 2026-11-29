@@ -49,6 +49,9 @@ Belo con link y código, como cualquier operación de Belo. Con **por qué** ve 
 cualquier propuesta. También responde "saldo", "metas", "¿me alcanza para X?", "mándale 50 mil a mamá"
 y "divide 180 mil entre 4, pagó @sofi", y lee cuentas de cobro con alertas desde el panel.
 
+Además se le puede preguntar por lo que ya pasó: *¿qué pagos hiciste?*, *mis movimientos*, *¿cuánto le he enviado a
+mamá?* o *mis contactos*. Todo lo que mueve queda en el historial de pagos (Supabase) y en el resumen (D30, D32).
+
 ## Cómo cumple el reto
 
 | Requisito | Cómo lo cumplimos |

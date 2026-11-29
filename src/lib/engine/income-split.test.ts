@@ -101,7 +101,7 @@ describe('mensajes del reparto', () => {
 
   it('el resultado cuenta lo que se cambió y lo que se apartó', () => {
     expect(explainResult({ status: 'success' }, d)).toBe(
-      'Hecho: cambié USD 1.170 y te llegaron $4.914.000 en pesos. Aparté USD 270 para impuestos y USD 360 para tu ahorro, en dólares.',
+      'Hecho: cambié USD 1.170 y te llegaron $4.914.000 en pesos. Aparté USD 270 para impuestos y USD 360 para tu ahorro, en dólares. Quedó en tu historial y cuenta en tu resumen.',
     );
   });
 });

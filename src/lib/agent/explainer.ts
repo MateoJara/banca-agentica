@@ -389,7 +389,15 @@ export function explainAnswer(r: AnswerResult): string {
 }
 
 /** Aviso de cómo terminó una operación (para el notificador). */
+// D32: lo que movió plata de verdad queda en el historial (Supabase) y en el resumen; se le dice a Francisco
+export const EN_EL_HISTORIAL = 'Quedó en tu historial y cuenta en tu resumen.';
+
 export function explainResult(op: Pick<Operation, 'status'>, p: ExplainableProposal): string {
+  const text = resultText(op, p);
+  return op.status === 'success' && p.action !== 'envelope_only' ? `${text} ${EN_EL_HISTORIAL}` : text;
+}
+
+function resultText(op: Pick<Operation, 'status'>, p: ExplainableProposal): string {
   switch (op.status) {
     case 'pending':
       return `Aprobado. Belo está procesando: ${actionText(p)}.`;
