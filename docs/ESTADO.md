@@ -36,6 +36,10 @@ aprobada. Respaldos antes de unir: etiquetas `respaldo/*`. Para volver atrás: `
   En el equipo de Daniel no hay voz de es-CO instalada; con una voz colombiana del sistema o en Edge se usa sola.
 - `/reglas` (P2) conserva su lógica y textos; se le suman los campos de saldo ocioso y redondeo (apagados) y el
   estilo Belo. No hay interruptor de pausa de reglas (D17).
+- Ajustes de diseño del 28 nov, 11:30 p.m.: Metas pasa a su propia página (`/metas`) y el panel deja un resumen;
+  se quitó el rótulo "Modo demostración"; los controles del panel quedan en tres tarjetas (reloj, simular un
+  movimiento, dólar); el chat tiene botón propio en la barra y un botón flotante "Hablar con el agente" en todas
+  las pantallas menos `/chat` y `/aprobar`.
 - Se quitaron la proyección de saldo ocioso y el texto de esa historia del panel (regla apagada por D15).
 - Pendiente antes de unir a `main`: avisar a P1 (contratos), P2 (`orchestrator`, `/reglas`, `lib/rules`) y P4
   (`/panel`, `/aprobar`, `docs/ESTADO.md`); probar con Supabase real y `DEMO_PER_SESSION=1`.

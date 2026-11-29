@@ -4,14 +4,13 @@ import { Icon } from './icons';
 
 const REPO_URL = 'https://github.com/MateoJara/banca-agentica';
 
-export type NavKey = 'inicio' | 'panel' | 'reglas' | 'historial' | 'chat';
+export type NavKey = 'inicio' | 'panel' | 'metas' | 'reglas' | 'historial' | 'chat';
 
 const TABS: { href: string; label: string; key?: NavKey }[] = [
   { href: '/panel', label: 'Panel', key: 'panel' },
-  { href: '/panel#metas', label: 'Metas' },
+  { href: '/metas', label: 'Metas', key: 'metas' },
   { href: '/reglas', label: 'Reglas', key: 'reglas' },
   { href: '/historial', label: 'Historial', key: 'historial' },
-  { href: '/chat', label: 'Chat', key: 'chat' },
 ];
 
 /**
@@ -66,8 +65,13 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
           <span className="size-2 rounded-full bg-belo-mint" />
           Laura · Bogotá
         </span>
-        <Link href="/chat" className="belo-btn belo-btn-white !py-1.5 md:hidden">
-          Chat
+        {/* El chat es la puerta principal de la demo: botón propio, siempre a la vista y en todos los tamaños */}
+        <Link
+          href="/chat"
+          aria-current={active === 'chat' ? 'page' : undefined}
+          className={`belo-btn !py-1.5 ${active === 'chat' ? 'belo-btn-white' : 'belo-btn-mint'}`}
+        >
+          <Icon name="spark" size={15} /> Chat
         </Link>
       </div>
     </nav>

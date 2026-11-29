@@ -1,0 +1,165 @@
+// Metas y sobres (Mockups estilo: "Sobres & Metas"): lo que Laura tiene apartado sobre su saldo, sin cuentas
+// nuevas, y cómo crear una meta. Antes vivía dentro del panel; aparte, el panel queda para el saldo, los
+// topes y los controles de la demo. Los sobres son etiquetas sobre el saldo (D12): no mueven plata de Belo.
+import { Icon } from '@/components/icons';
+import { SiteFooter, SiteNav } from '@/components/Shell';
+import { formatMoney } from '@/lib/agent/router';
+import { LAURA_ID } from '@/lib/belo';
+import { withDemoState } from '@/lib/db/demo-state';
+import { suggestedWeekly } from '@/lib/engine/goals';
+import { getOrchestrator } from '@/lib/orchestrator';
+import { nowIso } from '@/lib/watcher/clock';
+import { countPending, getBitacora } from '@/app/panel/bitacora';
+import { remaining } from '@/app/panel/overview';
+import { createGoalAction, moveToGoalAction } from '@/app/panel/actions';
+
+export const dynamic = 'force-dynamic';
+
+const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
+const month = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', month: 'long', year: 'numeric' });
+
+export default async function MetasPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  const { goals, roundUp, pending } = await withDemoState(async () => {
+    const orchestrator = getOrchestrator();
+    return {
+      goals: orchestrator.getGoals(LAURA_ID),
+      roundUp: orchestrator.envelopes(LAURA_ID).find((e) => e.kind === 'round_up'),
+      pending: countPending(getBitacora()),
+    };
+  });
+  const weekly = (g: { target: string; saved: string; deadline?: string }) =>
+    suggestedWeekly({ target: g.target, balance: g.saved, deadline: g.deadline }, nowIso());
+
+  return (
+    <div className="min-h-dvh bg-belo-canvas font-sans">
+      <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
+        <SiteNav active="metas" pending={pending} />
+        <div className="mx-auto mt-8 max-w-[1280px]">
+          <p className="belo-label text-belo-mint">Ahorro apartado sobre tu saldo</p>
+          <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
+            Mis <span className="text-belo-mint">metas</span> y sobres
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-white/70">
+            Cada meta es una etiqueta sobre tu saldo: la plata sigue en tu cuenta de Belo y tú ves cuánto llevas.
+          </p>
+        </div>
+      </header>
+
+      <main className="belo-sky -mt-8 px-5 pb-4 pt-12">
+        <div className="mx-auto max-w-3xl space-y-6">
+          {error && (
+            <p role="alert" className="rounded-2xl border border-belo-error/40 bg-belo-error/10 p-4 text-sm text-belo-error">
+              {error}
+            </p>
+          )}
+        <section id="metas" className="belo-card scroll-mt-6 p-6" aria-label="Metas y sobres">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet">
+                <Icon name="flag" size={20} />
+              </span>
+              <div>
+                <h2 className="text-xl font-bold">Mis sobres y metas</h2>
+                <p className="text-sm text-belo-muted">Ahorro apartado sobre tu saldo, sin cuentas nuevas.</p>
+              </div>
+            </div>
+            <a href="#nueva-meta" className="belo-btn belo-btn-ghost">
+              <Icon name="plus" size={16} /> Nueva meta
+            </a>
+          </div>
+          <div className="mt-5 space-y-4">
+            {goals.length === 0 && <p className="text-sm text-belo-muted">Todavía no hay metas.</p>}
+            {goals.map((g) => (
+              <div key={g.id} className="rounded-2xl border bg-belo-canvas p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-bold">Meta: {g.name}</h3>
+                  <span className="belo-chip belo-chip-mint">{g.percent}% alcanzado</span>
+                </div>
+                <div className="mt-3 flex items-baseline justify-between gap-2">
+                  <p className="text-2xl font-extrabold">
+                    {cop(g.saved)} <span className="text-sm font-medium text-belo-muted">/ {cop(g.target)}</span>
+                  </p>
+                  <p className="text-sm font-semibold text-belo-mint-ink">Faltan {cop(remaining(g.target, g.saved))}</p>
+                </div>
+                <div className="belo-bar mt-2">
+                  <span style={{ width: `${Math.max(g.percent, g.percent > 0 ? 3 : 0)}%` }} />
+                </div>
+                {g.deadline && (
+                  <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-belo-muted">
+                    <span>Estimado: {month.format(new Date(`${g.deadline}T12:00:00-05:00`))}</span>
+                    {weekly(g) && (
+                      <span className="font-semibold text-belo-violet">Aporte sugerido: {cop(weekly(g)!)}/semana</span>
+                    )}
+                  </p>
+                )}
+              </div>
+            ))}
+            {roundUp && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-belo-canvas p-4">
+                <div>
+                  <h3 className="flex items-center gap-2 font-bold">
+                    Sobre: Redondeo diario <span className="belo-chip">Microahorro</span>
+                  </h3>
+                  <p className="text-sm text-belo-muted">Lo que sobra al redondear tus pagos.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-2xl font-extrabold">{cop(roundUp.balance)}</p>
+                  {Number(roundUp.balance) > 0 && goals[0] && (
+                    <form action={moveToGoalAction} className="flex items-center gap-2">
+                      <input type="hidden" name="fromId" value={roundUp.id} />
+                    <input type="hidden" name="returnTo" value="/metas" />
+                      {goals.length > 1 ? (
+                        <select name="toId" aria-label="Meta de destino" className="belo-input !w-auto !rounded-full !py-1.5">
+                          {goals.map((g) => (
+                            <option key={g.id} value={g.id}>
+                              {g.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input type="hidden" name="toId" value={goals[0].id} />
+                      )}
+                      <button type="submit" className="belo-btn belo-btn-primary !py-1.5">
+                        Transferir {goals.length > 1 ? 'a la meta' : `a ${goals[0].name}`}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <form
+            id="nueva-meta"
+            action={createGoalAction}
+            className="mt-5 scroll-mt-6 space-y-3 rounded-2xl border border-dashed p-4"
+            aria-label="Nueva meta"
+          >
+            <input type="hidden" name="returnTo" value="/metas" />
+            <h3 className="font-bold">Nueva meta</h3>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="text-sm">
+                <span className="font-semibold">Nombre</span>
+                <input name="name" required maxLength={40} placeholder="Moto" className="belo-input mt-1" />
+              </label>
+              <label className="text-sm">
+                <span className="font-semibold">Objetivo (pesos)</span>
+                <input name="target" required inputMode="numeric" placeholder="4000000" className="belo-input mt-1" />
+              </label>
+              <label className="text-sm">
+                <span className="font-semibold">Fecha estimada</span>
+                <input name="deadline" type="date" className="belo-input mt-1" />
+              </label>
+            </div>
+            <button type="submit" className="belo-btn belo-btn-primary">
+              <Icon name="plus" size={16} /> Crear meta
+            </button>
+          </form>
+        </section>
+        </div>
+        <SiteFooter />
+      </main>
+    </div>
+  );
+}

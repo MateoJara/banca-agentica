@@ -25,12 +25,13 @@ import {
 } from './demo';
 
 // Solo se vuelve a páginas de la app, nunca a una dirección que llegue en el formulario
-const RETURN_TO = ['/panel', '/historial'] as const;
+const RETURN_TO = ['/panel', '/historial', '/metas'] as const;
 
 function back(error?: string, returnTo: string = '/panel'): never {
   const path = (RETURN_TO as readonly string[]).includes(returnTo) ? returnTo : '/panel';
   revalidatePath('/panel');
   revalidatePath('/historial');
+  revalidatePath('/metas');
   redirect(error ? `${path}?error=${encodeURIComponent(error)}` : path);
 }
 
@@ -78,6 +79,7 @@ export async function advanceAction(formData: FormData): Promise<void> {
 
 // "Nueva meta" (sobre de meta con objetivo y fecha estimada opcional). Los montos llegan como "3.000.000".
 export async function createGoalAction(formData: FormData): Promise<void> {
+  const returnTo = String(formData.get('returnTo') ?? '/metas');
   const deadline = String(formData.get('deadline') ?? '').trim();
   const input = {
     name: String(formData.get('name') ?? ''),
@@ -93,11 +95,12 @@ export async function createGoalAction(formData: FormData): Promise<void> {
   } catch (e) {
     error = e instanceof Error ? e.message : 'No se pudo crear la meta';
   }
-  back(error);
+  back(error, returnTo);
 }
 
 // "Transferir al viaje": pasa lo del sobre de redondeo a una meta. Movimiento virtual (D12).
 export async function moveToGoalAction(formData: FormData): Promise<void> {
+  const returnTo = String(formData.get('returnTo') ?? '/metas');
   const fromId = String(formData.get('fromId') ?? '');
   const toId = String(formData.get('toId') ?? '');
   let error: string | undefined;
@@ -116,7 +119,7 @@ export async function moveToGoalAction(formData: FormData): Promise<void> {
   } catch (e) {
     error = e instanceof Error ? e.message : 'No se pudo mover';
   }
-  back(error);
+  back(error, returnTo);
 }
 
 // "Rechazar" en una fila de la bitácora: rechaza esa propuesta y se lo cuenta a Laura en el chat.

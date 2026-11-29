@@ -70,7 +70,7 @@ export default async function Home() {
               Abrir el chat de Laura
             </Link>
             <Link href="/panel" className="belo-btn belo-btn-on-dark !px-7 !py-3 !text-base">
-              Panel de demo
+              Ver el panel
             </Link>
           </div>
         </div>

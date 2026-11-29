@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fragment_Mono, Inter, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import "./globals.css";
+import { ChatFab } from "@/components/ChatFab";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -39,6 +40,7 @@ export default function RootLayout({
         className={`${inter.variable} ${fragmentMono.variable} ${sofia.variable} antialiased`}
       >
         {children}
+        <ChatFab />
       </body>
     </html>
   );
