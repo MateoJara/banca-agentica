@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getNotifier } from '@/lib/agent';
+import { MAX_FILE_BYTES, type Attachment } from '@/lib/agent/invoice-file';
 import { LAURA_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { CHAT_WINDOW_MS, clientKey, RateLimiter } from '@/lib/channels/rate-limit';
@@ -40,13 +41,37 @@ export async function POST(req: Request) {
       { status: 429, headers: { 'Retry-After': String(CHAT_WINDOW_MS / 1000) } },
     );
   }
+  // Factura en archivo (PDF o foto): formulario con `file`, igual que llega por WhatsApp o correo
+  if ((req.headers.get('content-type') ?? '').startsWith('multipart/form-data')) return postFile(req);
+
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'Falta el texto del mensaje.' }, { status: 400 });
   }
+  return answer(parsed.data.text);
+}
+
+async function postFile(req: Request) {
+  const form = await req.formData().catch(() => null);
+  const file = form?.get('file');
+  if (!(file instanceof File) || file.size === 0) {
+    return NextResponse.json({ error: 'No llegó el archivo.' }, { status: 400 });
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    return NextResponse.json({ error: 'El archivo pesa más de 4 MB. Manda uno más liviano.' }, { status: 413 });
+  }
+  const attachment: Attachment = {
+    mimeType: file.type,
+    filename: file.name,
+    load: async () => new Uint8Array(await file.arrayBuffer()),
+  };
+  return answer(undefined, attachment);
+}
+
+async function answer(text: string | undefined, file?: Attachment) {
   try {
     const { reply, ids, card } = await withDemoState(() =>
-      processInbound({ channel: 'web', from: LAURA_ID, text: parsed.data.text, at: new Date().toISOString() }),
+      processInbound({ channel: 'web', from: LAURA_ID, text, at: new Date().toISOString() }, undefined, file),
     );
     return NextResponse.json({ reply, ids, ...(card ? { card } : {}) });
   } catch (err) {

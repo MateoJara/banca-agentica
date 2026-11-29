@@ -62,6 +62,19 @@ describe('facturas en el chat (issue #20)', () => {
     expect(proposeTransfer).not.toHaveBeenCalled();
   });
 
+  it('emisor nuevo: NO propone pagar y le dice cómo hacerlo si confirma el belotag (#20, safeToPay)', async () => {
+    const { deps, proposeTransfer } = makeDeps();
+    const nueva = `Gimnasio Barrio Fit
+Cuenta de cobro N.º 77
+Concepto: Mensualidad diciembre
+Total a pagar: $95.000
+Pagar a @barrio-fit`;
+    const r = await handleMessage(msg(nueva), deps);
+    expect(r).toContain('Es la primera factura de este emisor');
+    expect(r).toContain('*mándale $95.000 a @barrio-fit*');
+    expect(proposeTransfer).not.toHaveBeenCalled();
+  });
+
   it('si no se pudo leer, lo dice sin inventar nada', async () => {
     const { deps, proposeTransfer } = makeDeps();
     const r = await handleMessage(msg('hola\nesto no\nes una factura\ntotal sin monto $'), deps);

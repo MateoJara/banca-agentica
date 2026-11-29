@@ -11,11 +11,11 @@ export function normalizePhone(p: string | undefined | null): string {
 }
 
 export type ParsedWhatsApp =
-  | { linked: true; msg: InboundMessage }
+  | { linked: true; msg: InboundMessage; media?: { url: string; mimeType: string } }
   | { linked: false };
 
 /**
- * Lee los parámetros que manda Twilio (From, Body, NumMedia, MediaUrl0).
+ * Lee los parámetros que manda Twilio (From, Body, NumMedia, MediaUrl0, MediaContentType0).
  * Si From es el número de Laura, devuelve el mensaje con `from` = id de usuario.
  */
 export function parseTwilioMessage(
@@ -25,8 +25,10 @@ export function parseTwilioMessage(
   const from = normalizePhone(params.From);
   if (!opts.linkedPhone || from !== normalizePhone(opts.linkedPhone)) return { linked: false };
   const numMedia = Number(params.NumMedia ?? '0');
+  const media = numMedia > 0 && params.MediaUrl0 ? { url: params.MediaUrl0, mimeType: params.MediaContentType0 ?? '' } : undefined;
   return {
     linked: true,
+    ...(media ? { media } : {}),
     msg: {
       channel: 'whatsapp',
       from: opts.userId,

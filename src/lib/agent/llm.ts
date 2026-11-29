@@ -4,8 +4,11 @@
 
 export interface LlmClient {
   /** Devuelve el texto del modelo. Lanza error si falla o se pasa del tiempo. */
-  complete(input: { system: string; user: string; json?: boolean; timeoutMs?: number }): Promise<string>;
+  complete(input: { system: string; user: string; json?: boolean; timeoutMs?: number; files?: LlmFile[] }): Promise<string>;
 }
+
+/** Archivo para que el modelo lo lea (PDF o imagen de una factura), en base64. */
+export type LlmFile = { mimeType: string; data: string };
 
 export const LLM_TIMEOUT_MS = 5000;
 // Modelo fijo para que la demo no cambie sola; se puede cambiar con GEMINI_MODEL.
@@ -19,7 +22,7 @@ export class GeminiClient implements LlmClient {
     private fetchFn: typeof fetch = fetch,
   ) {}
 
-  async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS }: Parameters<LlmClient['complete']>[0]) {
+  async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS, files = [] }: Parameters<LlmClient['complete']>[0]) {
     // Un solo plazo para todo, reintentos incluidos
     const deadline = Date.now() + timeoutMs;
     let lastError: Error = new Error('Gemini no respondió');
@@ -32,7 +35,10 @@ export class GeminiClient implements LlmClient {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts: [{ text: user }] }],
+          // Los archivos van antes del texto, como recomienda Gemini para documentos
+          contents: [
+            { role: 'user', parts: [...files.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })), { text: user }] },
+          ],
           generationConfig: {
             temperature: 0,
             ...(json ? { responseMimeType: 'application/json' } : {}),

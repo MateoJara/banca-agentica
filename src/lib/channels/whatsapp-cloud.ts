@@ -5,6 +5,7 @@
 // Solo el número vinculado de Laura da órdenes, igual que con Twilio.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Channel, InboundMessage } from '@/contratos';
+import { fetchLimited, FileTooBigError, MAX_FILE_BYTES } from '@/lib/agent/invoice-file';
 
 export type MetaConfig = {
   token: string; // token de acceso (el temporal del panel dura poco: hay que renovarlo)
@@ -45,14 +46,26 @@ export function isValidMetaSignature(appSecret: string | undefined, rawBody: str
 /** Solo dígitos: "whatsapp:+57 300…" y "57300…" se comparan igual. */
 export const digitsOnly = (p: string | undefined | null) => (p ?? '').replace(/\D/g, '');
 
-type CloudMessage = { id: string; from?: string; type: string; timestamp?: string; text?: { body?: string } };
+type CloudMedia = { id?: string; mime_type?: string; filename?: string; caption?: string };
+type CloudMessage = {
+  id: string;
+  from?: string;
+  type: string;
+  timestamp?: string;
+  text?: { body?: string };
+  document?: CloudMedia;
+  image?: CloudMedia;
+};
+
+/** Archivo que mandó Laura (factura en PDF o foto). Se descarga aparte con downloadMetaMedia. */
+export type CloudMediaRef = { mediaId: string; mimeType: string; filename?: string };
 type CloudPayload = {
   object?: string;
   entry?: { changes?: { value?: { messages?: CloudMessage[]; statuses?: unknown[] } }[] }[];
 };
 
 export type ParsedCloud = {
-  linked: { id: string; msg: InboundMessage }[];
+  linked: { id: string; msg: InboundMessage; media?: CloudMediaRef }[];
   unlinked: { id: string; from: string }[];
 };
 
@@ -73,15 +86,21 @@ export function parseCloudWebhook(
           out.unlinked.push({ id: m.id, from });
           continue;
         }
+        // Documento o foto: el pie de foto queda como texto y el archivo va aparte (facturas en archivo)
+        const file = m.type === 'document' ? m.document : m.type === 'image' ? m.image : undefined;
+        const media: CloudMediaRef | undefined =
+          file?.id ? { mediaId: file.id, mimeType: file.mime_type ?? '', ...(file.filename ? { filename: file.filename } : {}) } : undefined;
+        const text = m.type === 'text' ? m.text?.body : file?.caption;
         out.linked.push({
           id: m.id,
           msg: {
             channel: 'whatsapp',
             from: opts.userId,
-            // Imágenes, audios, etc.: sin texto (el router responde con el menú)
-            text: m.type === 'text' ? m.text?.body?.trim() || undefined : undefined,
+            // Audios, stickers, etc.: sin texto (el router responde con el menú)
+            text: text?.trim() || undefined,
             at: (opts.now ?? new Date()).toISOString(),
           },
+          ...(media ? { media } : {}),
         });
       }
     }
@@ -122,4 +141,25 @@ export class WhatsAppCloudSender implements Channel {
       );
     }
   }
+}
+
+/**
+ * Descarga un archivo de WhatsApp: primero se pide su URL a la Graph API y luego se baja con el mismo
+ * token (la URL de Meta dura unos minutos). Lanza FileTooBigError si pasa de MAX_FILE_BYTES.
+ */
+export async function downloadMetaMedia(
+  config: Pick<MetaConfig, 'token' | 'graphVersion'>,
+  mediaId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<Uint8Array> {
+  const auth = { Authorization: `Bearer ${config.token}` };
+  const res = await fetchFn(`https://graph.facebook.com/${config.graphVersion}/${encodeURIComponent(mediaId)}`, {
+    headers: auth,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`Meta respondió ${res.status} al pedir el archivo`);
+  const info = (await res.json()) as { url?: string; file_size?: number };
+  if (!info.url) throw new Error('Meta no devolvió la URL del archivo');
+  if ((info.file_size ?? 0) > MAX_FILE_BYTES) throw new FileTooBigError();
+  return fetchLimited(info.url, { headers: auth }, fetchFn);
 }
