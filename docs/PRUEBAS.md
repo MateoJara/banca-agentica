@@ -107,6 +107,12 @@ espacio ("493 615") llena las 6 casillas, la cuenta regresiva corre (14:59) y el
 - **Servicios reales** (Supabase, Twilio, Meta, Gemini). Las pruebas usan versiones simuladas y nunca tocan
   producción: `vitest.config.mts` vacía las llaves de Supabase.
 
+## Riesgo conocido del build
+
+`next build` descarga las fuentes de Google (Inter, Sofia Sans Extra Condensed, Fragment Mono) al compilar. El 29 nov
+una compilación falló una vez en `next/font` por una descarga fallida y pasó al repetirla sin cambios. Si el CI
+falla en ese paso, basta con volver a correrlo.
+
 ## Siguientes pasos sugeridos
 
 1. Si Mateo aprueba las tres dependencias: pruebas de componentes para el chat y `/aprobar`, y reporte de cobertura.
