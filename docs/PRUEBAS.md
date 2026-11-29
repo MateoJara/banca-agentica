@@ -2,16 +2,16 @@
 
 Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
 
-**Última corrida:** dom 29 nov 2026, al unir con `main` (`431f272`): 759 pruebas en 75 archivos, todas en verde.
+**Última corrida:** dom 29 nov 2026, en la rama `feat/dashboard-resumen` (sobre `main` `8dbf8b6`): 835 pruebas en 79 archivos, todas en verde.
 
 | Resultado | Valor |
 |---|---|
-| Pruebas | **759 pasan, 0 fallan** (706 de esta ronda más las nuevas del equipo en `main`) |
-| Archivos de prueba | 75 |
+| Pruebas | **835 pasan, 0 fallan** (786 de `main` más 49 del resumen del año) |
+| Archivos de prueba | 79 |
 | Tiempo | unos 2 s en total (fuera de iCloud) |
 | Lint (`npm run lint`) | sin errores ni avisos |
 | Tipos (`tsc --noEmit`) | sin errores |
-| Compilación (`next build`) | correcta, 14 rutas |
+| Compilación (`next build`) | correcta, con `/resumen`, `/api/resumen/excel` y `/api/resumen/pdf` |
 | Antes de este trabajo | 590 pruebas en 52 archivos |
 
 ## Cómo correrlas
@@ -49,6 +49,7 @@ quedar colgadas leyendo `node_modules`. Fuera de iCloud corren en unos 2 segundo
 | `lib/watcher` | 2 | 13 | Vigía y reloj simulado |
 | `lib/profiles` | 1 | 10 | Comparador de perfiles |
 | `lib/format`, `app/reglas`, `components` | 3 | 10 | Formato de dinero, guardar reglas y botón flotante del chat |
+| `lib/dashboard`, `app/resumen`, `api/resumen` | 4 | 49 | Resumen del año: categorías, historial de ejemplo siempre igual, que meses, semanas y movimientos den el mismo total, Excel válido (ZIP con CRC, XML escapado, fórmulas con su valor) y PDF válido (tabla de referencias, textos en WinAnsi), descargas y error 503 sin detalles |
 
 ## Lo que se agregó en esta ronda (116 pruebas en 19 archivos de prueba nuevos)
 
@@ -65,6 +66,21 @@ validación de `/reglas`, textos de las alertas de factura y cliente de Supabase
 **Fase 3. Lógica de las pantallas:** se sacó a funciones puras, sin cambiar lo que se ve, y se probó:
 `app/chat/chat-logic.ts`, `app/chat/cards-view.ts`, `app/aprobar/[ref]/code-input.ts`, `app/aprobar/[ref]/view.ts`,
 `describeEvent` en `app/panel/overview.ts` y `components/chat-fab.ts`. Ayudas compartidas en `src/test/next-mocks.ts`.
+
+## Resumen del año (`/resumen`, D23)
+
+49 pruebas en 4 archivos: `lib/dashboard/dashboard.test.ts`, `lib/dashboard/data.test.ts`,
+`app/resumen/view.test.ts` y `app/api/resumen/route.test.ts`. Además del navegador (escritorio y 375 px, las
+cuatro pestañas, descargas con 200 y el tipo de archivo correcto, sin avisos de hidratación), el PDF se pasó a
+imagen página por página y el Excel se abrió con Quick Look de macOS. Eso encontró cuatro errores, ya corregidos:
+
+1. "Mercado Libre" caía en Comida por la palabra "mercado". Ahora es Compras.
+2. "Reparación del celular" caía en Servicios por "celular"; el ejemplo se cambió a una reparación de la casa.
+3. En el PDF, los títulos largos de las tablas ("Entretenimiento") se montaban sobre la columna de al lado:
+   se medían con un ancho de letra aproximado. Ahora se usan los anchos reales de Helvetica y el título que no
+   cabe se achica.
+4. En el Excel la tasa de ahorro salía como "6080,0%" en algunos visores. Ahora va como fracción con formato
+   de porcentaje, y cada fórmula guarda su valor ya calculado para los visores que no calculan.
 
 ## Errores que encontraron las pruebas (y se corrigieron)
 

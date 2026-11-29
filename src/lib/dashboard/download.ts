@@ -1,0 +1,37 @@
+// Arma la descarga del resumen (Excel o PDF) con el estado de la demo. Lo usan las dos rutas de /api/resumen.
+import { LAURA_ID } from '@/lib/belo';
+import { withDemoState } from '@/lib/db/demo-state';
+import { getOrchestrator } from '@/lib/orchestrator';
+import { getDashboard } from './data';
+import { dashboardPdf } from './pdf';
+import { dashboardXlsx } from './xlsx';
+
+const FORMATS = {
+  excel: {
+    build: dashboardXlsx,
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ext: 'xlsx',
+  },
+  pdf: { build: dashboardPdf, type: 'application/pdf', ext: 'pdf' },
+} as const;
+
+export async function dashboardDownload(format: keyof typeof FORMATS): Promise<Response> {
+  const f = FORMATS[format];
+  try {
+    const file = await withDemoState(async () => {
+      getOrchestrator();
+      return f.build(await getDashboard(LAURA_ID));
+    });
+    return new Response(new Uint8Array(file), {
+      headers: {
+        'Content-Type': f.type,
+        'Content-Disposition': `attachment; filename="resumen-2026-laura.${f.ext}"`,
+        'Content-Length': String(file.length),
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch (err) {
+    console.error(`[api/resumen/${format}]`, err);
+    return new Response('No se pudo generar el resumen', { status: 503 });
+  }
+}

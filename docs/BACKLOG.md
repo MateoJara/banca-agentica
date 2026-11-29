@@ -82,6 +82,7 @@ Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y 
 | H-84 | Tarjetas del chat web (saldo, propuesta, aprobación, vencimiento) y comando "reglas" | 1,5 h | P3 | hecha en la rama |
 | H-85 | Voz en el chat web: dictar, leer en voz alta con la mejor voz en español | 1 h | P3 | hecha en la rama |
 | H-86 | Facturas pegadas en el chat (issue #20) | 1 h | P3 | hecha en la rama |
+| H-88 | `/resumen`: dashboard del año como `Resumen.xlsx` (mes, semana, ingresos, presupuesto), animado, con descarga en Excel y PDF (D23) | 3 h | P3 | hecha en la rama `feat/dashboard-resumen` (H-87 es de la rama de facturas por foto) |
 
 ## Could
 
