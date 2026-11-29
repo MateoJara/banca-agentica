@@ -66,6 +66,8 @@ Abre http://localhost:3000.
 | `/` | Inicio: qué es, links al chat, al panel, a las reglas y a los perfiles, cómo probarlo y los saldos de Laura |
 | `/chat` | Chat web, el respaldo de WhatsApp. Usa el mismo router de comandos |
 | `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj, reiniciar, bitácora y prueba de facturas |
+| `/metas` | Metas y sobres de Laura, cada una en su moneda, con "a tu ritmo de los últimos 30 días llegas en N meses" y para crear metas |
+| `/historial` | Bitácora completa de propuestas y operaciones, con filtros y exportar a CSV |
 | `/aprobar/[ref]` | Pantalla que imita la aprobación de Belo: detalle, comparador pesos o dólares y código de 6 dígitos |
 | `/reglas` | Tus reglas: qué revisa el agente, qué propone, qué siempre pregunta y qué nunca hace, con los números de Laura. Laura puede cambiar colchón, reparto, alerta del dólar y topes (se guardan en su demo; Reiniciar los vuelve al inicio). Mientras escribe ve qué le propondría el agente con su próximo pago, si un tope lo frenaría y en cuántos meses llega a su meta. Cada cambio queda en "Tus últimos cambios" y el último se puede deshacer |
 | `/perfiles` | El mismo día de Laura (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real, y cuánto ahorraría cada uno en 3, 6 y 12 meses. Ver no cambia nada; "Usar este perfil" copia sus números a las reglas |

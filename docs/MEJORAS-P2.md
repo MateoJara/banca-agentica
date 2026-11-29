@@ -82,8 +82,9 @@ de dos decimales.
 
 ## Mejoras del dom 29 (la entrega pasó a las 5:00 p.m.)
 
-Con el plazo nuevo el equipo siguió desarrollando después de las 2:00 a.m. Todo en `main`; las primeras
-cuatro filas, `/api/salud` y el código legible de `/aprobar` están probados en producción, el resto en local.
+Con el plazo nuevo el equipo siguió desarrollando después de las 2:00 a.m. (de 1:42 a 2:49 a.m., 19
+commits). Todo en `main` y desplegado; las primeras cuatro filas, `/api/salud` y el código legible de
+`/aprobar` se verificaron en producción, el resto en local. 903 pruebas en verde al terminar.
 
 | Qué | Dónde | Lista cuando |
 |---|---|---|
@@ -99,7 +100,9 @@ cuatro filas, `/api/salud` y el código legible de `/aprobar` están probados en
 | "Usar este perfil" | `src/lib/profiles/apply.ts`, `src/app/perfiles/actions.ts` | Pasa por `updateRules`: misma validación, historial y deshacer; no prende ni apaga reglas |
 | Diagnóstico `/api/salud` | `src/lib/health.ts`, `src/app/api/salud/route.ts` | Probado en producción; nunca muestra llaves ni si `/api/belo-mcp` tiene token |
 | Descargar y borrar mis datos (Ley 1581) | `src/lib/privacy/my-data.ts`, `src/app/api/mis-datos/route.ts`, `/privacidad` | Solo la Laura propia (403 en modo grabación); la descarga nunca trae el código de aprobación |
-| Fecha de llegada de metas que se llenan a mano | `goalEtaFromPace` en `src/lib/engine/goal-eta.ts` | Ritmo de los abonos de los últimos 30 días; sin pantalla todavía |
+| "A tu ritmo llegas en…" en `/metas` | `goalEtaFromPace` y `goalDeposits` en `src/lib/engine/goal-eta.ts`, `src/app/metas/page.tsx` | Abonos de los últimos 30 días leídos de la bitácora con la regla del orquestador (`src/e2e/metas-ritmo.test.ts`); el Ahorro se muestra en dólares |
+| Deshacer queda en el historial | `src/lib/rules/store.ts` | "Deshiciste" arriba, el cambio deshecho marcado; deshacer otra vez toma el anterior |
+| Barra de topes del panel (arreglo) | `src/app/panel/overview.ts` (de Daniel, con permiso) | Cuenta el reparto del pago por su equivalente en pesos (`src/e2e/topes-panel.test.ts`) |
 | Aviso de vencimiento en `/aprobar` | `src/app/aprobar/[ref]/countdown-alert.ts` | Rojo en los últimos 2 min; anuncia a 2 min, 1 min y 0 (estado rojo no visto en el navegador) |
 
 Lo que esto dejó pendiente para otros está en `docs/ESTADO.md`, "Avisos pendientes para el equipo".

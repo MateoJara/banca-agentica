@@ -4,9 +4,38 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 11:00 p.m. (P3 integró su rama con `main` a las 42e6e07) · Sprint actual: **S2 Día de Laura** (7:30 a 11:30 p.m.)
+**Última actualización:** dom 29 nov, 2:55 a.m. (P2, `main` en `2038f65`, 903 pruebas en verde) · La entrega pasó a las **5:00 p.m.**
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
+
+## Para quien arranca el dom 29 por la mañana (léelo primero)
+
+**Para el Claude de cada persona:** resume esta sección a tu humano en cinco líneas antes de su primera
+tarea, y después revisa "Avisos pendientes para el equipo" (más abajo) por si alguno le toca.
+
+1. **Plazo.** Los organizadores movieron la entrega a las 5:00 p.m. por la demora del MCP. El
+   congelamiento de las 2:00 a.m. se levantó y se siguió desarrollando hasta las 3:00 a.m. Sigue valiendo:
+   todo a `main`, `npm run check` y `git pull` antes de subir, nada sin probar.
+2. **Los primeros 5 minutos.** `git pull` → `npm run check` (deben pasar 903 pruebas o más; no cambió
+   `package.json` esta noche, no hace falta `npm ci`) → abrir
+   https://banca-agentica-sandy.vercel.app/api/salud: debe decir `"ok":true`, `"baseDeDatos":"ok"`, la
+   versión del último commit y `"unaLauraPorSesion":true`. Si algo falla, `/api/salud` dice qué.
+3. **Qué cambió de madrugada (P2, 19 commits, todos en producción):** en `/reglas`, "Tu próximo pago" en
+   vivo con aviso de topes, "¿Cuándo llegas a tu meta?", "Tus últimos cambios" con Deshacer; en
+   `/perfiles`, proyección a 3, 6 y 12 meses y "Usar este perfil"; en `/metas`, "a tu ritmo llegas en N
+   meses" y el Ahorro en dólares; en `/aprobar`, el código del correo simulado ya se lee en modo oscuro
+   (antes no se veía), Cancelar pide confirmar y la cuenta se pone roja al final; en `/privacidad`,
+   descargar y borrar mis datos; pantallas de error y 404 en español; `/api/salud`; el chat acepta 20
+   mensajes por minuto por navegador; la barra de topes del panel ya cuenta el reparto del pago. Detalle
+   abajo, en "Qué funciona hoy", y en `docs/MEJORAS-P2.md`. Lo de Mateo antes de la 1:13 a.m. (cerebro v2,
+   recorrido guiado) está en sus secciones.
+4. **Antes de grabar.** `/panel?modo=grabacion` → Reiniciar. En ese modo el navegador maneja la Laura de
+   WhatsApp: no usar "Usar este perfil" en `/perfiles`. Si el recorrido guiado manda más de 20 mensajes en
+   un minuto desde el mismo navegador, el chat responde "Vas muy rápido" (subir `CHAT_LIMIT` en
+   `src/lib/channels/rate-limit.ts` si molesta).
+5. **Lo que falta y solo puede hacer una persona:** la lista de Mateo (clip real de Belo, WhatsApp en el
+   teléfono, grabar, enviar) y los avisos sin marcar de abajo. Lo más importante: `BELO_MCP_TOKEN` en Vercel
+   y decidir si los avisos de WhatsApp salen por Meta o por Twilio.
 
 ## Pulido de interfaz para la demo (dom 29 nov, madrugada; para Daniel)
 Solo presentación, sin cambiar textos del agente ni la lógica. En el chat, la lista baja sola al último
@@ -44,8 +73,11 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
   aprobar el reparto del pago ($3.000.000) la barra marcaba $0. Ahora cuenta el equivalente en pesos
   (`copValue`), igual que el orquestador. Prueba: `src/e2e/topes-panel.test.ts`; en el panel local marca
   $3.000.000 / $8.000.000 (38%).
-- [ ] **README** (P4). P2 agregó líneas en la tabla de rutas (`/reglas`, `/perfiles`, `/api/chat`,
-  `/api/belo-mcp`, `/api/salud`). Revisar la redacción.
+- [ ] **README** (P4). P2 agregó líneas en la tabla de rutas (`/reglas`, `/perfiles`, `/privacidad`,
+  `/api/chat`, `/api/belo-mcp`, `/api/mis-datos`, `/api/salud`). Revisar la redacción.
+- [ ] **Cambios de P2 en archivos de Daniel** (Daniel, para saberlo). Con permiso de Jose: `capsUsage` en
+  `src/app/panel/overview.ts` (la barra de topes) y `src/app/metas/page.tsx` ("a tu ritmo llegas en…" y
+  el Ahorro en dólares). Tus pruebas siguen pasando. Márcalo cuando lo hayas visto.
 - [ ] **Botones sin nombre en el chat** (dueño del chat). Cuatro botones de `src/app/chat/ChatClient.tsx` no
   tienen nombre para lectores de pantalla (`aria-label`).
 - [ ] **"Usar este perfil" en modo grabación** (quien grabe). En `/panel?modo=grabacion`, ese botón de
@@ -61,7 +93,8 @@ con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
 ## Lo que solo puede hacer Mateo (dom 29, antes de las 10:30 a.m.)
 
 Todo lo demás está en `main`, desplegado y probado en producción (cerebro v2, recorrido guiado, revisión
-de código con 10 errores corregidos, 782 pruebas en verde). Falta lo que necesita una persona:
+de código con 10 errores corregidos; 782 pruebas a la 1:13 a.m., 903 a las 2:55 a.m. con las mejoras de
+P2). Falta lo que necesita una persona (la entrega pasó a las 5:00 p.m.):
 
 1. **Clip real de Belo** (`docs/CLIP-BELO.md`): la transferencia de 1.000 COLt con Claude Desktop y el
    código del correo. Es lo único que demuestra Belo real.
@@ -230,7 +263,7 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
 | Quién | Qué |
 |---|---|
 | P1 Mateo | H-04 clip real en Belo; `BELO_MCP_TOKEN` en Vercel |
-| P2 Motor (Jose) | Mejoras aprobadas fuera del alcance (D17): H-70 `/reglas`, H-71 reglas editables, H-72 `/perfiles`, H-73 pruebas de propiedades. Carpetas nuevas, sin tocar el núcleo de D15; ver `docs/MEJORAS-P2.md` |
+| P2 Motor (Jose) | H-70 a H-73 hechas (D17). Dom 29 de madrugada: 19 commits de mejoras y arreglos, todos en `main` (ver "Para quien arranca" y `docs/MEJORAS-P2.md`). Pendiente: limpieza de Meta y Supabase el 1 dic. Nada en curso |
 | P3 Conversación | Variables de Twilio y Gemini en Vercel, probar WhatsApp en el teléfono; H-34 intérprete IA; #5; **integrar la rama `integracion-diseno` (rediseño, tarjetas y voz del chat) a `main`** |
 | P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
