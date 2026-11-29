@@ -3,10 +3,12 @@
 import type { InboundMessage, Proposal } from '@/contratos';
 import { explainProposal, type YieldRates } from './explainer';
 import { getNotifier, type NotifyResult } from './notifier';
-import { getBelo } from '@/lib/belo';
+import { AGENT_OP_PREFIX, getBelo } from '@/lib/belo';
+import { buildSummary } from '@/lib/engine/summary';
+import { nowIso } from '@/lib/watcher/clock';
 import { lauraSeed } from '@/lib/db/seed-data';
 import { getOrchestrator } from '@/lib/orchestrator';
-import { explainAnswer, explainWhy } from './explainer';
+import { explainAnswer, explainWhy, summaryText } from './explainer';
 import { converse } from './conversation';
 import { interpret } from './interpreter';
 import { llmFromEnv } from './llm';
@@ -37,6 +39,7 @@ function realDeps(): RouterDeps {
       const p = getOrchestrator().latestProposal(userId);
       return p ? explainWhy(p) : undefined;
     },
+    getSummary: summaryFor,
     async getGoals(userId) {
       return getOrchestrator().getGoals(userId);
     },
@@ -60,6 +63,16 @@ function realDeps(): RouterDeps {
         }
       : {}),
   };
+}
+
+/** Resumen de la quincena con la bitácora del orquestador y los movimientos de Belo (D15). */
+export async function summaryFor(userId: string): Promise<string> {
+  const belo = getBelo();
+  const orch = getOrchestrator();
+  const [txs, balances] = await Promise.all([belo.listTransactions(userId), belo.getBalances(userId)]);
+  const names = new Map(orch.envelopes(userId).map((e) => [e.id, e.name]));
+  const s = buildSummary({ now: nowIso(), log: orch.listLog(userId), txs, balances, agentOpPrefix: AGENT_OP_PREFIX });
+  return summaryText(s, (id) => names.get(id) ?? 'tu sobre');
 }
 
 // Resumen de la plata de Laura para la IA. Solo lectura. Las cifras van para que la IA entienda el

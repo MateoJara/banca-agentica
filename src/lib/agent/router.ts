@@ -30,6 +30,8 @@ export type RouterDeps = {
   interpret?(text: string): Promise<Interpreted | null>;
   /** Metas con su avance (H-13, orquestador de P2). */
   getGoals?(userId: string): Promise<GoalProgress[]>;
+  /** Resumen de la quincena ya redactado (D15). */
+  getSummary?(userId: string): Promise<string>;
   /** Conversación tipo amigo con IA (D15 fase 5). null = la IA no respondió o no pasó los barandales. */
   converse?(userId: string, text: string): Promise<ConverseResult | null>;
   /** Envíos y dividir la cuenta (H-36, orquestador de P2). Opcional mientras no exista. */
@@ -54,6 +56,7 @@ export const MENU =
   'Esto es lo que puedo hacer:\n' +
   '• *saldo*: cuánto tienes disponible\n' +
   '• *metas*: cómo van tus ahorros\n' +
+  '• *resumen*: cómo te fue en la quincena\n' +
   '• *por qué*: la cuenta de mi última propuesta\n' +
   '• *¿me alcanza para 280 mil?*: si puedes gastar sin tocar tu colchón\n' +
   '• *menú*: ver esta lista\n' +
@@ -91,6 +94,7 @@ export function parseCommand(text: string | undefined): Command {
   if (/^(menu|opciones|comandos|hola|buenas|inicio)$/.test(t)) return { type: 'menu' };
   if (/^(ayuda|help|como funcionas)$/.test(t)) return { type: 'help' };
   if (/^(mis |ver )?(metas|sobres|ahorros)$/.test(t) || t === 'como van mis metas') return { type: 'goals' };
+  if (/^(mi |el |ver |dame (el |mi )?)?resumen( de (la|mi) quincena)?$/.test(t) || t === 'como me fue') return { type: 'summary' };
   if (/^(por que|porque|explicame|explica|y eso)( me (lo )?propones| eso)?$/.test(t)) return { type: 'why' };
   const answer = parseAnswer(t);
   if (answer) return { type: 'answer', option: answer };
@@ -211,6 +215,8 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
       return (await deps.explainLatest?.(msg.from)) ?? SIN_EXPLICACION;
     case 'goals':
       return goalsText((await deps.getGoals?.(msg.from)) ?? []);
+    case 'summary':
+      return deps.getSummary ? deps.getSummary(msg.from) : 'Todavía no tengo tu resumen listo.';
     case 'answer':
       return deps.answerProposal ? deps.answerProposal(msg.from, cmd.option) : SIN_PROPUESTA;
     case 'can_afford': {

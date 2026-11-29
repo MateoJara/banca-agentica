@@ -217,6 +217,12 @@ export class Orchestrator {
     );
   }
 
+  // D15: true la primera vez que se pide una llave (p. ej. el resumen de una quincena); luego false.
+  // Usa el mismo conjunto persistente de avisos del store, con un prefijo para no chocar con propuestas.
+  markOnce(key: string): boolean {
+    return this.deps.store.markReminded(`once:${key}`);
+  }
+
   // H-22 Revisa vencimientos y avisos. No hay cron en Vercel Hobby: lo llaman el vigía o el panel
   // cada vez que corren (D9). Cada propuesta recibe como mucho un aviso y un vencimiento.
   tick(userId: string): TickResult {

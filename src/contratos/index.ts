@@ -116,6 +116,7 @@ export type Command =
   | { type: 'help' }
   | { type: 'why' }
   | { type: 'goals' }
+  | { type: 'summary' } // D15: resumen de la quincena
   | { type: 'answer'; option: 1 | 2 | 3 }
   | { type: 'can_afford'; amount: Money }
   | { type: 'set_rule'; rule: Pick<Rule, 'type' | 'params'> }

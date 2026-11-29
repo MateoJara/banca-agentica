@@ -4,12 +4,13 @@
 // No va en index.ts para no crear un ciclo: agent → orchestrator/index, y pipeline → agent.
 import type { Proposal, Rule, WatchEvent } from '@/contratos';
 import { getBelo, type BeloClient, type Tx } from '@/lib/belo';
-import { announceProposal, explainResult, formatMoney, getNotifier } from '@/lib/agent';
+import { announceProposal, explainResult, formatMoney, getNotifier, summaryFor } from '@/lib/agent';
 import { evaluateIdleBalance, type ProposalDraft } from '@/lib/engine/idle-balance';
 import Decimal from 'decimal.js';
 import { evaluateBillReminders, type Bill } from '@/lib/engine/bills';
 import { evaluateFxAlert } from '@/lib/engine/fx-alert';
 import { evaluateIncomeSplit } from '@/lib/engine/income-split';
+import { isSummaryDay, periodOf } from '@/lib/engine/summary';
 import { evaluatePayday } from '@/lib/engine/payday';
 import { evaluateRoundUpBatch, type Expense } from '@/lib/engine/round-up';
 import { nowIso } from '@/lib/watcher/clock';
@@ -24,6 +25,7 @@ export type PipelineDeps = {
   announce: (p: Proposal) => Promise<unknown>;
   notify: (userId: string, text: string) => Promise<unknown>;
   bills?: (userId: string) => Bill[]; // pagos fijos (D15); sin ellos no hay recordatorios
+  summary?: (userId: string) => Promise<string>; // resumen de la quincena (D15)
 };
 
 export type PipelineResult = {
@@ -128,6 +130,15 @@ export async function processWatchEvents(
     }
   }
 
+  // D15: el 15 y el último día del mes, el resumen de la quincena sale solo, una vez
+  if (deps.summary && isSummaryDay(now) && orchestrator.markOnce(`summary:${userId}:${periodOf(now).key}`)) {
+    try {
+      await deps.notify(userId, await deps.summary(userId));
+    } catch (e) {
+      result.errors.push(`resumen: ${messageOf(e)}`);
+    }
+  }
+
   // D15: recordatorio de pago. Corre siempre (no necesita un evento) pero solo si Laura no tiene otra
   // propuesta esperando respuesta: así un "sí, adelante" nunca queda ambiguo y no se le amontonan mensajes.
   const billRule = ruleOf('bill_reminder');
@@ -180,5 +191,6 @@ export function runPipeline(userId: string, events: readonly WatchEvent[]): Prom
     announce: announceProposal,
     notify: (uid, text) => getNotifier().notify(uid, text),
     bills: lauraBills,
+    summary: summaryFor,
   });
 }

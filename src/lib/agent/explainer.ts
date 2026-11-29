@@ -4,6 +4,7 @@
 import Decimal from 'decimal.js';
 import type { Currency, Explanation, Money, Operation, Proposal, RuleType } from '@/contratos';
 import { dueDateText } from '@/lib/engine/bills';
+import type { Summary } from '@/lib/engine/summary';
 import type { AnswerResult } from '@/lib/orchestrator/orchestrator';
 import { formatMoney } from './router';
 
@@ -152,6 +153,39 @@ function splitWhy(p: ExplainableProposal): string {
     'Nada se mueve sin tu aprobación en Belo.',
   ].join('\n');
 }
+
+// --- D15 Resumen quincenal ---
+/** ≤ 6 líneas. Las cifras vienen del motor (engine/summary); aquí solo se escriben. */
+export function summaryText(s: Summary, envelopeName: (id: string) => string): string {
+  const [, m, from] = s.period.from.split('-');
+  const to = s.period.to.split('-')[2];
+  const lines = [`Tu resumen de la quincena (${Number(from)} al ${Number(to)} ${MONTH_NAMES[Number(m) - 1]}):`];
+  const income = new Decimal(s.incomeUsdt);
+  const converted = new Decimal(s.convertedUsdt);
+  if (income.gt(0) || converted.gt(0)) {
+    lines.push(
+      `• Te entraron ${usd(s.incomeUsdt)}` +
+        (converted.gt(0) ? ` y cambiaste ${usd(s.convertedUsdt)} a pesos (${cop(s.convertedCop)})` : ''),
+    );
+  }
+  const saved = s.savedByEnvelope.filter((e) => new Decimal(e.amount).gt(0));
+  if (saved.length) {
+    lines.push(
+      '• Apartaste ' +
+        saved
+          .map((e) => `${e.currency === 'USDT' ? usd(e.amount) : cop(e.amount)} para ${envelopeName(e.envelopeId).toLowerCase()}`)
+          .join(' y '),
+    );
+  }
+  if (s.bills.length) lines.push(`• Pagaste ${s.bills.map((b) => `${b.name} (${cop(b.amount)})`).join(' y ')}`);
+  if (new Decimal(s.spentCop).gt(0)) lines.push(`• Gastaste ${cop(s.spentCop)} por tu cuenta`);
+  const saldo = s.balances.map((b) => formatMoney({ amount: b.available, currency: b.currency })).join(' y ');
+  lines.push(`Hoy tienes ${saldo}. Escribe *metas* para ver cómo vas.`);
+  if (lines.length === 2) lines.splice(1, 0, '• Fue una quincena tranquila: no hubo movimientos del agente.');
+  return lines.join('\n');
+}
+
+const MONTH_NAMES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 // --- D15 Recordatorio de pago ---
 function whenText(daysLeft?: string): string {

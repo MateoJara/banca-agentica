@@ -159,6 +159,27 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
     expect(await escribe('metas')).toContain('Viaje: $930.000 de $3.000.000 (31%)');
   });
 
+  it('C6: "resumen" cuenta la quincena con las cifras del motor', async () => {
+    expect(await escribe('resumen')).toBe(
+      [
+        'Tu resumen de la quincena (16 al 30 nov):',
+        '• Te entraron USD 1.800 y cambiaste USD 970,25 a pesos ($3.925.050)', // 750 del mes + 220,25 de la alerta
+        '• Apartaste USD 270 para impuestos y USD 360 para ahorro',
+        '• Pagaste Internet ($89.900)',
+        '• Gastaste $350.000 por tu cuenta', // el movimiento del seed del sábado
+        'Hoy tienes $5.285.150 y 950,25 USDT. Escribe *metas* para ver cómo vas.',
+      ].join('\n'),
+    );
+  });
+
+  it('C6: el último día del mes el resumen sale solo, una vez, y llega el recordatorio del arriendo', async () => {
+    await paso(async () => runPipeline(LAURA_ID, await advanceClock(24))); // dom 29 → lun 30 nov
+    await escribe('hola'); // otro mensaje ese día no lo repite
+    const chat = await conversacion();
+    expect(chat.match(/Tu resumen de la quincena \(16 al 30 nov\)/g)).toHaveLength(2); // el pedido en C6 y el automático
+    expect(chat).toContain('Te recuerdo: Arriendo (parte de Laura) vence mañana (1 dic).');
+  });
+
   it('Reiniciar deja todo listo para grabar otra vez', async () => {
     await paso(resetDemo);
     expect(await escribe('saldo')).toContain('$1.450.000');

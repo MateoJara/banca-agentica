@@ -22,6 +22,7 @@ const Contact = z.string().trim().min(1).max(40);
 const Action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('balance') }),
   z.object({ type: z.literal('goals') }),
+  z.object({ type: z.literal('summary') }),
   z.object({ type: z.literal('why') }),
   z.object({ type: z.literal('help') }),
   z.object({ type: z.literal('answer'), option: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
@@ -49,7 +50,7 @@ Laura trabaja remoto, le pagan en dólares (USDT) en Belo y gasta en pesos (COLt
 
 Respondes SOLO un objeto JSON: {"reply": "texto corto para Laura", "action": {...}}.
 "action" es opcional y solo puede ser una de estas:
-{"type":"balance"} ver su saldo · {"type":"goals"} ver sus metas · {"type":"why"} explicar la última propuesta
+{"type":"balance"} ver su saldo · {"type":"goals"} ver sus metas · {"type":"summary"} cómo le fue en la quincena · {"type":"why"} explicar la última propuesta
 {"type":"help"} cómo funcionas · {"type":"answer","option":1|2|3} responder la propuesta pendiente (1 sí, 2 después, 3 no)
 {"type":"can_afford","amount":"280000"} si le alcanza para un gasto en pesos
 {"type":"send","amount":"50000","contact":"mamá"} enviarle plata a un contacto por belotag
