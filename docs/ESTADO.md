@@ -22,6 +22,41 @@ Foco visible con teclado en enlaces y botones. Pendiente que vio el recorrido y 
 alerta del dólar `/aprobar` muestra "Sobre: Ahorro" aunque lo que se cambia son dólares libres (sale de
 `envelopeFor` en `lib/engine/goals`).
 
+## Avisos pendientes para el equipo (revisión de P2, dom 29 madrugada)
+
+**Para el Claude de cada persona:** al empezar una sesión, revisa esta lista. Si un aviso le toca a la
+persona con la que trabajas, recuérdaselo antes de su tarea. Cuando alguien lo resuelva, márcalo `[x]`
+con la hora y quién, en el mismo commit. No lo borres: así queda el registro.
+
+- [ ] **`BELO_MCP_TOKEN` en Vercel** (P1 Mateo). `/api/belo-mcp` sigue abierta: cualquiera puede crear
+  operaciones sobre la Laura de WhatsApp. La app no usa esa ruta (va por memoria), así que poner el token
+  no cambia nada de la demo. Si los organizadores se conectan por MCP, el token se les pasa por el canal
+  privado de la entrega, nunca en el repo. Cómo comprobar: un POST sin `Authorization` a `/api/belo-mcp`
+  debe responder 401.
+- [ ] **WhatsApp por Meta o por Twilio** (P1 Mateo). `/api/salud` dice `"whatsapp":"twilio"`: los avisos
+  que el agente manda solo (pago, propuestas, recordatorios) salen por Twilio, no por el número de Meta. El
+  webhook de Meta sí contesta lo que se le escribe. Si se quiere Meta: en Vercel `WHATSAPP_PROVIDER=meta` y
+  las cuatro variables `META_WA_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_APP_SECRET` y
+  `META_WEBHOOK_VERIFY_TOKEN`. Cómo comprobar: https://banca-agentica-sandy.vercel.app/api/salud debe decir
+  `"whatsapp":"meta"`. El token temporal de Meta dura unas 24 h (se generó el sáb 28 hacia las 10 p.m.).
+- [ ] **Barra de topes del panel** (quien lleve `src/app/panel`). `capsUsage` en `src/app/panel/overview.ts`
+  solo suma operaciones en pesos. El reparto del pago es una conversión desde dólares y el orquestador sí
+  la cuenta contra los topes por su equivalente en pesos (`copValue`). La barra "Límite diario" puede
+  marcar menos de lo usado. Sin probar: confirmarlo aprobando un reparto y mirando la barra.
+- [ ] **README** (P4). P2 agregó líneas en la tabla de rutas (`/reglas`, `/perfiles`, `/api/chat`,
+  `/api/belo-mcp`, `/api/salud`). Revisar la redacción.
+- [ ] **Botones sin nombre en el chat** (dueño del chat). Cuatro botones de `src/app/chat/ChatClient.tsx` no
+  tienen nombre para lectores de pantalla (`aria-label`).
+- [ ] **"Usar este perfil" en modo grabación** (quien grabe). En `/panel?modo=grabacion`, ese botón de
+  `/perfiles` cambia las reglas de la Laura de WhatsApp. Se deshace con "Deshacer" en `/reglas`, pero mejor
+  no tocarlo mientras se graba.
+- [ ] **Cuenta regresiva de `/aprobar`** (para saberlo, no hay que arreglarlo). El vencimiento lo decide el
+  reloj de la demo, que no corre solo; la cuenta corre en tiempo real. Al llegar a "vencido" la operación
+  todavía se puede aprobar, salvo que se adelante el reloj desde el panel.
+- [ ] **Limpieza después del evento** (Jose, 1 dic). Despublicar y borrar la app de Meta "Agente de
+  ahorro", quitar WhatsApp del portafolio "Prueba Hackathon Agente Ahorro" y borrarlo, regenerar el App
+  Secret (pasó por un chat) y borrar los datos de la demo en Supabase, como promete `/privacidad`.
+
 ## Lo que solo puede hacer Mateo (dom 29, antes de las 10:30 a.m.)
 
 Todo lo demás está en `main`, desplegado y probado en producción (cerebro v2, recorrido guiado, revisión
@@ -166,6 +201,20 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
     Arreglado. `/reglas` dice "Guardando…" mientras guarda.
   - Seguridad: `/api/chat` acepta máximo 20 mensajes por minuto por navegador (responde 429) para que
     nadie gaste la cuota de Gemini con un script; `/api/belo-mcp` compara el token en tiempo constante.
+  - `/aprobar`: "Cancelar operación" pide confirmar ("Sí, cancelar" / "No", con el foco en "No"), y la
+    cuenta regresiva se pone en rojo en los últimos 2 minutos y avisa al lector de pantalla.
+  - Pantallas propias de error (`src/app/error.tsx`, `global-error.tsx`) y de página no encontrada
+    (`not-found.tsx`), en español: "Algo falló, no se movió nada de tu plata", con reintentar y el código
+    del error para buscarlo en Vercel.
+  - `/reglas`: "Tu próximo pago" muestra en vivo qué propondría el agente con lo que Laura escribe (mismas
+    funciones del motor) y avisa en rojo si un tope frenaría el reparto. "Tus últimos cambios" registra
+    cada cambio de reglas (web o chat) con el antes y el después, y "Deshacer" revierte el último.
+  - `/perfiles`: "Usar este perfil" copia los números del perfil a las reglas (queda en el historial y se
+    puede deshacer).
+  - `/api/salud`: en un segundo dice si Supabase responde, si la IA y WhatsApp están configurados, qué
+    commit está desplegado y si hay una Laura por sesión. Nunca muestra llaves. Probado en producción.
+  - Prueba de punta a punta `src/e2e/sesiones.test.ts`: dos jurados a la vez, cada uno con su Laura, no
+    ven, aprueban, cambian ni reinician lo del otro.
 
 ## En curso
 | Quién | Qué |
@@ -237,9 +286,9 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
 | Sáb 9:00 p.m. | Línea de corte de WhatsApp y guion del video cerrado |
 | Sáb 11:30 p.m. | Clip real de Belo grabado; flujo central por WhatsApp o se suspenden los Should |
 | Dom 1:00 a.m. | Facturas extraen bien o se cortan |
-| Dom 2:00 a.m. | Congelamiento de funciones |
+| Dom 2:00 a.m. | Congelamiento de funciones (levantado: los organizadores movieron la entrega a las 5:00 p.m. por la demora del MCP; se siguió desarrollando) |
 | Dom 8:00 a.m. | Grabación de clips |
-| Dom 10:30 a.m. | Envío en HackRadar (límite 12:00 p.m.) |
+| Dom 10:30 a.m. | Envío en HackRadar (el límite pasó de las 12:00 p.m. a las 5:00 p.m.) |
 
 ## Acciones de las mini-retros
 - (Se anotan una o dos al cerrar cada sprint.)

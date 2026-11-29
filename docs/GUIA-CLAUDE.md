@@ -181,7 +181,9 @@ directamente: se comunican a través del repo. Estas reglas aplican a todos.
 
 **Al empezar cualquier tarea**
 1. `git pull`.
-2. Leer `docs/ESTADO.md` y `docs/DECISIONES.md`.
+2. Leer `docs/ESTADO.md` y `docs/DECISIONES.md`. En `ESTADO.md`, la sección "Avisos pendientes para el
+   equipo" lista lo que alguien tiene que hacer o revisar: si un aviso le toca a tu humano, recuérdaselo
+   antes de empezar, y cuando quede resuelto márcalo `[x]` con la hora y quién (no lo borres).
 3. Revisar los issues abiertos de su módulo: `gh issue list --label para:<modulo>`. Si hay alguno con
    `bloqueo`, se atiende primero.
 

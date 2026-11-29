@@ -82,8 +82,8 @@ de dos decimales.
 
 ## Mejoras del dom 29 (la entrega pasó a las 5:00 p.m.)
 
-Con el plazo nuevo el equipo siguió desarrollando después de las 2:00 a.m. Todo en `main` y probado en
-producción.
+Con el plazo nuevo el equipo siguió desarrollando después de las 2:00 a.m. Todo en `main`; las primeras
+cuatro filas, `/api/salud` y el código legible de `/aprobar` están probados en producción, el resto en local.
 
 | Qué | Dónde | Lista cuando |
 |---|---|---|
@@ -91,8 +91,16 @@ producción.
 | Proyección a 3, 6 y 12 meses por perfil y fecha de la meta | `src/lib/profiles/projection.ts`, `/perfiles` | Sale del reparto que propone el motor; si un tope lo frena, no suma nada |
 | Revisión de accesibilidad de `/aprobar` y `/reglas` | `src/app/aprobar/[ref]/page.tsx`, `src/app/reglas/save-button.tsx` | El código del correo simulado se lee en modo oscuro; "Guardando…" al guardar; cabe en 375 px |
 | Revisión de seguridad | `src/app/api/chat/route.ts`, `src/lib/channels/rate-limit.ts`, `src/app/api/belo-mcp/route.ts` | 20 mensajes por minuto por navegador (429 después); token de `/api/belo-mcp` en tiempo constante |
+| Confirmar antes de cancelar en `/aprobar` | `src/app/aprobar/[ref]/cancel-button.tsx` | El primer toque pregunta; el foco queda en "No" |
+| Pantallas de error y 404 en español | `src/app/error.tsx`, `global-error.tsx`, `not-found.tsx` | Probadas en local forzando un error (global-error solo compila: no se pudo forzar) |
+| Dos jurados a la vez (D16) | `src/e2e/sesiones.test.ts` | Falla si las dos sesiones comparten fila (comprobado) |
+| Historial de cambios de reglas y "Deshacer" | `src/lib/rules/store.ts`, `/reglas` | Web y chat quedan registrados; deshacer vuelve al valor anterior; por sesión; Reiniciar lo borra |
+| "Tu próximo pago" y aviso de topes | `src/lib/rules/preview.ts`, `src/app/reglas/split-preview.tsx` | Usa `evaluateIncomeSplit` y `applyCaps`; coincide con `/perfiles` (Cuidadosa frenada) |
+| "Usar este perfil" | `src/lib/profiles/apply.ts`, `src/app/perfiles/actions.ts` | Pasa por `updateRules`: misma validación, historial y deshacer; no prende ni apaga reglas |
+| Diagnóstico `/api/salud` | `src/lib/health.ts`, `src/app/api/salud/route.ts` | Probado en producción; nunca muestra llaves ni si `/api/belo-mcp` tiene token |
+| Aviso de vencimiento en `/aprobar` | `src/app/aprobar/[ref]/countdown-alert.ts` | Rojo en los últimos 2 min; anuncia a 2 min, 1 min y 0 (estado rojo no visto en el navegador) |
 
-Pendiente de otros: `BELO_MCP_TOKEN` en Vercel (P1); nombres para los 4 botones sin etiqueta del chat.
+Lo que esto dejó pendiente para otros está en `docs/ESTADO.md`, "Avisos pendientes para el equipo".
 
 ## Lo que toca a otros (no lo cambia P2)
 
