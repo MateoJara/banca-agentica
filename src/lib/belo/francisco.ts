@@ -26,9 +26,10 @@ export function franciscoInitialState(): MockBeloState {
         id: 'tx-001',
         type: 'transfer',
         direction: 'in',
-        amount: { amount: '1800000.00', currency: 'COLt' },
+        // Un proyecto aparte en pesos; el sueldo llega en dólares (USD 1.800, el que dispara la demo)
+        amount: { amount: '650000.00', currency: 'COLt' },
         counterparty: '@estudio-norte',
-        description: 'Pago proyecto de marca',
+        description: 'Pago ilustraciones (proyecto aparte)',
         status: 'success',
         at: '2026-11-27T15:00:00-05:00',
       },
@@ -45,7 +46,7 @@ export function franciscoInitialState(): MockBeloState {
       },
     ],
     contacts: [
-      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-francisco' },
+      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-gomez' },
       { id: 'ct-sofi', name: 'Sofi', belotag: '@sofi' },
       { id: 'ct-estudio', name: 'Estudio Norte', belotag: '@estudio-norte' },
       // Compañero de apartamento: Francisco le paga su parte del arriendo

@@ -97,13 +97,13 @@ describe('BeloMock.approve', () => {
       userId: FRANCISCO_ID,
       kind: 'transfer_belotag',
       amount: { amount: '50000.00', currency: 'COLt' },
-      to: { belotag: '@mama-francisco' },
+      to: { belotag: '@mama-gomez' },
       idemKey: 'francisco:send:1',
     });
     await m.approve(p.beloRef, m.getApprovalCode(p.beloRef)!);
     expect(await saldo(m, 'COLt')).toBe('1400000.00');
     const txs = await m.listTransactions(FRANCISCO_ID);
-    expect(txs.at(-1)).toMatchObject({ id: p.beloRef, counterparty: '@mama-francisco', status: 'success' });
+    expect(txs.at(-1)).toMatchObject({ id: p.beloRef, counterparty: '@mama-gomez', status: 'success' });
   });
 
   it('reset borra previews y operaciones', async () => {

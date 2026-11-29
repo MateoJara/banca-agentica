@@ -40,9 +40,9 @@ describe('proposalCard', () => {
     expect(card.lines[0]).toContain('4,5 h quieto');
   });
   it('un envío por belotag se titula Envío y lleva el belotag', () => {
-    const send = { ...proposal, ruleType: 'manual_transfer' as const, action: 'transfer_belotag' as const, to: { belotag: '@mama-francisco' } };
+    const send = { ...proposal, ruleType: 'manual_transfer' as const, action: 'transfer_belotag' as const, to: { belotag: '@mama-gomez' } };
     expect(proposalTitle(send)).toBe('Envío por belotag');
-    expect(proposalCard(send)).toMatchObject({ belotag: '@mama-francisco' });
+    expect(proposalCard(send)).toMatchObject({ belotag: '@mama-gomez' });
   });
 });
 

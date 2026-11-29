@@ -366,7 +366,7 @@ export function ChatClient() {
           </span>
           <div className="min-w-0 flex-1">
             <h1 className="flex items-center gap-2 text-base font-bold tracking-tight text-belo-ink">
-              <span className="truncate">Asistente de ahorro</span>
+              <span className="truncate">Belita · tu agente de ahorro</span>
               <span className="belo-chip belo-chip-mint hidden sm:inline-flex">En línea</span>
             </h1>
             <p className="truncate text-xs text-belo-muted">

@@ -296,7 +296,9 @@ export default async function PanelPage({
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-semibold">{g.name}</span>
                         <span className="text-belo-muted">
-                          {cop(g.saved)} de {cop(g.target)} <span className="font-semibold text-belo-violet-text">({g.percent}%)</span>
+                          {/* Cada meta en su moneda: el Ahorro va en dólares (antes salía "$100 de $5.000") */}
+                          {formatMoney({ amount: g.saved, currency: g.currency })} de{' '}
+                          {formatMoney({ amount: g.target, currency: g.currency })} <span className="font-semibold text-belo-violet-text">({g.percent}%)</span>
                         </span>
                       </div>
                       <div className="belo-bar mt-1.5">

@@ -68,7 +68,7 @@ describe('flujo central: pago en dólares → reparto → "sí, adelante" → ap
 
   it('H-36: "mándale 50 mil a mamá" → propuesta → "1" → aprobación, sin aviso doble', async () => {
     const r = await say('mándale 50 mil a mamá', 'whatsapp');
-    expect(r).toContain('enviar $50.000 a @mama-francisco (regla: pedido tuyo)');
+    expect(r).toContain('enviar $50.000 a @mama-gomez (regla: pedido tuyo)');
     expect(r).toContain('*sí, adelante*');
     // La propuesta va solo en la respuesta: una vez en la conversación, no dos
     expect(propuestas()).toHaveLength(1);

@@ -3,7 +3,7 @@
 import type { Rule, RuleType } from '@/contratos';
 import { franciscoSeed } from '@/lib/db/seed-data';
 
-export type ProfileId = 'cuidadosa' | 'equilibrada' | 'ahorradora';
+export type ProfileId = 'cuidadoso' | 'equilibrado' | 'ahorrador';
 
 export type Profile = {
   id: ProfileId;
@@ -14,9 +14,9 @@ export type Profile = {
 
 export const PROFILES: readonly Profile[] = [
   {
-    id: 'cuidadosa',
-    name: 'Cuidadosa',
-    idea: 'Topes bajos y pocos cambios de moneda: prefiere que el agente la frene a que se equivoque.',
+    id: 'cuidadoso',
+    name: 'Cuidadoso',
+    idea: 'Topes bajos y pocos cambios de moneda: prefiere que el agente lo frene a que se equivoque.',
     changes: {
       income_split: { savePercent: '30', monthlyPesos: '2000000' },
       fx_alert: { minAboveAvgPercent: '8', convertPercent: '30' },
@@ -25,14 +25,14 @@ export const PROFILES: readonly Profile[] = [
     },
   },
   {
-    id: 'equilibrada',
-    name: 'Equilibrada',
+    id: 'equilibrado',
+    name: 'Equilibrado',
     idea: 'Las reglas de Francisco tal como están hoy: es la historia del video.',
     changes: {},
   },
   {
-    id: 'ahorradora',
-    name: 'Ahorradora',
+    id: 'ahorrador',
+    name: 'Ahorrador',
     idea: 'Aparta más en dólares, cambia menos a pesos y quiere enterarse apenas el dólar se mueva.',
     changes: {
       income_split: { savePercent: '40', monthlyPesos: '2500000' },

@@ -393,7 +393,7 @@ describe('D12 sobres virtuales (redondeo en COLt)', () => {
 describe('H-36 transferencias pedidas por el chat', () => {
   beforeEach(() => {
     belo.listContacts = async () => [
-      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-francisco' },
+      { id: 'ct-mama', name: 'Mamá', belotag: '@mama-gomez' },
       { id: 'ct-sofi', name: 'Sofi', belotag: '@sofi' },
     ];
   });
@@ -405,11 +405,11 @@ describe('H-36 transferencias pedidas por el chat', () => {
     const r = await orch.proposeTransfer('francisco', send('50000', 'mamá'));
     expect(r).toMatchObject({
       kind: 'proposed',
-      proposal: { ruleType: 'manual_transfer', action: 'transfer_belotag', to: { belotag: '@mama-francisco' }, status: 'proposed' },
+      proposal: { ruleType: 'manual_transfer', action: 'transfer_belotag', to: { belotag: '@mama-gomez' }, status: 'proposed' },
     });
     const answer = await orch.answerProposal('francisco', 1);
     expect(answer.kind).toBe('awaiting_approval');
-    expect(belo.previews[0]).toMatchObject({ kind: 'transfer_belotag', to: { belotag: '@mama-francisco' } });
+    expect(belo.previews[0]).toMatchObject({ kind: 'transfer_belotag', to: { belotag: '@mama-gomez' } });
   });
 
   it('"divide 180 mil entre 4, pagó @sofi": 45.000 para Sofi', async () => {

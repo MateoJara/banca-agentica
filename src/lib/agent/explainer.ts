@@ -310,12 +310,20 @@ function fxWhy(p: ExplainableProposal): string {
   ].join('\n');
 }
 
-const INPUT_LABELS: Record<string, (v: string) => string> = {
+// null = dato interno que no se le muestra a Francisco ("kind: send" salía tal cual en el por qué)
+const INPUT_LABELS: Record<string, (v: string) => string | null> = {
   balance: (v) => `saldo ${cop(v)}`,
   cushion: (v) => `colchón ${cop(v)}`,
   elapsedHours: (v) => `${hours(v)} sin movimiento`,
   idleHours: (v) => `la regla pide ${hours(v)}`,
   percent: (v) => `apartar el ${v.replace('.', ',')}%`,
+  kind: () => null,
+  contact: (v) => `contacto ${v}`,
+  belotag: (v) => `belotag ${v}`,
+  total: (v) => `cuenta total ${cop(v)}`,
+  people: (v) => `entre ${v} personas`,
+  desde: (v) => `desde ${v}`,
+  hacia: (v) => `hacia ${v}`,
 };
 
 /** El "por qué": regla, datos usados y la cuenta paso a paso. */
@@ -323,7 +331,9 @@ export function explainWhy(p: ExplainableProposal): string {
   if (p.ruleType === 'income_split') return splitWhy(p);
   if (p.ruleType === 'fx_alert') return fxWhy(p);
   if (p.ruleType === 'bill_reminder') return billWhy(p);
-  const datos = Object.entries(p.inputs).map(([k, v]) => (INPUT_LABELS[k] ? INPUT_LABELS[k](v) : `${k}: ${v}`));
+  const datos = Object.entries(p.inputs)
+    .map(([k, v]) => (INPUT_LABELS[k] ? INPUT_LABELS[k](v) : `${k}: ${v}`))
+    .filter((d): d is string => d !== null);
   const lines = [`Por qué te propuse ${actionText(p)}:`, `• Regla: ${ruleName(p.ruleType)}.`];
   if (datos.length) lines.push(`• Datos: ${datos.join(' · ')}.`);
   if (p.calculation) lines.push(`• Cuenta: ${p.calculation}.`);

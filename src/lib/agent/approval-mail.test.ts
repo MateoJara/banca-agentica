@@ -99,7 +99,7 @@ describe('flujo: "mándale…" → "dale" → el código llega al correo', () =>
     expect(ref).toBeTruthy();
     const body = JSON.parse(String(f.mock.calls[0][1]?.body));
     expect(body.body).toContain(getBeloMock().getApprovalCode(ref!)!);
-    expect(body.body).toContain('$50.000 a @mama-francisco');
+    expect(body.body).toContain('$50.000 a @mama-gomez');
     expect(approvalMailStatus(ref!)).toBe('sent');
   });
 

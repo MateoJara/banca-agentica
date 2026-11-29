@@ -94,7 +94,7 @@ describe('sincronizar la demo con sus tablas', () => {
     await syncHistory('s:a', store);
     const rows = await store.listMovements('s:a');
     expect(await store.countExample('s:a')).toBe(exampleMovements('s:a').length);
-    expect(rows.filter((r) => r.origen === 'belo').map((r) => r.descripcion).sort()).toEqual(['Administración y servicios del apto', 'Pago proyecto de marca']);
+    expect(rows.filter((r) => r.origen === 'belo').map((r) => r.descripcion).sort()).toEqual(['Administración y servicios del apto', 'Pago ilustraciones (proyecto aparte)']);
     expect(rows[0].fecha >= rows.at(-1)!.fecha).toBe(true); // lo más nuevo primero
   });
 

@@ -18,7 +18,7 @@ export type TransferDraft = ProposalDraft & { ruleType: 'manual_transfer' };
 
 export const MAX_SPLIT_PEOPLE = 20;
 
-// "Mamá", "mama", "@mama-francisco" → "mama", "mama-francisco"
+// "Mamá", "mama", "@mama-gomez" → "mama", "mama-gomez"
 function normalize(text: string): string {
   return text
     .normalize('NFD')

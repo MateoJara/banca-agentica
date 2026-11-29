@@ -79,7 +79,7 @@ export default async function Home() {
             Te pagan en dólares. <span className="text-belo-violet-text">Tu agente</span> lo reparte.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-white/75">
-            Un agente en WhatsApp que reparte tu pago entre impuestos, ahorro y el mes, te avisa cuando el dólar
+            Belita es una agente en WhatsApp que reparte tu pago entre impuestos, ahorro y el mes, te avisa cuando el dólar
             conviene y te recuerda tus pagos. Tú fijas las reglas y apruebas cada peso en Belo.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">

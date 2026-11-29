@@ -59,7 +59,7 @@ siempre 300 mil" responde que se cambia desde el panel, pero no había dónde.
 
 ### H-72 Comparador de perfiles
 Una vista para el jurado: el mismo mes de Francisco con las cifras del guion v2 (el pago de USD 1.800, su
-reparto y el dólar que sube a $4.200) pasado por tres perfiles de reglas, **Cuidadosa**, **Equilibrada** y **Ahorradora**, lado a lado. Muestra qué
+reparto y el dólar que sube a $4.200) pasado por tres perfiles de reglas, **Cuidadoso**, **Equilibrado** y **Ahorrador**, lado a lado. Muestra qué
 propondría el agente en cada uno, cuánto iría a cada sobre y dónde un tope recorta o frena.
 
 - Corre las funciones puras del motor que ya están en `main` (reparto del pago, alerta de tasa, topes)
@@ -96,7 +96,7 @@ commits). Todo en `main` y desplegado; las primeras cuatro filas, `/api/salud` y
 | Pantallas de error y 404 en español | `src/app/error.tsx`, `global-error.tsx`, `not-found.tsx` | Probadas en local forzando un error (global-error solo compila: no se pudo forzar) |
 | Dos jurados a la vez (D16) | `src/e2e/sesiones.test.ts` | Falla si las dos sesiones comparten fila (comprobado) |
 | Historial de cambios de reglas y "Deshacer" | `src/lib/rules/store.ts`, `/reglas` | Web y chat quedan registrados; deshacer vuelve al valor anterior; por sesión; Reiniciar lo borra |
-| "Tu próximo pago" y aviso de topes | `src/lib/rules/preview.ts`, `src/app/reglas/split-preview.tsx` | Usa `evaluateIncomeSplit` y `applyCaps`; coincide con `/perfiles` (Cuidadosa frenada) |
+| "Tu próximo pago" y aviso de topes | `src/lib/rules/preview.ts`, `src/app/reglas/split-preview.tsx` | Usa `evaluateIncomeSplit` y `applyCaps`; coincide con `/perfiles` (Cuidadoso frenada) |
 | "Usar este perfil" | `src/lib/profiles/apply.ts`, `src/app/perfiles/actions.ts` | Pasa por `updateRules`: misma validación, historial y deshacer; no prende ni apaga reglas |
 | Diagnóstico `/api/salud` | `src/lib/health.ts`, `src/app/api/salud/route.ts` | Probado en producción; nunca muestra llaves ni si `/api/belo-mcp` tiene token |
 | Descargar y borrar mis datos (Ley 1581) | `src/lib/privacy/my-data.ts`, `src/app/api/mis-datos/route.ts`, `/privacidad` | Solo el Francisco propio (403 en modo grabación); la descarga nunca trae el código de aprobación |

@@ -16,7 +16,7 @@ export function ChatFab() {
       className="belo-btn belo-btn-primary belo-fab fixed bottom-4 right-4 z-40 size-14 !p-0 text-base shadow-xl shadow-belo-violet/40 sm:bottom-5 sm:right-5 sm:size-auto sm:!px-5 sm:!py-3"
     >
       {/* En el celular queda solo el ícono para no tapar los formularios */}
-      <Icon name="chat" size={20} /> <span className="hidden sm:inline">Hablar con el agente</span>
+      <Icon name="chat" size={20} /> <span className="hidden sm:inline">Hablar con Belita</span>
     </Link>
   );
 }

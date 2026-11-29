@@ -84,6 +84,21 @@ describe('explainWhy ("por qué")', () => {
     expect(why).toContain('1.200.000 - 300.000 = 900.000 × 50% = 450.000');
     expect(why).toContain('Nada se mueve sin tu aprobación');
   });
+
+  it('en un envío no muestra campos internos ("kind: send")', () => {
+    const send = {
+      ...draft,
+      ruleType: 'manual_transfer' as const,
+      action: 'transfer_belotag' as const,
+      amount: { amount: '20000.00', currency: 'COLt' as const },
+      to: { belotag: '@mama-gomez' },
+      inputs: { kind: 'send', contact: 'Mamá', belotag: '@mama-gomez', balance: '1450000.00' },
+      calculation: '20.000 a Mamá (@mama-gomez)',
+    };
+    const why = explainWhy(send);
+    expect(why).not.toMatch(/kind|contact:|send\b/);
+    expect(why).toContain('contacto Mamá · belotag @mama-gomez · saldo $1.450.000');
+  });
 });
 
 describe('explainAnswer (respuesta a 1/2/3)', () => {

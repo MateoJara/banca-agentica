@@ -46,7 +46,7 @@ export function approvalCard(p: Proposal, op: Pick<Operation, 'beloRef' | 'appro
       ? `Envío a ${p.to?.belotag ?? 'tu contacto'}`
       : p.to?.currency === 'USDT'
         ? 'Ahorro en dólares digitales (USDT)'
-        : 'Pesos digitales (COLt)';
+        : 'Pasar a pesos digitales (COLt)';
   return { kind: 'approval', beloRef: op.beloRef, href: op.approvalUrl, amount: p.amount, destination, expiresAt: p.expiresAt };
 }
 

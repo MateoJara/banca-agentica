@@ -5,8 +5,8 @@ import { franciscoInitialState } from '@/lib/belo/francisco';
 import type { Contact } from '@/lib/belo';
 import { buildSendDraft, buildSplitDraft, resolveContact, splitShare } from './transfers';
 
-const contacts = franciscoInitialState().contacts; // Mamá @mama-francisco, Sofi @sofi, Estudio Norte
-const mama = contacts.find((c) => c.belotag === '@mama-francisco')!;
+const contacts = franciscoInitialState().contacts; // Mamá @mama-gomez, Sofi @sofi, Estudio Norte
+const mama = contacts.find((c) => c.belotag === '@mama-gomez')!;
 const sofi = contacts.find((c) => c.belotag === '@sofi')!;
 const NOW = '2026-11-28T16:00:00-05:00';
 const balance = { amount: '1450000.00', currency: 'COLt' as const };
@@ -35,9 +35,9 @@ describe('H-36 mándale', () => {
       ruleType: 'manual_transfer',
       action: 'transfer_belotag',
       amount: { amount: '50000.00', currency: 'COLt' },
-      to: { belotag: '@mama-francisco' },
+      to: { belotag: '@mama-gomez' },
       balanceAfter: { amount: '1400000.00', currency: 'COLt' },
-      calculation: '50.000 a Mamá (@mama-francisco)',
+      calculation: '50.000 a Mamá (@mama-gomez)',
     });
   });
 

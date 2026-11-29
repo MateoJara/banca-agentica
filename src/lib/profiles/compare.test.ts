@@ -1,4 +1,4 @@
-// H-72: el comparador usa el motor real. "Equilibrada" tiene que dar exactamente las cifras del guion v2
+// H-72: el comparador usa el motor real. "Equilibrado" tiene que dar exactamente las cifras del guion v2
 // (las mismas que comprueba src/e2e/guion.test.ts) y los otros perfiles, resultados distintos.
 import { describe, expect, it } from 'vitest';
 import { franciscoSeed } from '@/lib/db/seed-data';
@@ -7,8 +7,8 @@ import { PROFILES, profileRules, type Profile } from './profiles';
 
 const byId = (id: string) => compareProfiles().find((r) => r.profile.id === id)!;
 
-describe('H-72 Equilibrada = el Francisco del guion', () => {
-  const r = byId('equilibrada');
+describe('H-72 Equilibrado = el Francisco del guion', () => {
+  const r = byId('equilibrado');
 
   it('usa las reglas del seed sin cambios', () => {
     expect(r.rules.map(({ id: _id, ...x }) => x)).toEqual(franciscoSeed().rules);
@@ -36,8 +36,8 @@ describe('H-72 Equilibrada = el Francisco del guion', () => {
 });
 
 describe('H-72 los otros perfiles dan resultados distintos', () => {
-  it('Cuidadosa: el tope frena el reparto y el dólar no llega a su 8%', () => {
-    const r = byId('cuidadosa');
+  it('Cuidadoso: el tope frena el reparto y el dólar no llega a su 8%', () => {
+    const r = byId('cuidadoso');
     expect(r.split.status).toBe('frenada');
     if (r.split.status === 'frenada') expect(r.split.reason).toContain('$2.000.000 y el tope al día deja $1.500.000');
     expect(r.fx.status).toBe('sin_propuesta');
@@ -45,8 +45,8 @@ describe('H-72 los otros perfiles dan resultados distintos', () => {
     expect(r.end.colt).toBe('1450000.00'); // no se movió nada
   });
 
-  it('Ahorradora: aparta más en dólares y cambia menos con la alerta', () => {
-    const r = byId('ahorradora');
+  it('Ahorrador: aparta más en dólares y cambia menos con la alerta', () => {
+    const r = byId('ahorrador');
     expect(r.split.status).toBe('propuesta');
     expect(r.fx.status).toBe('propuesta');
     if (r.split.status !== 'propuesta' || r.fx.status !== 'propuesta') return;
@@ -62,14 +62,14 @@ describe('H-72 los otros perfiles dan resultados distintos', () => {
 
 describe('H-72 solo cambia parámetros existentes', () => {
   it('si lo frena el tope del mes, el motivo lo dice', () => {
-    const monthly: Profile = { id: 'cuidadosa', name: 'Mes corto', idea: '', changes: { monthly_cap: { amount: '1000000' } } };
+    const monthly: Profile = { id: 'cuidadoso', name: 'Mes corto', idea: '', changes: { monthly_cap: { amount: '1000000' } } };
     const r = runProfile(monthly);
     expect(r.split.status).toBe('frenada');
     if (r.split.status === 'frenada') expect(r.split.reason).toContain('el tope al mes deja $1.000.000');
   });
 
   it('un perfil con un parámetro inventado falla', () => {
-    const bad: Profile = { id: 'cuidadosa', name: 'Mala', idea: '', changes: { fx_alert: { inventado: '1' } } };
+    const bad: Profile = { id: 'cuidadoso', name: 'Mala', idea: '', changes: { fx_alert: { inventado: '1' } } };
     expect(() => profileRules(bad)).toThrow('no existe');
   });
 

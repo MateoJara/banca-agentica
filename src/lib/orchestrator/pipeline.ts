@@ -39,6 +39,21 @@ export type PipelineResult = {
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/**
+ * Dólares ya comprometidos en operaciones que esperan la aprobación o están en camino: lo que se cambia
+ * y lo que va a los sobres (reparto del pago). Siguen en el saldo hasta que Belo confirma, pero no están
+ * libres. Sin esto, con el reparto sin aprobar, la alerta del dólar contaba los USD 1.800 como libres.
+ */
+export function usdtInFlight(log: readonly { proposal: Proposal; operation?: { status: string } }[]): Decimal {
+  let total = new Decimal(0);
+  for (const { proposal, operation } of log) {
+    if (!operation || (operation.status !== 'awaiting_approval' && operation.status !== 'pending')) continue;
+    if (proposal.amount.currency === 'USDT') total = total.plus(proposal.amount.amount);
+    for (const e of proposal.envelopes ?? []) if (e.amount.currency === 'USDT') total = total.plus(e.amount.amount);
+  }
+  return total;
+}
+
 // Gastos del día para el redondeo: salidas ya hechas. Las conversiones del propio agente (swap)
 // no cuentan, para no redondear lo que ya se apartó.
 function expensesFrom(txs: readonly Tx[]): Expense[] {
@@ -88,7 +103,8 @@ export async function processWatchEvents(
           const reserved = orchestrator
             .envelopes(userId)
             .filter((e) => e.currency === 'USDT')
-            .reduce((sum, e) => sum.plus(e.balance), new Decimal(0));
+            .reduce((sum, e) => sum.plus(e.balance), new Decimal(0))
+            .plus(usdtInFlight(orchestrator.listLog(userId)));
           draft = evaluateFxAlert({
             userId,
             rule: fxAlert,
