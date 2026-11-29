@@ -2,7 +2,8 @@
 // y cómo se leen las reglas. Solo lectura; no mueve nada. Los topes se calculan igual que el
 // orquestador (lo aprobado y lo que está en camino cuenta; los sobres virtuales no).
 import Decimal from 'decimal.js';
-import type { OpStatus, Rule } from '@/contratos';
+import type { Money, OpStatus, Rule, WatchEvent } from '@/contratos';
+import { formatMoney } from '@/lib/format';
 import { capLimitsFromRules, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import { toDecimal } from '@/lib/engine/money';
 import type { LogEntry } from './bitacora';
@@ -66,4 +67,21 @@ export function ruleViews(rules: readonly Rule[], cop: (amount: string) => strin
     }
   }
   return views;
+}
+
+/** Una línea por evento del vigía, para "Lo que detectó el vigía". `at` formatea la hora. */
+export function describeEvent(e: WatchEvent, at: (iso: string) => string): string {
+  const money = (m: Money) => formatMoney(m);
+  switch (e.kind) {
+    case 'expense_detected':
+      return `Gasto de ${money(e.amount)} · ${at(e.at)}`;
+    case 'income_detected':
+      return `Ingreso de ${money(e.amount)} · ${at(e.at)}`;
+    case 'idle_balance':
+      return `Saldo quieto: ${money(e.available)} sin movimiento desde ${at(e.idleSince)}`;
+    case 'fx_rate':
+      return `Dólar a ${money({ amount: e.copPerUsdt, currency: 'COLt' })} (promedio ${money({ amount: e.avg30d, currency: 'COLt' })}) · ${at(e.at)}`;
+    case 'round_up_batch':
+      return `Lote de redondeo del día · ${at(e.at)}`;
+  }
 }

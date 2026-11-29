@@ -16,6 +16,7 @@ import { envelopeFor } from '@/lib/engine/goals';
 import { approveAction, cancelAction, resendCodeAction } from './actions';
 import { ApproveForm } from './ApproveForm';
 import { Countdown } from './countdown';
+import { destinationText, secondsLeft as secondsUntil, showsEnvelope } from './view';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,10 +63,9 @@ export default async function AprobarPage({
       ...found,
       yields: found.proposal.to?.currency === 'USDT' ? compareYields(found.proposal.amount, rates) : null,
       code: found.operation.status === 'awaiting_approval' ? getBeloMock().getApprovalCode(ref) : undefined,
-      secondsLeft: Math.max(0, Math.floor((Date.parse(found.proposal.expiresAt) - Date.parse(nowIso())) / 1000)),
+      secondsLeft: secondsUntil(found.proposal.expiresAt, nowIso()),
       // Sobre o meta al que va lo apartado (D12), si la propuesta lo tiene
-      envelope:
-        found.proposal.action === 'transfer_belotag'
+      envelope: !showsEnvelope(found.proposal)
           ? undefined
           : envelopeFor(found.proposal, getOrchestrator().envelopes(found.proposal.userId))?.name,
     };
@@ -91,10 +91,7 @@ export default async function AprobarPage({
   const { operation, proposal, code, secondsLeft, yields, envelope } = view;
   const pct = (rate: string) => `${new Decimal(rate).times(100).toFixed().replace('.', ',')}%`;
   const waiting = operation.status === 'awaiting_approval' && secondsLeft > 0;
-  const destino =
-    proposal.action === 'transfer_belotag'
-      ? `a ${proposal.to?.belotag ?? 'otro belotag'}`
-      : `a ${proposal.to?.currency === 'USDT' ? 'dólares digitales (USDT)' : 'pesos digitales (COLt)'}`;
+  const destino = destinationText(proposal);
   const cushion = lauraRules(proposal.userId).find((r) => r.type === 'idle_balance' && r.active)?.params.cushion;
   const done = operation.status === 'success';
   const cancelled = operation.status === 'rejected';

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
 import { CardView } from './ChatCards';
+import { openCardIndex, splitAgentText, splitBold } from './chat-logic';
 import { canSpeak, RATES, speak, stopSpeaking, useDictation } from './voice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
@@ -28,65 +29,43 @@ const CHIPS = [
 ] as const;
 
 const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' });
-const LINK = /(https?:\/\/\S+|\/aprobar\/\S+)/;
-
 /** Muestra *negrita* como en WhatsApp, sin interpretar HTML. */
 function WhatsText({ text }: { text: string }) {
   return (
     <>
-      {text.split(/(\*[^*\n]+\*)/g).map((part, i) =>
-        part.startsWith('*') && part.endsWith('*') && part.length > 2 ? (
-          <strong key={i}>{part.slice(1, -1)}</strong>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
+      {splitBold(text).map((part, i) => (part.bold ? <strong key={i}>{part.text}</strong> : <span key={i}>{part.text}</span>))}
     </>
   );
 }
 
 /** Texto del agente: las líneas "• …" salen como lista y el link de /aprobar como tarjeta con botón. */
 function AgentBody({ text }: { text: string }) {
-  const parts = text.split(LINK);
   return (
     <>
-      {parts.map((part, i) => {
-        if (i % 2 === 1) {
-          const href = part;
-          return (
-            <a
-              key={i}
-              href={href}
-              className="my-2 flex items-center gap-3 rounded-xl border bg-belo-canvas p-3 no-underline"
-            >
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-belo-violet text-white">
-                <Icon name="lock" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-belo-violet">Aprobar operación en Belo →</span>
-                <span className="block truncate text-xs text-belo-muted">{href}</span>
-              </span>
-            </a>
-          );
-        }
-        return part
-          .split('\n')
-          .filter((line, j, all) => line !== '' || (j > 0 && j < all.length - 1))
-          .map((line, j) =>
-            line.startsWith('• ') ? (
-              <p key={`${i}-${j}`} className="flex gap-2">
-                <span className="text-belo-violet">•</span>
-                <span>
-                  <WhatsText text={line.slice(2)} />
-                </span>
-              </p>
-            ) : (
-              <p key={`${i}-${j}`}>
-                <WhatsText text={line} />
-              </p>
-            ),
-          );
-      })}
+      {splitAgentText(text).map((b) =>
+        b.kind === 'link' ? (
+          <a key={b.key} href={b.href} className="my-2 flex items-center gap-3 rounded-xl border bg-belo-canvas p-3 no-underline">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-belo-violet text-white">
+              <Icon name="lock" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-belo-violet">Aprobar operación en Belo →</span>
+              <span className="block truncate text-xs text-belo-muted">{b.href}</span>
+            </span>
+          </a>
+        ) : b.bullet ? (
+          <p key={b.key} className="flex gap-2">
+            <span className="text-belo-violet">•</span>
+            <span>
+              <WhatsText text={b.text} />
+            </span>
+          </p>
+        ) : (
+          <p key={b.key}>
+            <WhatsText text={b.text} />
+          </p>
+        ),
+      )}
     </>
   );
 }
@@ -208,8 +187,7 @@ export function ChatClient() {
 
   // Los botones de una propuesta solo se ven en la última tarjeta que espera respuesta y mientras
   // Laura no haya escrito nada después
-  const lastActionable = msgs.reduce((acc, m, i) => (m.card?.kind === 'proposal' || m.card?.kind === 'reminder' ? i : acc), -1);
-  const answered = msgs.slice(lastActionable + 1).some((m) => m.from === 'laura');
+  const openCard = openCardIndex(msgs);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -279,7 +257,7 @@ export function ChatClient() {
               </span>
               <div className="flex max-w-[85%] flex-col gap-1">
                 {m.card ? (
-                  <CardView card={m.card} open={i === lastActionable && !answered} onSend={(t) => void sendText(t)} />
+                  <CardView card={m.card} open={i === openCard} onSend={(t) => void sendText(t)} />
                 ) : (
                   <div
                     className={`space-y-1 rounded-2xl rounded-bl-md border bg-white px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}

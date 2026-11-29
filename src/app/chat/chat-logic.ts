@@ -1,0 +1,56 @@
+// Lógica del chat web sin React, para poder probarla: negritas de WhatsApp, links de aprobación,
+// viñetas y cuándo una tarjeta muestra sus botones. ChatClient.tsx solo dibuja lo que esto devuelve.
+
+export type TextPart = { text: string; bold: boolean };
+
+const BOLD = /^\*[^*\n]+\*$/;
+
+/** "*saldo*: cuánto" → [{saldo, negrita}, {": cuánto"}]. Nunca interpreta HTML: solo parte el texto. */
+export function splitBold(text: string): TextPart[] {
+  return text
+    .split(/(\*[^*\n]+\*)/g)
+    .filter((part) => part !== '')
+    // Negrita solo si el trozo completo es *texto* en una sola línea (como lo marca WhatsApp)
+    .map((part) => (BOLD.test(part) ? { text: part.slice(1, -1), bold: true } : { text: part, bold: false }));
+}
+
+const LINK = /(https?:\/\/\S+|\/aprobar\/\S+)/;
+
+export type AgentBlock =
+  | { key: string; kind: 'link'; href: string }
+  | { key: string; kind: 'line'; text: string; bullet: boolean };
+
+/**
+ * Texto del agente en bloques: cada link (de /aprobar o completo) es un bloque aparte para dibujarlo como
+ * tarjeta, y cada línea es un párrafo; las que empiezan con "• " son viñetas. Las líneas vacías del borde
+ * de cada trozo se quitan; las de en medio se conservan.
+ */
+export function splitAgentText(text: string): AgentBlock[] {
+  const out: AgentBlock[] = [];
+  text.split(LINK).forEach((part, i) => {
+    if (i % 2 === 1) {
+      out.push({ key: `${i}`, kind: 'link', href: part });
+      return;
+    }
+    part
+      .split('\n')
+      .filter((line, j, all) => line !== '' || (j > 0 && j < all.length - 1))
+      .forEach((line, j) => {
+        const bullet = line.startsWith('• ');
+        out.push({ key: `${i}-${j}`, kind: 'line', text: bullet ? line.slice(2) : line, bullet });
+      });
+  });
+  return out;
+}
+
+type ChatMsg = { from: 'laura' | 'agente'; card?: { kind: string } };
+
+/**
+ * Índice del mensaje cuya tarjeta debe mostrar los botones "Sí, adelante / Después / No, gracias":
+ * la última propuesta o aviso de vencimiento, y solo si Laura no ha escrito nada después. -1 = ninguna.
+ */
+export function openCardIndex(msgs: readonly ChatMsg[]): number {
+  const last = msgs.reduce((acc, m, i) => (m.card?.kind === 'proposal' || m.card?.kind === 'reminder' ? i : acc), -1);
+  if (last === -1) return -1;
+  return msgs.slice(last + 1).some((m) => m.from === 'laura') ? -1 : last;
+}

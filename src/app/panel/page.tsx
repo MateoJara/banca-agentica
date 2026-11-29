@@ -2,7 +2,6 @@
 // banda oscura con los controles de la demo, tres tarjetas de resumen, metas y reglas a la izquierda,
 // bitácora a la derecha. Todo sale de datos reales de la demo; lo que no existe todavía no se dibuja.
 import Link from 'next/link';
-import type { WatchEvent } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';
 import { withDemoState } from '@/lib/db/demo-state';
 import { SAMPLE_INVOICES } from '@/lib/invoices/history';
@@ -17,25 +16,10 @@ import { countPending, getBitacora, PENDING_STATUSES } from './bitacora';
 import { getDemoSnapshot } from './demo';
 import { InvoiceForm } from './InvoiceForm';
 import { hora, LogRow } from './LogRow';
-import { annualRate, capsUsage } from './overview';
+import { annualRate, capsUsage, describeEvent } from './overview';
 
 // El estado cambia con cada botón
 export const dynamic = 'force-dynamic';
-
-function describeEvent(e: WatchEvent): string {
-  switch (e.kind) {
-    case 'expense_detected':
-      return `Gasto de ${formatMoney(e.amount)} · ${hora.format(new Date(e.at))}`;
-    case 'income_detected':
-      return `Ingreso de ${formatMoney(e.amount)} · ${hora.format(new Date(e.at))}`;
-    case 'idle_balance':
-      return `Saldo quieto: ${formatMoney(e.available)} sin movimiento desde ${hora.format(new Date(e.idleSince))}`;
-    case 'fx_rate':
-      return `Dólar a ${formatMoney({ amount: e.copPerUsdt, currency: 'COLt' })} (promedio ${formatMoney({ amount: e.avg30d, currency: 'COLt' })}) · ${hora.format(new Date(e.at))}`;
-    case 'round_up_batch':
-      return `Lote de redondeo del día · ${hora.format(new Date(e.at))}`;
-  }
-}
 
 const FILTERS = [
   { key: 'todas', label: 'Todas', match: () => true },
@@ -412,7 +396,7 @@ export default async function PanelPage({
                   <ul className="mt-3 divide-y text-sm" data-testid="events">
                     {snap.events.map((e, i) => (
                       <li key={i} className="py-2.5">
-                        {describeEvent(e)}
+                        {describeEvent(e, (iso) => hora.format(new Date(iso)))}
                       </li>
                     ))}
                   </ul>

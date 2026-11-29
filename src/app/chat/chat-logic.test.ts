@@ -1,0 +1,73 @@
+// Lógica del chat web: negritas de WhatsApp, links de aprobación, viñetas y botones de las tarjetas.
+import { describe, expect, it } from 'vitest';
+import { openCardIndex, splitAgentText, splitBold } from './chat-logic';
+
+describe('splitBold', () => {
+  it('marca *negritas* como WhatsApp y deja el resto igual', () => {
+    expect(splitBold('Escribe *saldo* o *menú*')).toEqual([
+      { text: 'Escribe ', bold: false },
+      { text: 'saldo', bold: true },
+      { text: ' o ', bold: false },
+      { text: 'menú', bold: true },
+    ]);
+  });
+  it('no interpreta HTML: un <script> queda como texto', () => {
+    expect(splitBold('<script>alert(1)</script>')).toEqual([{ text: '<script>alert(1)</script>', bold: false }]);
+  });
+  it('asteriscos sueltos, vacíos o entre líneas no son negrita', () => {
+    expect(splitBold('2 * 3 = 6')).toEqual([{ text: '2 * 3 = 6', bold: false }]);
+    expect(splitBold('**')).toEqual([{ text: '**', bold: false }]);
+    expect(splitBold('*a\nb*').every((p) => !p.bold)).toBe(true);
+  });
+});
+
+describe('splitAgentText', () => {
+  it('el link de /aprobar sale como bloque aparte, y antes y después las líneas', () => {
+    const blocks = splitAgentText('Perfecto, apruébalo aquí:\n/aprobar/op-123\nEl link vence en 15 minutos.');
+    expect(blocks.map((b) => (b.kind === 'link' ? `LINK ${b.href}` : b.text))).toEqual([
+      'Perfecto, apruébalo aquí:',
+      'LINK /aprobar/op-123',
+      'El link vence en 15 minutos.',
+    ]);
+  });
+  it('también reconoce links completos (WhatsApp necesita la URL entera)', () => {
+    expect(splitAgentText('Abre https://demo.app/aprobar/op-1 ya').filter((b) => b.kind === 'link')).toHaveLength(1);
+  });
+  it('las viñetas "• " se marcan y se les quita el símbolo', () => {
+    const blocks = splitAgentText('Tus metas:\n• Viaje: 31%\n• Moto: 0%');
+    expect(blocks).toEqual([
+      { key: '0-0', kind: 'line', text: 'Tus metas:', bullet: false },
+      { key: '0-1', kind: 'line', text: 'Viaje: 31%', bullet: true },
+      { key: '0-2', kind: 'line', text: 'Moto: 0%', bullet: true },
+    ]);
+  });
+  it('quita líneas vacías de los bordes pero conserva las de en medio', () => {
+    const texts = splitAgentText('\nHola\n\nChao\n').map((b) => (b.kind === 'line' ? b.text : ''));
+    expect(texts).toEqual(['Hola', '', 'Chao']);
+  });
+  it('las claves no se repiten', () => {
+    const keys = splitAgentText('a\n/aprobar/x\nb\n/aprobar/y\nc').map((b) => b.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe('openCardIndex', () => {
+  const agente = { from: 'agente' as const };
+  const laura = { from: 'laura' as const };
+  const propuesta = { from: 'agente' as const, card: { kind: 'proposal' } };
+  const aviso = { from: 'agente' as const, card: { kind: 'reminder' } };
+  const saldo = { from: 'agente' as const, card: { kind: 'balance' } };
+
+  it('sin tarjetas de propuesta, ninguna muestra botones', () => {
+    expect(openCardIndex([agente, laura, saldo])).toBe(-1);
+  });
+  it('la última propuesta o aviso muestra botones mientras Laura no responda', () => {
+    expect(openCardIndex([propuesta, agente])).toBe(0);
+    expect(openCardIndex([propuesta, laura, agente, aviso])).toBe(3);
+    expect(openCardIndex([propuesta, saldo])).toBe(0);
+  });
+  it('si Laura escribió después, los botones se ocultan', () => {
+    expect(openCardIndex([propuesta, laura])).toBe(-1);
+    expect(openCardIndex([propuesta, laura, agente])).toBe(-1);
+  });
+});

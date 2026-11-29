@@ -1,0 +1,114 @@
+# Pruebas unitarias: análisis y resultados
+
+Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
+
+**Última corrida:** dom 29 nov 2026, en la rama `test/pruebas-faltantes` (sobre `main` en `6a34f8a`).
+
+| Resultado | Valor |
+|---|---|
+| Pruebas | **706 pasan, 0 fallan** |
+| Archivos de prueba | 71 |
+| Tiempo | unos 2 s en total (fuera de iCloud) |
+| Lint (`npm run lint`) | sin errores ni avisos |
+| Tipos (`tsc --noEmit`) | sin errores |
+| Compilación (`next build`) | correcta, 14 rutas |
+| Antes de este trabajo | 590 pruebas en 52 archivos |
+
+## Cómo correrlas
+
+```bash
+npm test
+```
+
+Lo mismo que corre el CI en cada push a `main` (lint, tipos y pruebas):
+
+```bash
+npm run check
+```
+
+Si el proyecto está en una carpeta sincronizada con iCloud (por ejemplo, el Escritorio), las pruebas se pueden
+quedar colgadas leyendo `node_modules`. Fuera de iCloud corren en unos 2 segundos.
+
+## Qué cubren, por área
+
+| Área | Archivos | Pruebas | Qué cuidan |
+|---|---|---|---|
+| `lib/agent` | 9 | 199 | Comandos del chat, explicaciones, intérprete y conversación con IA (simulada), facturas en el chat, tarjetas |
+| `lib/engine` | 15 | 105 | La plata: topes, reparto del pago, alerta del dólar, colchón, metas, redondeo, dividir la cuenta, formato y fechas de Bogotá. Incluye pruebas de propiedades con `fast-check` (1.500 casos al azar por regla) |
+| `lib/orchestrator` | 5 | 66 | Propuesta → aprobación con código → resultado, vencimientos, metas, cancelar y reenviar código |
+| `lib/rules` | 5 | 46 | Reglas editables, validación de cada campo y choques entre campos |
+| `lib/channels` | 6 | 44 | Entrada de mensajes, WhatsApp por Twilio y por Meta, firmas |
+| `app/chat` | 3 | 38 | Negritas y links del chat, botones de las tarjetas, textos de las tarjetas, voz |
+| `app/panel` | 4 | 32 | Acciones del panel, bitácora, CSV, topes y eventos del vigía |
+| `e2e` | 1 | 30 | El guion del video de punta a punta, con las cifras de pantalla |
+| `app/api` | 4 | 28 | Webhooks de WhatsApp, `/api/chat` y `/api/historial` |
+| `lib/belo` | 4 | 26 | El Belo simulado y su servidor MCP |
+| `lib/db` | 4 | 20 | Estado compartido, una Laura por sesión y el cliente de Supabase |
+| `lib/invoices` | 2 | 20 | Lectura de facturas y sus alertas |
+| `app/aprobar` | 3 | 19 | Código de 6 dígitos, reenviar, cancelar, cuenta regresiva y textos de la pantalla |
+| `lib/watcher` | 2 | 13 | Vigía y reloj simulado |
+| `lib/profiles` | 1 | 10 | Comparador de perfiles |
+| `lib/format`, `app/reglas`, `components` | 3 | 10 | Formato de dinero, guardar reglas y botón flotante del chat |
+
+## Lo que se agregó en esta ronda (116 pruebas en 19 archivos de prueba nuevos)
+
+**Fase 1. Entradas al sistema (seguridad y plata):** webhooks de Twilio y Meta (firma inválida → 403 sin ejecutar
+nada, número no vinculado, mensajes repetidos de Meta, errores internos), `/api/chat` (validación del texto y
+que un error no muestre detalles internos), `/api/historial` (CSV con BOM) y las acciones del servidor de
+`/aprobar`, `/panel` y `/reglas` (código de 6 dígitos, referencia, montos, horas, dólar, lista blanca de
+redirecciones, metas, Rechazar y guardar reglas sin dejar nada a medias).
+
+**Fase 2. Utilidades de dinero, tiempo y validación:** `engine/money` (ya no acepta "300.000" como 300 pesos ni más
+de 2 decimales), `engine/bogota` (medianoche y fin de mes en hora de Colombia), `lib/format`, reloj simulado,
+validación de `/reglas`, textos de las alertas de factura y cliente de Supabase.
+
+**Fase 3. Lógica de las pantallas:** se sacó a funciones puras, sin cambiar lo que se ve, y se probó:
+`app/chat/chat-logic.ts`, `app/chat/cards-view.ts`, `app/aprobar/[ref]/code-input.ts`, `app/aprobar/[ref]/view.ts`,
+`describeEvent` en `app/panel/overview.ts` y `components/chat-fab.ts`. Ayudas compartidas en `src/test/next-mocks.ts`.
+
+## Errores que encontraron las pruebas (y se corrigieron)
+
+1. **Firma de Twilio detrás de un túnel.** `/api/whatsapp` arma la URL pública con `x-forwarded-host`; si ese host no
+   trae puerto, se quedaba con el interno (`https://demo.example:3000/...`) y la firma nunca coincidía. Afectaba
+   pruebas con túnel (por ejemplo ngrok contra `localhost:3000`). En Vercel no se notaba. Corregido en
+   `src/app/api/whatsapp/route.ts`.
+2. **Negritas del chat.** Un texto como `*a\nb*` (asteriscos con un salto de línea en medio) se marcaba como negrita.
+   En el chat no pasaba porque se aplica línea por línea, pero ahora la función solo marca `*texto*` en una línea.
+
+## ¿Las pruebas de verdad atrapan errores?
+
+Se rompió a propósito cada protección importante, en una copia, y se comprobó que las pruebas se ponen en rojo:
+
+| Protección rota a propósito | Pruebas que fallaron |
+|---|---|
+| El webhook de Twilio deja de validar la firma | 3 |
+| Las acciones del panel redirigen a cualquier `returnTo` | 1 |
+| `/aprobar` acepta un código de 5 dígitos | 1 |
+| La plata acepta 3 decimales | 2 |
+| El reloj se puede adelantar más de 48 h | 1 |
+
+Al restaurar la copia, volvieron a pasar las 706.
+
+## Verificación en el navegador (localhost)
+
+Recorrido completo con la historia de D15: Reiniciar → ingreso de USD 1.800 → el vigía muestra el ingreso y el
+dólar a $4.200 → en el chat llega la tarjeta "Propuesta · Reparto de tu pago en dólares" con sus botones →
+"Sí, adelante" oculta los botones y muestra la tarjeta de aprobación → en `/aprobar` el código pegado con
+espacio ("493 615") llena las 6 casillas, la cuenta regresiva corre (14:59) y el botón flotante no aparece →
+"Aprobada y completada".
+
+## Lo que no tiene pruebas automáticas (y por qué)
+
+- **Pantallas dibujadas** (clics, foco de las casillas, animaciones, voz real del navegador). Necesitan
+  `@testing-library/react` y `jsdom`, que son dependencias nuevas y las aprueba Mateo (D17). Se revisan a mano.
+- **Cobertura en porcentaje.** Necesita `@vitest/coverage-v8` (otra dependencia). Hoy se mide por archivos: de 34
+  archivos sin prueba directa quedan 19, y todos son componentes de React (las pantallas, cuya lógica ya se probó
+  aparte en la fase 3), los íconos, el layout o el script de una sola vez `db/seed.ts`.
+- **Servicios reales** (Supabase, Twilio, Meta, Gemini). Las pruebas usan versiones simuladas y nunca tocan
+  producción: `vitest.config.mts` vacía las llaves de Supabase.
+
+## Siguientes pasos sugeridos
+
+1. Si Mateo aprueba las tres dependencias: pruebas de componentes para el chat y `/aprobar`, y reporte de cobertura.
+2. Una prueba con Supabase real en una base de pruebas aparte (nunca la fila de producción) para `withDemoState`
+   con `DEMO_PER_SESSION=1`.

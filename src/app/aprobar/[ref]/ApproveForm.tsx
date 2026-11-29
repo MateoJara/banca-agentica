@@ -4,6 +4,7 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Icon } from '@/components/icons';
+import { CODE_LENGTH, pasteDigits, typeDigit } from './code-input';
 
 function Submit({ ready }: { ready: boolean }) {
   const { pending } = useFormStatus();
@@ -16,7 +17,7 @@ function Submit({ ready }: { ready: boolean }) {
 }
 
 export function ApproveForm({ action }: { action: (formData: FormData) => void | Promise<void> }) {
-  const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
+  const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(''));
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const code = digits.join('');
 
@@ -25,7 +26,7 @@ export function ApproveForm({ action }: { action: (formData: FormData) => void |
   }
 
   function onChange(i: number, raw: string) {
-    const v = raw.replace(/\D/g, '').slice(-1);
+    const v = typeDigit(raw);
     setAt(i, v);
     if (v && i < 5) refs.current[i + 1]?.focus();
   }
@@ -35,11 +36,11 @@ export function ApproveForm({ action }: { action: (formData: FormData) => void |
   }
 
   function onPaste(e: ClipboardEvent<HTMLInputElement>) {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!pasted) return;
+    const next = pasteDigits(e.clipboardData.getData('text'));
+    if (!next) return;
     e.preventDefault();
-    setDigits(Array.from({ length: 6 }, (_, i) => pasted[i] ?? ''));
-    refs.current[Math.min(pasted.length, 5)]?.focus();
+    setDigits(next);
+    refs.current[Math.min(next.filter(Boolean).length, CODE_LENGTH - 1)]?.focus();
   }
 
   return (
@@ -68,7 +69,7 @@ export function ApproveForm({ action }: { action: (formData: FormData) => void |
         </div>
         <input type="hidden" name="code" value={code} />
       </fieldset>
-      <Submit ready={code.length === 6} />
+      <Submit ready={code.length === CODE_LENGTH} />
     </form>
   );
 }

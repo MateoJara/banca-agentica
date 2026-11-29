@@ -45,6 +45,12 @@ aprobada. Respaldos antes de unir: etiquetas `respaldo/*`. Para volver atrás: `
 - Pendiente antes de unir a `main`: avisar a P1 (contratos), P2 (`orchestrator`, `/reglas`, `lib/rules`) y P4
   (`/panel`, `/aprobar`, `docs/ESTADO.md`); probar con Supabase real y `DEMO_PER_SESSION=1`.
 
+## Pruebas (P3, dom 29 nov)
+706 pruebas en 71 archivos, lint, tipos y `next build` en verde (antes 590). Se agregaron pruebas a los webhooks
+de WhatsApp, `/api/chat`, `/api/historial`, las acciones de `/aprobar`, `/panel` y `/reglas`, las utilidades de
+dinero y tiempo, y la lógica de las pantallas. Encontraron y se corrigió un error en la firma de Twilio detrás de
+un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
+
 ## Qué funciona hoy (en `main`, 379 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
 - `BeloMock` con saldos, movimientos, preview, aprobación con código y estado de la operación. Tasa
