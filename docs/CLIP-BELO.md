@@ -73,3 +73,24 @@ transferencia es real."
 - Nada se confirma sin revisar la tabla de la cotización.
 - El código de Belo nunca se escribe en Claude ni en el chat, y nunca sale en el video.
 - No se sube al repo nada de la cuenta real (capturas, belotags reales, correos).
+
+## Clip grabado (dom 29, 10:07 a.m.)
+
+Mateo tiene la grabación de pantalla (2:36, fuera del repo). Transferencia real de 1.000 COLt por BELOTAG al
+compañero, sin comisión, terminada en `success`.
+
+En Belo real la aprobación no es en el teléfono: el botón "Aprobar en belo" abre una página de Belo
+(`bifrost.belo.app`) que pide un código de 6 caracteres enviado al correo. Es el mismo paso que imita
+nuestro `/aprobar`, así que en el video se pueden poner lado a lado.
+
+Cortes para el video (8 a 12 s en total, acelerado si hace falta):
+
+| Desde | Hasta | Qué se ve | Usar |
+|---|---|---|---|
+| 0:18 | 0:24 | Tarjeta de Belo "Tu agente te pide aprobar esta operación", 1.000 COLt | Sí |
+| 0:26 | 0:38 | Pestaña de GitHub y selector de cuenta de Google con el correo de Mateo | **No** (datos personales) |
+| 0:44 | 0:58 | Primer intento: se ve el código mientras se escribe | **No** |
+| 1:36 | 1:42 | Página de Belo "Tu agente te pide aprobar" (segundo intento, el bueno). Difuminar el nombre del destinatario | Sí |
+| 1:44 | 1:54 | Se escribe el código del correo | Solo con el código difuminado (o se corta) |
+| 1:56 | 1:58 | "Listo. Volvé a la conversación." | Sí |
+| 2:20 | 2:30 | Desktop: "Estado: success" | Sí, difuminando la referencia y el nombre |
