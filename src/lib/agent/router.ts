@@ -92,15 +92,18 @@ export const MENU =
   '• *aparta 200 mil para el viaje*: lo marco en tu meta\n' +
   '• *¿me alcanza para unos tenis de 280 mil?*: sin tocar tu colchón\n' +
   '• *quiero ahorrar más*, *¿en qué he gastado?*, *¿qué pagos tengo?*, *resumen*\n' +
-  '• *recuérdame pagar Netflix el 4*, *mándale 50 mil a mamá*, *reglas*, *por qué*\n' +
+  '• *mándale 50 mil a mamá* o *págale 80 mil a @tienda*: te armo el envío y lo apruebas en Belo\n' +
+  '• *divide 180 mil entre 4, pagó @sofi*: te digo cuánto te toca y te armo el pago\n' +
+  '• *recuérdame pagar Netflix el 4*: un día antes te propongo pagarlo\n' +
+  '• *reglas*, *por qué*: qué hago con tu plata y por qué\n' +
   '• *sí, adelante*, *después* o *no, gracias*: para responder a una propuesta';
 
 export const SIN_EXPLICACION = 'Todavía no te he hecho ninguna propuesta, así que no hay nada que explicar.';
 
 export const AYUDA =
-  'Soy tu agente de plata en Belo. Cuando te llega un pago te propongo cómo repartirlo, te aviso si el dólar ' +
-  'está alto, te recuerdo tus pagos y te ayudo con tus metas. Todo con las reglas que tú fijas, y nada se mueve ' +
-  'sin que lo apruebes en Belo.\n\n' +
+  'Soy Belita, tu agente de plata en Belo. Cuando te llega un pago te propongo cómo repartirlo, te aviso si el ' +
+  'dólar está alto, te ayudo con tus metas, te armo envíos y pagos a tus contactos y te propongo tus pagos fijos ' +
+  'antes de que venzan. Todo con las reglas que tú fijas, y nada se mueve sin que lo apruebes en Belo.\n\n' +
   MENU;
 
 export const NO_ENTENDI = 'Mmm, con eso no te puedo ayudar todavía, pero con esto sí. ' + MENU;
@@ -125,7 +128,15 @@ export function parseCommand(text: string | undefined): Command {
     return { type: 'balance' };
   }
   if (/^(menu|opciones|comandos|hola|buenas|inicio)$/.test(t)) return { type: 'menu' };
-  if (/^(ayuda|help|como funcionas)$/.test(t)) return { type: 'help' };
+  // "¿qué puedes hacer?" responde siempre lo mismo, sin IA: la IA a veces decía que no podía enviar ni pagar
+  if (
+    /^(ayuda|help|como funcionas|quien eres|que eres)$/.test(t) ||
+    /^(y )?(que|q) (mas )?(puedes|podes|sabes|haces|se puede)( hacer)?( por mi| con mi plata| aqui| tu)?$/.test(t) ||
+    /^(que|q) (cosas|funciones) (puedes hacer|tienes|haces)$/.test(t) ||
+    /^(que|q) (puedo|se puede) hacer (contigo|aqui|aca)$/.test(t)
+  ) {
+    return { type: 'help' };
+  }
   if (/^(mis |ver )?(metas|sobres|ahorros)$/.test(t) || t === 'como van mis metas') return { type: 'goals' };
   if (/^(mi |el |ver |dame (el |mi )?)?resumen( de (la|mi) quincena)?$/.test(t) || t === 'como me fue') return { type: 'summary' };
   // "recuérdame pagar Netflix el 4" / "recuérdame el internet cada 30" (sin monto; con monto lo entiende la IA)
@@ -274,8 +285,8 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
 
   if (deps.converse) {
     const ai = await deps.converse(msg.from, msg.text, msg.channel);
-    // "¿Quién eres?" con IA: su frase y una invitación corta, no el menú entero
-    if (ai?.command?.type === 'help' && ai.reply) return `${ai.reply}\n\nEscribe *menú* y te muestro ejemplos de lo que puedo hacer.`;
+    // "¿Quién eres?" o "¿qué puedes hacer?" con IA: la lista fija, para que no diga que no sabe enviar ni pagar
+    if (ai?.command?.type === 'help') return AYUDA;
     if (ai?.command) {
       const motor = await run(ai.command, msg, deps);
       return ai.reply ? `${ai.reply}\n\n${motor}` : motor;
@@ -303,8 +314,8 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
 }
 
 export const SALUDO =
-  '¡Hola, Laura! 👋 ¿En qué te ayudo hoy? Puedo decirte *cómo está el dólar*, cómo van tus *metas*, ' +
-  'si te *alcanza* para algo o ayudarte a *ahorrar más*.';
+  '¡Hola, Laura! 👋 Soy Belita. ¿En qué te ayudo hoy? Puedo decirte *cómo está el dólar*, cómo van tus ' +
+  '*metas*, si te *alcanza* para algo, ayudarte a *ahorrar más* o armarte un envío (*mándale 50 mil a mamá*).';
 export const ANIMO =
   'Te entiendo, Laura. Vamos por partes: escribe *resumen* para ver cómo vas esta quincena o ' +
   '*¿en qué he gastado?* para ver a dónde se fue la plata. Si quieres, ajustamos cuánto apartas con *quiero ahorrar más*.';

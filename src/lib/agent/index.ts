@@ -25,6 +25,8 @@ import { getDashboard } from '@/lib/dashboard/data';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
+import { invoiceReply } from './invoice-chat';
+import { invoiceFileReply, type Attachment } from './invoice-file';
 import { llmFromEnv } from './llm';
 import { formatMoney, handleMessage, type RouterDeps } from './router';
 
@@ -281,4 +283,24 @@ export function replyToInvoicePhoto(userId: string, photo: Photo): Promise<strin
 /** Responde un mensaje ya normalizado. `msg.from` debe ser el id de usuario (p. ej. LAURA_ID). */
 export function replyTo(msg: InboundMessage): Promise<string> {
   return handleMessage(msg, realDeps());
+}
+
+/**
+ * Responde una factura en archivo (PDF o foto) que llegó por WhatsApp, correo o el chat web: la IA la
+ * transcribe y pasa por los mismos guardianes que una factura pegada. Nunca lanza.
+ */
+export function replyToInvoiceFile(userId: string, file: Attachment): Promise<string> {
+  return invoiceFileReply(userId, file, {
+    llm,
+    analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
+    proposeTransfer: realDeps().proposeTransfer,
+  });
+}
+
+/** Una cuenta de cobro en texto que no llegó por el chat (por ejemplo, en el cuerpo de un correo). */
+export function replyToInvoiceText(userId: string, text: string): Promise<string> {
+  return invoiceReply(userId, text, {
+    analyzeInvoice: (t: string) => analyzeInvoice(t, { llm }),
+    proposeTransfer: realDeps().proposeTransfer,
+  });
 }

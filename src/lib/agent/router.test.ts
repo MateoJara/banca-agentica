@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { InboundMessage, Money } from '@/contratos';
 import {
   ALCANZA_SIN_MONTO,
+  AYUDA,
   formatMoney,
   handleMessage,
   MENU,
@@ -80,6 +81,22 @@ describe('parseCommand', () => {
   });
   it('"ayuda" es ayuda', () => {
     expect(parseCommand('Ayuda')).toEqual({ type: 'help' });
+  });
+  // Wilson preguntó esto por WhatsApp y la IA dijo que no podía enviar ni pagar: ahora es la lista fija
+  it.each(['¿Qué puedes hacer?', 'que sabes hacer', '¿Qué más puedes hacer por mí?', 'Quién eres?', 'qué puedo hacer contigo'])(
+    '"%s" es ayuda, sin IA',
+    (t) => {
+      expect(parseCommand(t)).toEqual({ type: 'help' });
+    },
+  );
+  it('la ayuda dice que es Belita y que sabe enviar, pagar y dividir', () => {
+    expect(AYUDA).toContain('Soy Belita');
+    expect(AYUDA).toMatch(/mándale 50 mil a mamá/);
+    expect(AYUDA).toMatch(/págale 80 mil a @tienda/);
+    expect(AYUDA).toMatch(/divide 180 mil entre 4/);
+  });
+  it('"págale 80 mil a @tienda" es un envío por belotag', () => {
+    expect(parseCommand('Págale 80 mil a @tienda')).toEqual({ type: 'send', amount: { amount: '80000.00', currency: 'COLt' }, contact: '@tienda' });
   });
   it.each([
     ['1', 1],

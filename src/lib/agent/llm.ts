@@ -7,8 +7,11 @@ export type LlmImage = { mimeType: string; data: string };
 
 export interface LlmClient {
   /** Devuelve el texto del modelo. Lanza error si falla o se pasa del tiempo. */
-  complete(input: { system: string; user: string; json?: boolean; timeoutMs?: number; image?: LlmImage }): Promise<string>;
+  complete(input: { system: string; user: string; json?: boolean; timeoutMs?: number; image?: LlmImage; files?: LlmFile[] }): Promise<string>;
 }
+
+/** Archivo para que el modelo lo lea (PDF o imagen de una factura), en base64. */
+export type LlmFile = { mimeType: string; data: string };
 
 export const LLM_TIMEOUT_MS = 5000;
 // Modelo fijo para que la demo no cambie sola; se puede cambiar con GEMINI_MODEL.
@@ -22,10 +25,14 @@ export class GeminiClient implements LlmClient {
     private fetchFn: typeof fetch = fetch,
   ) {}
 
-  async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS, image }: Parameters<LlmClient['complete']>[0]) {
-    // La imagen va como parte del mismo mensaje, después del texto (Gemini lee imágenes)
-    const parts: Record<string, unknown>[] = [{ text: user }];
-    if (image) parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+  async complete({ system, user, json, timeoutMs = LLM_TIMEOUT_MS, image, files = [] }: Parameters<LlmClient['complete']>[0]) {
+    // Archivos (PDF o foto del flujo #20) antes del texto, como recomienda Gemini para documentos; la foto de la
+    // factura del chat web (D22) va después del texto. Las dos son inlineData en el mismo mensaje.
+    const parts: Record<string, unknown>[] = [
+      ...files.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })),
+      { text: user },
+      ...(image ? [{ inlineData: { mimeType: image.mimeType, data: image.data } }] : []),
+    ];
     // Un solo plazo para todo, reintentos incluidos
     const deadline = Date.now() + timeoutMs;
     let lastError: Error = new Error('Gemini no respondió');

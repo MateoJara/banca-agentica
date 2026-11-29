@@ -1,9 +1,11 @@
-// Facturas en el chat (issue #20, H-40 y H-41): pegadas como texto o enviadas como foto. Aquí solo se
-// redacta la respuesta; la lectura y los guardianes son de lib/invoices y el pago, si Laura lo quiere,
-// va por el flujo de siempre: propuesta → "sí, adelante" → aprobación en Belo con código. Con alertas,
-// o sin un belotag claro, no se propone pago: solo se avisa.
+// Facturas en el chat (issue #20, H-40 y H-41): pegadas como texto, en foto desde el chat web (D22) o en
+// archivo (PDF o foto) por WhatsApp, correo y chat web (invoice-file.ts). Aquí se reconoce una cuenta de cobro
+// pegada y se redacta la respuesta; la lectura y los guardianes son de P4 (lib/invoices) y el pago, si Laura lo
+// quiere, va por el flujo de siempre: propuesta → "sí, adelante" → aprobación en Belo con código.
+// Solo se propone pagar si `safeToPay` (mismo belotag que una factura ya pagada y sin subida): con alertas, con
+// un emisor nuevo, sin belotag claro o si es el comprobante de algo ya pagado, solo se avisa.
 import type { InvoiceAnalysis } from '@/lib/invoices';
-import { isWarning } from '@/lib/invoices/alerts';
+import { formatMoney } from '@/lib/format';
 import type { Photo, PhotoAnalysis } from '@/lib/invoices/photo';
 import { invoiceCard } from './card-builders';
 import type { ChatCard } from './cards';
@@ -96,21 +98,29 @@ export const FOTO = {
 // Al leer de una foto la IA pudo confundir un número: se le pide a Laura que lo compare antes de aprobar
 export const REVISA_FOTO = 'Revisa que el monto y el belotag coincidan con tu foto antes de aprobar.';
 
-/** Respuesta para una factura ya analizada (texto o foto): avisa, o propone el pago si todo coincide. */
-async function replyForAnalysis(
+/**
+ * La respuesta para una factura ya leída: pegada, en foto del chat web o en archivo por WhatsApp o correo.
+ * Avisa, o propone el pago solo si es seguro (safeToPay). En el chat web deja además la tarjeta de la factura.
+ */
+export async function replyForAnalysis(
   userId: string,
   r: Extract<InvoiceAnalysis, { ok: true }>,
-  source: 'photo' | 'text',
-  deps: InvoiceDeps,
+  deps: Pick<InvoiceDeps, 'proposeTransfer' | 'card'>,
+  source: 'photo' | 'text' = 'text',
 ): Promise<string> {
   const head = source === 'photo' ? `📷 ${r.message}` : r.message;
-  // Un comprobante de algo ya pagado, con alertas (monto que subió, otro belotag...) o sin belotag claro:
-  // solo se cuenta o se avisa; nada se propone
-  if (r.paid || r.alerts.some(isWarning) || !r.fields.belotag || !deps.proposeTransfer) {
+  const { belotag, amount } = r.fields;
+  // Un comprobante de algo ya pagado, con alertas (subió, otro belotag...) o sin belotag: solo se cuenta o avisa
+  if (r.paid || !belotag || r.alerts.some((a) => a.kind !== 'new_issuer') || !deps.proposeTransfer) {
     deps.card?.(invoiceCard(r, source));
     return head;
   }
-  const result = await deps.proposeTransfer(userId, { type: 'send', amount: r.fields.amount, contact: r.fields.belotag });
+  // Emisor nuevo: no se propone el pago hasta que Laura confirme a quién le paga (#20)
+  if (!r.safeToPay) {
+    deps.card?.(invoiceCard(r, source));
+    return `${head}\nSi es correcto, escríbeme: *mándale ${formatMoney(amount)} a ${belotag}*`;
+  }
+  const result = await deps.proposeTransfer(userId, { type: 'send', amount, contact: belotag });
   deps.card?.(invoiceCard(r, source, result.kind === 'proposed' ? result.proposal : undefined));
   const tail = source === 'photo' && result.kind === 'proposed' ? `\n${REVISA_FOTO}` : '';
   return `${head}\n\n${transferText(result)}${tail}`;
@@ -119,7 +129,7 @@ async function replyForAnalysis(
 export async function invoiceReply(userId: string, text: string, deps: InvoiceDeps): Promise<string> {
   const r = await deps.analyzeInvoice(text);
   if (!r.ok) return `${FACTURA_ILEGIBLE} (${r.reason})`;
-  return replyForAnalysis(userId, r, 'text', deps);
+  return replyForAnalysis(userId, r, deps, 'text');
 }
 
 /** Foto de una factura (chat web): la lee la IA y sigue el mismo camino que una factura pegada. */
@@ -128,5 +138,5 @@ export async function invoicePhotoReply(userId: string, photo: Photo, deps: Invo
   const p = await deps.readPhoto(photo);
   if (!p.ok) return FOTO[p.reason];
   if (!p.analysis.ok) return FOTO.cannot_parse;
-  return replyForAnalysis(userId, p.analysis, 'photo', deps);
+  return replyForAnalysis(userId, p.analysis, deps, 'photo');
 }

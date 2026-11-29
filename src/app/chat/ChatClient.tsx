@@ -104,6 +104,7 @@ export function ChatClient() {
   const dictation = useDictation(setText);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   // Baja al último mensaje moviendo solo la lista: scrollIntoView movía también la página entera
   useEffect(() => {
@@ -279,6 +280,33 @@ export function ChatClient() {
       setReadingPhoto(false);
       if (cameraRef.current) cameraRef.current.value = '';
       if (galleryRef.current) galleryRef.current.value = '';
+    }
+  }
+
+  // Factura en PDF o foto: va al mismo flujo que por WhatsApp o correo (la IA la lee y pasa por los guardianes)
+  async function sendFile(file: File | undefined) {
+    if (!file || sending) return;
+    dictation.stop();
+    stopSpeaking();
+    setMsgs((m) => [...m, { from: 'laura', text: `[archivo: ${file.name}]`, at: new Date().toISOString() }]);
+    setSending(true);
+    sendingRef.current = true;
+    const reply = (text: string, error = false, card?: ChatCard) =>
+      setMsgs((m) => [...m, { from: 'agente', text, at: new Date().toISOString(), error, card }]);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/chat', { method: 'POST', body: form });
+      const data = (await res.json()) as { reply?: string; error?: string; ids?: number[]; card?: ChatCard };
+      for (const id of data.ids ?? []) seenRef.current.add(id);
+      if (data.reply) reply(data.reply, false, data.card);
+      else reply(data.error ?? 'Algo salió mal.', true);
+    } catch {
+      reply('No hay conexión. Intenta de nuevo.', true);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+      if (fileRef.current) fileRef.current.value = '';
     }
   }
 
@@ -469,7 +497,7 @@ export function ChatClient() {
             <label htmlFor="msg" className="sr-only">
               Mensaje
             </label>
-            {/* Foto de una factura: cámara del celular o galería. En el computador, "Tomar foto" abre los archivos */}
+            {/* Factura en foto (cámara o galería, por /api/chat/foto) o en PDF (por /api/chat, flujo del equipo #20) */}
             <input
               ref={cameraRef}
               type="file"
@@ -508,7 +536,7 @@ export function ChatClient() {
                 aria-label="Foto de una factura"
                 className="belo-pop absolute bottom-full left-3 z-20 mb-2 w-64 overflow-hidden rounded-2xl border bg-belo-card p-1 shadow-xl shadow-black/40 sm:left-4"
               >
-                <p className="px-3 pb-1 pt-2 text-xs text-belo-muted">Lee una cuenta de cobro desde una foto</p>
+                <p className="px-3 pb-1 pt-2 text-xs text-belo-muted">Lee una cuenta de cobro desde una foto o un PDF</p>
                 <button
                   type="button"
                   role="menuitem"
@@ -524,6 +552,17 @@ export function ChatClient() {
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold hover:bg-belo-violet-soft"
                 >
                   <Icon name="image" size={17} className="text-belo-violet-text" /> Elegir de la galería
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setPhotoMenu(false);
+                    fileRef.current?.click();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold hover:bg-belo-violet-soft"
+                >
+                  <Icon name="receipt" size={17} className="text-belo-violet-text" /> Subir un PDF
                 </button>
                 <p className="px-3 pb-2 pt-1 text-[11px] text-belo-muted">También puedes pegar o arrastrar la imagen aquí.</p>
               </div>
@@ -544,6 +583,15 @@ export function ChatClient() {
                 <Icon name="mic" size={18} />
               </button>
             )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/pdf"
+              className="hidden"
+              aria-hidden="true"
+              tabIndex={-1}
+              onChange={(e) => void sendFile(e.target.files?.[0])}
+            />
             <input
               ref={inputRef}
               id="msg"

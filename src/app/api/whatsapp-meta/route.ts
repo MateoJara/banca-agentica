@@ -3,10 +3,13 @@
 // POST: firma X-Hub-Signature-256 inválida → 403. Válida → 200 de inmediato, y el mensaje se procesa
 // después (after) con el mismo flujo que el chat web: vigía + pipeline + router, dentro de withDemoState.
 // La respuesta sale por la Graph API. Solo el número vinculado de Laura da órdenes.
+// Un documento o una foto (factura) se descarga de Meta y se lee con IA (lib/agent/invoice-file).
 import { after } from 'next/server';
 import { LAURA_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
+import { isSupportedFile, type Attachment } from '@/lib/agent/invoice-file';
 import {
+  downloadMetaMedia,
   isValidMetaSignature,
   metaConfigFromEnv,
   parseCloudWebhook,
@@ -18,6 +21,8 @@ import { withDemoState } from '@/lib/db/demo-state';
 // Meta reintenta si no respondemos 200: no procesar dos veces el mismo mensaje (por instancia)
 const globalForMeta = globalThis as unknown as { metaSeen?: Set<string> };
 const seen = (globalForMeta.metaSeen ??= new Set<string>());
+
+const LEYENDO = 'Recibí tu archivo. Lo estoy leyendo, dame unos segundos…';
 
 export async function GET(req: Request) {
   const challenge = verifyWebhook(new URL(req.url).searchParams, process.env.META_WEBHOOK_VERIFY_TOKEN);
@@ -50,9 +55,14 @@ export async function POST(req: Request) {
     const sender = new WhatsAppCloudSender(config);
     const to = process.env.LAURA_PHONE ?? '';
     after(async () => {
-      for (const { msg } of nuevos) {
+      for (const { msg, media } of nuevos) {
         try {
-          const { reply } = await withDemoState(() => processInbound(msg));
+          // Factura en PDF o foto: se avisa que se está leyendo (la IA tarda unos segundos)
+          const file: Attachment | undefined = media
+            ? { mimeType: media.mimeType, filename: media.filename, load: () => downloadMetaMedia(config, media.mediaId) }
+            : undefined;
+          if (file && isSupportedFile(file.mimeType)) await sender.send(to, LEYENDO).catch(() => {});
+          const { reply } = await withDemoState(() => processInbound(msg, undefined, file));
           await sender.send(to, reply);
         } catch (err) {
           console.error('[api/whatsapp-meta]', err instanceof Error ? err.message : err);
