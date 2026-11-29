@@ -99,7 +99,15 @@ export const simulateInputSchema = z.object({
   amount: z.string().trim().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Monto inválido: usa solo números, p. ej. 45000'),
   currency: z.enum(['COLt', 'USDT']).default('COLt'),
   description: z.string().trim().max(60).optional(),
+  counterparty: z.string().trim().regex(/^@[a-z0-9._-]{2,30}$/).optional(),
 });
+
+// El pago del cliente de Francisco (paso 1 de la demo o el panel con "Pago Northwind") llega de @northwind, como en su
+// historial de ejemplo: así el historial por persona lo cuenta.
+function counterpartyFor(p: z.output<typeof simulateInputSchema>): string | undefined {
+  if (p.counterparty) return p.counterparty;
+  return p.kind === 'income' && /northwind/i.test(p.description ?? '') ? '@northwind' : undefined;
+}
 export type SimulateInput = z.input<typeof simulateInputSchema>;
 
 // Crea un movimiento en el mock (mueve el saldo) y corre el vigía
@@ -113,6 +121,7 @@ export async function simulateTransaction(input: SimulateInput): Promise<WatchEv
     direction: parsed.kind === 'expense' ? 'out' : 'in',
     amount: { amount: new Decimal(parsed.amount).toFixed(2), currency: parsed.currency as Currency },
     description: parsed.description || (parsed.kind === 'expense' ? 'Gasto simulado' : 'Ingreso simulado'),
+    counterparty: counterpartyFor(parsed),
     at: nowIso(),
   });
   return runWatcher();

@@ -5,6 +5,9 @@ import type { OpStatus } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';
 import { rejectProposalAction } from './actions';
 import { RULE_LABEL, statusLabel, type LogEntry } from './bitacora';
+import { hora, when } from './log-time';
+
+export { hora };
 
 export const STATUS_CHIP: Record<OpStatus, string> = {
   proposed: 'belo-chip',
@@ -16,15 +19,6 @@ export const STATUS_CHIP: Record<OpStatus, string> = {
   rejected: 'belo-chip belo-chip-error',
   blocked: 'belo-chip belo-chip-error',
 };
-
-export const hora = new Intl.DateTimeFormat('es-CO', {
-  timeZone: 'America/Bogota',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
 
 export function LogRow({
   entry: { proposal: p, operation: op },
@@ -50,7 +44,7 @@ export function LogRow({
       </div>
       <p className="mt-1 font-mono text-xs text-belo-muted">{p.calculation}</p>
       <p className="mt-1 text-xs text-belo-muted">
-        Queda {formatMoney(p.balanceAfter)} · {waiting ? 'vence' : 'registrada'} {hora.format(new Date(waiting ? p.expiresAt : (op?.updatedAt ?? p.expiresAt)))}
+        Queda {formatMoney(p.balanceAfter)} · {when(p, op, waiting)}
         {op && !op.beloRef.startsWith('sobre-') && ` · Belo ${op.beloRef}`}
       </p>
       {status === 'awaiting_approval' && op && (

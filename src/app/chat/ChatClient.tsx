@@ -199,7 +199,7 @@ export function ChatClient() {
 
   // D33: vaciar la conversación con el botón. Pregunta antes; no toca la plata ni las propuestas.
   async function clearChat() {
-    if (!window.confirm('¿Vaciar la conversación con Belita? Tu plata, tus reglas y tus propuestas siguen igual.')) return;
+    if (!window.confirm('¿Vaciar la conversación con Belita? En la demo publicada la conversación es compartida: se vacía para todos. La plata, las reglas y las propuestas siguen igual.')) return;
     try {
       const res = await fetch('/api/chat', { method: 'DELETE' });
       if (!res.ok) throw new Error(String(res.status));

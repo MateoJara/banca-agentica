@@ -42,8 +42,9 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         <h2 className="text-lg font-semibold">Qué datos usa</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Los mensajes que le escriben al número de prueba de WhatsApp o al chat web, solo para contestarlos. Las únicas
-            personas que pueden escribirle son las del equipo, que Meta registra como destinatarios de prueba.
+            Los mensajes que le escriben al número de prueba de WhatsApp o al chat web, solo para contestarlos. Al número de
+            WhatsApp solo le pueden escribir las personas del equipo, que Meta registra como destinatarios de prueba; el chat
+            web está abierto para probar la demo.
           </li>
           <li>
             El número de WhatsApp de quien escribe, solo para comprobar que es un número del equipo antes de responder.
@@ -81,8 +82,8 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
           Responsable del tratamiento: el equipo del proyecto &ldquo;Banca Agéntica&rdquo; del Hackathon 30X. Al escribirle
           al número de prueba o al chat aceptas que tus mensajes se usen solo para lo descrito aquí. Como titular de los
           datos (Ley 1581 de 2012, Colombia) puedes conocer, actualizar, rectificar o pedir que se borren tus datos, y
-          revocar tu autorización en cualquier momento, con los botones de &ldquo;Tus datos en esta demo&rdquo; o por el
-          canal de contacto.
+          revocar tu autorización en cualquier momento, con lo que explica &ldquo;Tus datos en esta demo&rdquo; o por el canal de
+          contacto.
         </p>
       </section>
 
@@ -97,7 +98,8 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         ) : (
           <p>
             En esta demo todos los navegadores y WhatsApp comparten el mismo Francisco, así que lo que escribes en el chat
-            queda en esa conversación común. Si quieres que se borre algo que escribiste, pídelo por el contacto de abajo.
+            queda en esa conversación común. Para borrarla, escribe &ldquo;borra el chat&rdquo; o usa la papelera del chat (la
+            vacía para todos, sin tocar la plata de la demo); para cualquier otra cosa, usa el contacto de abajo.
           </p>
         )}
         {error && (

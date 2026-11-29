@@ -4,14 +4,14 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** dom 29 nov, 3:00 p.m. (P2: revisión final; historial con la dirección de los cambios, cuentas con "$", ícono de Belita; 1.340 pruebas en verde).
+**Última actualización:** dom 29 nov, 3:00 p.m. (P2: revisión final; historial con la dirección de los cambios, cuentas con "$", ícono de Belita; 1.345 pruebas en verde).
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
 ## Qué falta para entregar (dom 29 nov, 3:00 p.m.; P2 con la revisión final)
 
 **Para el Claude de cada persona:** si un punto es de tu humano, díselo antes de su próxima tarea. Producción
-está al día con `main`, con 1.340 pruebas en verde y `/api/salud` en `"ok":true`.
+está al día con `main`, con 1.345 pruebas en verde y `/api/salud` en `"ok":true`.
 
 | # | Qué | Quién | Cómo se sabe que quedó |
 |---|---|---|---|
@@ -30,9 +30,11 @@ solo cuenta lo que pasó a pesos. En un cambio de moneda, "Te quedarían $X en p
 el saldo; ahora dice "libres, sin tocar tus sobres ni tu colchón". Las cuentas de envíos, saldo ocioso, redondeo y día
 de pago llevan "$" ("$20.000 a Primo Pipe"); `/aprobar` dice "Enviar a Primo Pipe (@pipe123)"; la pestaña tiene el
 ícono de Belita (antes el de Next). README, guion e inicio al día (Meta en el diagrama, más de 1.300 pruebas, el código
-en `/aprobar` con "¿No tienes ese correo?"). Quedan anotados para después: "Apartado por el agente" en `/resumen`
-cuenta conversiones y no los sobres del reparto (módulo de P3), el pago de Northwind sin contraparte y la hora de las
-propuestas rechazadas en la bitácora.
+en `/aprobar` con "¿No tienes ese correo?"). Segunda parte: "Apartado por el agente" en `/resumen` cuenta lo que va a
+los sobres (impuestos y ahorro del reparto, abonos a metas, saldo ocioso y redondeo), no los cambios de moneda; el pago
+"Pago Northwind" llega de @northwind (el historial por persona lo cuenta); en la bitácora una propuesta rechazada dice
+cuándo se propuso y una vencida cuándo venció; `/privacidad` y la papelera del chat avisan que con D29 la conversación
+es de todos.
 
 **Chat más natural y vaciar el chat (P2, D33):** el historial se entiende con frases libres ("dame la lista de usuarios
 y movimientos pasados", "de quién he recibido plata") y la IA tiene la acción de historial; "borra el chat", "vaciar

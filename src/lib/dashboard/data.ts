@@ -11,6 +11,7 @@ import { getAssignments, getCategories } from './category-store';
 import { buildDashboard } from './summary';
 import { EXAMPLE_UNTIL, syncHistory } from './sync';
 import type { Dashboard, DashTx } from './types';
+import type { Money } from '@/contratos';
 
 // Si la regla del reparto no dice cuánto es para el mes, se usa lo mismo que el seed de Francisco
 const DEFAULT_BUDGET = '3000000';
@@ -55,14 +56,18 @@ export async function getDashboard(userId: string): Promise<Dashboard> {
   const belo = getBelo();
   const fx = await belo.getFxRate(userId).catch(() => null);
   const rate = fx?.copPerUsdt ?? '4000';
-  // Lo que el agente apartó o movió con aprobación (sobres y conversiones), en pesos
+  // Lo que el agente apartó con aprobación, en pesos: lo mismo que el orquestador abona a los sobres (creditFor).
+  // Del reparto del pago cuentan impuestos y ahorro, no lo que pasa a pesos para el mes; un envío o un cambio de
+  // moneda pedido por Francisco o por la alerta del dólar no es ahorro.
   const savedByAgent = getOrchestrator()
     .listLog(userId)
     .filter(({ operation }) => operation?.status === 'success')
     .reduce((acc, { proposal: p }) => {
-      if (p.action === 'transfer_belotag') return acc; // un envío a otra persona no es ahorro
-      const cop = p.amount.currency === 'USDT' ? new Decimal(p.amount.amount).times(rate) : new Decimal(p.amount.amount);
-      return acc.plus(cop);
+      const set = (m: Money) => (m.currency === 'USDT' ? new Decimal(m.amount).times(rate) : new Decimal(m.amount));
+      if (p.envelopes?.length) return p.envelopes.reduce((a, e) => a.plus(set(e.amount)), acc);
+      if (p.action === 'transfer_belotag') return acc;
+      if (p.action === 'convert' && !p.to?.envelopeId && (p.ruleType === 'manual_transfer' || p.ruleType === 'fx_alert')) return acc;
+      return acc.plus(set(p.amount));
     }, new Decimal(0));
 
   const split = franciscoRules(userId).find((r) => r.type === 'income_split');
