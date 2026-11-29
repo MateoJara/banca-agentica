@@ -566,7 +566,7 @@ Hay cinco mini-sprints, desde el sábado a la 1:45 p.m. hasta el envío del domi
 
 ## 11. Experiencia, demo y pitch
 
-La entrega es un video de 3 minutos o menos, con el problema, la solución y para quién es, contado por los integrantes y con clips cortos del producto funcionando. El guion completo con tiempos está en `docs/GUION.md`.
+La entrega es un video de 3 minutos o menos, con el problema, la solución y para quién es, contado por los integrantes y con clips cortos del producto funcionando. Desde la versión 5 el guion dura 2:00 y sigue la plantilla de la mentoría de 30X: hook y problema (20 s), qué construimos (20 s), demo (50 s), tecnología y por qué importa (10 s), equipo, qué sigue y cierre (20 s). El guion completo con tiempos, las preguntas que pueden hacer y el respaldo de 3:00 están en `docs/GUION.md`.
 
 **Flujo principal pulido (lo que sale en cámara).**
 

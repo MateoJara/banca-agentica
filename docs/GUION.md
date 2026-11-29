@@ -1,50 +1,75 @@
-# Guion del video (pitch + demo) · máximo 3:00
+# Guion del video (pitch + demo) · 2:00 (máximo permitido 3:00)
 
 Formato pedido: video de 3 minutos o menos, con el problema, la solución, a quién sirve, speech de
-los integrantes y demostraciones cortas. Dirige P4. La entrega se aplazó a las 5:00 p.m. del domingo:
-clips de la demo hasta las 12:30 p.m., edición y dos ensayos hasta las 2:30 p.m., envío a las 4:00 p.m.
+los integrantes y demostraciones cortas. Dirige P4. Envío a las 4:00 p.m. del domingo (entrega a las 5:00 p.m.).
+
+**Versión 5 (dom 29 nov, tarde): 2 minutos con la plantilla de la mentoría de 30X.** En la mentoría del
+hackathon (Angela O, "Tienes 2 minutos") la estructura recomendada es: hook y problema (20 s), qué
+construiste (20 s), demo (50 s), tech stack y por qué importa (10 s), equipo, qué sigue y cierre (20 s).
+Este guion la sigue. La versión de 3:00 (4.1) queda abajo como respaldo, con los mismos clips.
+Lo que cambió frente a la 4.1:
+- Abre con una pregunta y un dato, no con una explicación.
+- "Qué construimos" en una frase, con lo que nos hace distintos, antes de la demo.
+- La demo son tres momentos (pago, dólar, "como a un amigo"), sin recordatorio del internet ni "metas".
+- El bloque técnico dice por qué Belo debería seguirlo después del hackathon.
+- El cierre dice qué sigue y termina con una invitación a probarlo.
 
 Reglas del texto (de `docs/GUIA-CLAUDE.md`): frases llanas, sin listas en el discurso, sin
-"no es X sino Y" y sin frases-eslogan de remate. Pasarlo por `humanizer` antes de grabar.
+"no es X sino Y" y sin frases-eslogan de remate. Unas 2,5 palabras por segundo: 20 s son unas 50 palabras.
+Las cifras de pantalla son las que comprueba `src/e2e/guion.test.ts`; si está en verde, la demo da estos números.
 
-**Versión 4.1 (dom 29 nov, 12:15 p.m., revisión de producción).** Belita se nombra en lo que se dice (0:15, 0:35, 1:05 y cierre), "más de 1.200 pruebas" (eran 910) y el contacto del teléfono es "Belita". En la web el chat ya se llama "Belita · tu agente de ahorro" y las propuestas dicen que vencen en "hora de la demo". Grabar el reparto aprobándolo antes de subir el dólar (es el orden del guion).
+## Reparto (2:00)
 
-**Versión 4 (dom 29 nov, 11:30 a.m., D27).** El personaje es Francisco (antes Laura) y el agente se presenta como Belita. Los textos de esta página ya están en masculino. Si algún clip grabado antes muestra o dice "Laura", se vuelve a grabar; el número de prueba de Meta no deja poner foto ni nombre, así que en el teléfono el contacto se guarda como "Belita".
-
-**Versión 3 (dom 29 nov, mañana).** Aplica los consejos de `docs/PLAN-DOMINGO.md`: el agente escribe cuando pasa algo, se dicen las 910 pruebas y el bloque de Belo cuenta con honestidad que la demo usa un Belo simulado. Texto revisado con `humanizer`. El chat se graba en WhatsApp (número de prueba de Meta, guardado en el teléfono como "Belita"); el chat web queda de respaldo.
-
-**Versión 2 (sáb 28 nov, noche, rediseño D15).** Francisco trabaja remoto y le pagan en dólares. Las
-cifras de pantalla son las que comprueba `src/e2e/guion.test.ts` paso a paso; si esa prueba está en
-verde, la demo da exactamente estos números. Cada bloque cabe en su tiempo leyendo a ritmo normal
-(unas 2,5 palabras por segundo). La versión 1 (saldo ocioso cada 4 h) quedó reemplazada.
-
-## Reparto
-
-| Rol | Quién | Bloques |
+| Bloque | Tiempo | Quién |
 |---|---|---|
-| P4 Panel y pitch | Juan Felipe | 0:00-0:35 (problema y Francisco) |
-| P3 Conversación | Wilson | 0:35-1:05 y 1:55-2:15 (el pago que llega y la conversación) |
-| P2 Motor y orquestador | Jose | 1:05-1:55 (aprobación y alerta de tasa) |
-| P1 Plataforma y Belo | Mateo | 2:15-2:40 (Belo real y arquitectura) |
-| Todos | Equipo | 2:40-3:00 (cierre) |
+| Hook y problema | 0:00-0:20 | P4 Juan Felipe |
+| Qué construimos | 0:20-0:40 | P3 Wilson |
+| Demo | 0:40-1:30 | P2 Jose (voz) sobre los clips |
+| Tecnología y por qué importa | 1:30-1:40 | P1 Mateo |
+| Equipo, qué sigue y cierre | 1:40-2:00 | Todos (Mateo dice la última frase) |
 
-Daniel: [por confirmar] qué hace en cámara (puede ir en el cierre o grabar la pantalla).
+Daniel: [por confirmar] en el cierre o grabando la pantalla.
 
-## Guion
+## Guion (2:00)
 
 | Tiempo | Quién | En pantalla | Lo que se dice | Criterio que suma |
 |---|---|---|---|---|
-| 0:00-0:15 | P4 | Cara a cámara; luego un teléfono con WhatsApp | "Si te pagan en dólares, cada mes tienes que decidir cuánto cambiar, cuánto guardar para impuestos y qué pagar primero. Casi todos lo resuelven cambiando todo de una vez." | Presentación |
-| 0:15-0:35 | P4 | Francisco (ilustración o foto genérica). En "con reglas que él fija", 6 a 8 s de `/reglas` en el teléfono, bajando hasta "Lo que el agente no hace" (toma C0, sin narración nueva) | "Él es Francisco. Trabaja remoto para una empresa de afuera y le pagan en dólares a su Belo. Vive en WhatsApp. Para él hicimos a Belita, una agente que le ayuda con esas decisiones desde WhatsApp, con reglas que él fija." | Impacto |
-| 0:35-1:05 | P3 | C1 "saldo" y C2a: en el panel llega el pago de USD 1.800. En el chat, el reparto (ver tabla de abajo) | "Belita le escribe cuando pasa algo que le importa, por ejemplo cuando le llega el pago. Le propone apartar una parte para impuestos y otra para ahorro, que se quedan en dólares, y cambiar a pesos solo lo que necesita para el mes. Lo demás queda libre para cambiarlo cuando convenga." | Impacto, innovación |
-| 1:05-1:30 | P2 | C2b: "sí, adelante" → link → pantalla tipo Belo con el código del correo → "Hecho" en el chat → "metas" | "Él le responde «sí, adelante», como le respondería a un amigo. Belita le manda el link de Belo y él aprueba con el código que le llega al correo. El código nunca pasa por el chat y nada se mueve sin su aprobación." | Control humano |
-| 1:30-1:55 | P2 | C3: en el panel el dólar sube a $4.200. Llega la alerta. "dale" → aprobación | "Más tarde el dólar sube por encima del promedio del mes. El agente le avisa una sola vez y le muestra cuánto más recibiría si cambia la mitad de lo que tiene libre. También le dice que no sabe si va a seguir subiendo." | Transparencia, innovación |
-| 1:55-2:15 | P3 | C4: "¿me alcanza para unos tenis de 280 mil?" (o la frase libre si Gemini está activo) y C5: el recordatorio del internet | "Puede escribirle como quiera. Si le cuenta que anda antojado de unos tenis, el agente le dice cuánto le queda sobre su colchón. Las cifras las pone siempre el motor y la IA solo conversa. Un día antes de que venza el internet, se lo recuerda." | Innovación, reglas claras |
-| 2:15-2:40 | P1 | C6: el diagrama del README; luego el clip de Belo real (`video/clip-belo-10s.mp4`, 10 s) al lado de nuestro `/aprobar`, para que se vea que la aprobación con código es la misma. Termina en "más de 1.200 pruebas" sobre el repo | "La demo corre sobre un Belo simulado que habla el MCP de Belo, con las mismas herramientas para consultar, cotizar y confirmar. Para comprobarlo, hicimos una transferencia con una cuenta real: se aprueba con un código del correo, igual que en la demo, y la plata llegó. Por dentro hay más de 1.200 pruebas automáticas, montos con decimales exactos y topes diarios y mensuales." Si se quita el clip, se quita la segunda frase. | Viabilidad de implementación y técnica |
-| 2:40-3:00 | Todos | Equipo en cuadro; logo, URL de la demo y del repo | "Somos Piedra-hito. Belita le propone y Francisco decide qué hacer con cada dólar: aprueba cada movimiento en Belo. El código y la demo están en los links. Gracias." | Presentación |
+| 0:00-0:20 | P4 | Cara a cámara; a los 8 s, un teléfono que recibe "¡Te llegó tu pago de USD 1.800!" | "¿Qué haces con tu sueldo cuando te llega en dólares? En Colombia, los salarios que llegan de empresas de afuera casi se multiplicaron por seis en una década. Y casi todos hacen lo mismo: el día del pago cambian todo a pesos, a la tasa que haya, y la renta y el ahorro quedan para después." | Presentación, impacto |
+| 0:20-0:40 | P3 | Francisco (ilustración) y el chat de Belita en WhatsApp; 4 s de `/reglas` hasta "Lo que el agente no hace" (C0) | "Construimos a Belita, una agente en WhatsApp que reparte tu pago en dólares apenas llega: impuestos y ahorro se quedan en dólares y a pesos pasa solo lo del mes. Lo distinto es que ella te escribe en el momento justo y tú apruebas cada movimiento en Belo, con tu código." | Impacto, innovación |
+| 0:40-1:05 | P2 | C2a y C2b: llega el pago de USD 1.800, el reparto con la cuenta, "sí, adelante", link, pantalla de aprobación con el código del correo, "Hecho" | "Este es Francisco. Le llega su pago y Belita le escribe primero, con el reparto y la cuenta. Él responde «sí, adelante», abre el link y aprueba en Belo con el código que le llega al correo. El código nunca pasa por el chat." | Control humano, transparencia |
+| 1:05-1:20 | P2 | C3: el dólar sube a $4.200, llega la alerta, "dale" | "Más tarde el dólar sube. Belita le avisa una sola vez, le dice cuánto más recibe si cambia la mitad de lo libre y que no sabe si va a seguir subiendo." | Transparencia, innovación |
+| 1:20-1:30 | P2 | C4: "ando antojado de unos tenis de 280 lucas" y la respuesta con la cifra del motor | "Y le escribe como a un amigo. La IA conversa; las cifras las pone el motor." | Innovación, reglas claras |
+| 1:30-1:40 | P1 | El diagrama del README y 3 s del clip de Belo real (`video/clip-belo-10s.mp4`) | "Belita habla con Belo por su MCP, con sus mismas herramientas, y la aprobación queda en Belo. Lo probamos con una cuenta real." | Viabilidad técnica y de implementación |
+| 1:40-2:00 | Todos | Equipo en cuadro; logo, URL de la demo y del repo | "Somos Piedra-hito: [una frase de quiénes somos y por qué nosotros, por confirmar]. Lo siguiente es conectar a Belita a cuentas reales de Belo y probarla con quienes cobran en dólares. Si a Francisco le sirve, le sirve a cada colombiano que cobra afuera. Pruébenla en el link." | Presentación |
 
-Si sobra tiempo, en 1:55-2:15 se puede mostrar el **resumen** de la quincena (C7). Si falta, se corta
-primero el recordatorio del internet y después la frase de "metas" en 1:05-1:30.
+Si sobra tiempo: "por qué" después de los tenis (C4) o el resumen de la quincena (C7). Si falta: se corta
+primero la frase de los tenis y después "Lo probamos con una cuenta real".
+
+**Fuente del dato del hook:** [Portafolio, "Salarios que llegan del exterior casi se sextuplicaron en una
+década"](https://www.portafolio.co/economia/empleo/salarios-que-llegan-del-exterior-casi-se-sextuplicaron-en-una-decada-asi-va-el-auge-del-trabajo-internacional-497392)
+(2014 a 2024). Si alguien pregunta, se cita así; no se dice una cifra de personas, porque no encontramos una oficial.
+
+## Preguntas que pueden hacer (respuestas de una frase)
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Usa Belo de verdad? | La demo usa un Belo simulado que habla el MCP de Belo con sus mismas herramientas; hicimos una transferencia real por el MCP y la aprobación con código es la misma. Pasar a Belo real es cambiar el transporte y el token (D14). |
+| ¿Qué pasa si la IA se equivoca con un monto? | La IA nunca pone cifras: las calcula un motor con decimales exactos y, si la IA escribe un número, su frase se descarta. Además todo se aprueba en Belo con el código. |
+| ¿Puede mover plata sin permiso? | No. Solo propone; la propuesta vence a los 15 minutos, hay topes al día y al mes, y el código de Belo solo se escribe en Belo. |
+| ¿Por qué el dólar y no "ahorrar en pesos"? | A Francisco le pagan en dólares; la decisión difícil es cuánto cambiar y cuándo. Belita deja impuestos y ahorro en dólares y cambia solo lo del mes. |
+| ¿Da consejos de inversión? | No. Compara la tasa de hoy con el promedio del mes y dice que no sabe si va a seguir subiendo. |
+| ¿Por qué le sirve a Belo? | Más saldo que se queda en Belo (USDT y COLt rinden), más conversiones y pagos por belotag dentro de Belo, y un canal (WhatsApp) donde el usuario ya está. |
+| ¿Y la privacidad? | Datos ficticios, política de privacidad publicada y limpieza de la app de Meta y la base a más tardar el 3 de diciembre. |
+| ¿Cómo lo probamos? | En el chat web, con "Prueba la demo en 4 pasos". Hay más de 1.200 pruebas automáticas y una que recorre este guion paso a paso. |
+
+## Antes de grabar y presentar (tips de la mentoría y del equipo)
+
+- [ ] Ensayar con cronómetro hasta que suene natural; dos pasadas completas antes de editar.
+- [ ] Grabar el backup de la demo (pantalla con QuickTime o similar) por si falla el wifi o WhatsApp.
+- [ ] Visuales simples: poco texto en pantalla, nada de párrafos.
+- [ ] El primer plano a cámara con energía; los nervios son normales.
+- [ ] README con links a la demo y al repo (ya están arriba del README).
+- [ ] Revisar que nada diga "Laura" y que el agente se llame Belita.
 
 ## Lo que sale en pantalla (para quien graba y edita)
 
@@ -84,5 +109,50 @@ Si alguien dice una cifra en voz, que sea una de esta tabla.
 - [ ] Extra si hubo tiempo: C7 "resumen", "mándale 50 mil a mamá" o la factura con alerta (`/panel` → "Probar una factura" → "Sube 35%").
 
 ## Ensayo
-Dos pasadas cronometradas antes de editar. Si el corte pasa de 3:00, se recorta primero el
-recordatorio del internet (C5) y después la frase de "metas".
+Dos pasadas cronometradas antes de editar. Meta: 2:00 con la versión 5. Si pasa de 2:00, se corta primero
+la frase de los tenis y después "Lo probamos con una cuenta real". El límite duro es 3:00.
+
+## Respaldo: versión de 3:00 (4.1)
+
+Si el equipo prefiere usar los 3 minutos completos. Mismos clips y cifras.
+
+### Reparto (3:00)
+
+| Rol | Quién | Bloques |
+|---|---|---|
+| P4 Panel y pitch | Juan Felipe | 0:00-0:35 (problema y Francisco) |
+| P3 Conversación | Wilson | 0:35-1:05 y 1:55-2:15 (el pago que llega y la conversación) |
+| P2 Motor y orquestador | Jose | 1:05-1:55 (aprobación y alerta de tasa) |
+| P1 Plataforma y Belo | Mateo | 2:15-2:40 (Belo real y arquitectura) |
+| Todos | Equipo | 2:40-3:00 (cierre) |
+
+Daniel: [por confirmar] qué hace en cámara (puede ir en el cierre o grabar la pantalla).
+
+### Guion (3:00)
+
+| Tiempo | Quién | En pantalla | Lo que se dice | Criterio que suma |
+|---|---|---|---|---|
+| 0:00-0:15 | P4 | Cara a cámara; luego un teléfono con WhatsApp | "Si te pagan en dólares, cada mes tienes que decidir cuánto cambiar, cuánto guardar para impuestos y qué pagar primero. Casi todos lo resuelven cambiando todo de una vez." | Presentación |
+| 0:15-0:35 | P4 | Francisco (ilustración o foto genérica). En "con reglas que él fija", 6 a 8 s de `/reglas` en el teléfono, bajando hasta "Lo que el agente no hace" (toma C0, sin narración nueva) | "Él es Francisco. Trabaja remoto para una empresa de afuera y le pagan en dólares a su Belo. Vive en WhatsApp. Para él hicimos a Belita, una agente que le ayuda con esas decisiones desde WhatsApp, con reglas que él fija." | Impacto |
+| 0:35-1:05 | P3 | C1 "saldo" y C2a: en el panel llega el pago de USD 1.800. En el chat, el reparto (ver tabla de abajo) | "Belita le escribe cuando pasa algo que le importa, por ejemplo cuando le llega el pago. Le propone apartar una parte para impuestos y otra para ahorro, que se quedan en dólares, y cambiar a pesos solo lo que necesita para el mes. Lo demás queda libre para cambiarlo cuando convenga." | Impacto, innovación |
+| 1:05-1:30 | P2 | C2b: "sí, adelante" → link → pantalla tipo Belo con el código del correo → "Hecho" en el chat → "metas" | "Él le responde «sí, adelante», como le respondería a un amigo. Belita le manda el link de Belo y él aprueba con el código que le llega al correo. El código nunca pasa por el chat y nada se mueve sin su aprobación." | Control humano |
+| 1:30-1:55 | P2 | C3: en el panel el dólar sube a $4.200. Llega la alerta. "dale" → aprobación | "Más tarde el dólar sube por encima del promedio del mes. El agente le avisa una sola vez y le muestra cuánto más recibiría si cambia la mitad de lo que tiene libre. También le dice que no sabe si va a seguir subiendo." | Transparencia, innovación |
+| 1:55-2:15 | P3 | C4: "¿me alcanza para unos tenis de 280 mil?" (o la frase libre si Gemini está activo) y C5: el recordatorio del internet | "Puede escribirle como quiera. Si le cuenta que anda antojado de unos tenis, el agente le dice cuánto le queda sobre su colchón. Las cifras las pone siempre el motor y la IA solo conversa. Un día antes de que venza el internet, se lo recuerda." | Innovación, reglas claras |
+| 2:15-2:40 | P1 | C6: el diagrama del README; luego el clip de Belo real (`video/clip-belo-10s.mp4`, 10 s) al lado de nuestro `/aprobar`, para que se vea que la aprobación con código es la misma. Termina en "más de 1.200 pruebas" sobre el repo | "La demo corre sobre un Belo simulado que habla el MCP de Belo, con las mismas herramientas para consultar, cotizar y confirmar. Para comprobarlo, hicimos una transferencia con una cuenta real: se aprueba con un código del correo, igual que en la demo, y la plata llegó. Por dentro hay más de 1.200 pruebas automáticas, montos con decimales exactos y topes diarios y mensuales." Si se quita el clip, se quita la segunda frase. | Viabilidad de implementación y técnica |
+| 2:40-3:00 | Todos | Equipo en cuadro; logo, URL de la demo y del repo | "Somos Piedra-hito. Belita le propone y Francisco decide qué hacer con cada dólar: aprueba cada movimiento en Belo. El código y la demo están en los links. Gracias." | Presentación |
+
+Si sobra tiempo, en 1:55-2:15 se puede mostrar el **resumen** de la quincena (C7). Si falta, se corta
+primero el recordatorio del internet y después la frase de "metas" en 1:05-1:30.
+
+## Historial de versiones
+
+**Versión 4.1 (dom 29 nov, 12:15 p.m., revisión de producción).** Belita se nombra en lo que se dice (0:15, 0:35, 1:05 y cierre), "más de 1.200 pruebas" (eran 910) y el contacto del teléfono es "Belita". En la web el chat ya se llama "Belita · tu agente de ahorro" y las propuestas dicen que vencen en "hora de la demo". Grabar el reparto aprobándolo antes de subir el dólar (es el orden del guion).
+
+**Versión 4 (dom 29 nov, 11:30 a.m., D27).** El personaje es Francisco (antes Laura) y el agente se presenta como Belita. Los textos de esta página ya están en masculino. Si algún clip grabado antes muestra o dice "Laura", se vuelve a grabar; el número de prueba de Meta no deja poner foto ni nombre, así que en el teléfono el contacto se guarda como "Belita".
+
+**Versión 3 (dom 29 nov, mañana).** Aplica los consejos de `docs/PLAN-DOMINGO.md`: el agente escribe cuando pasa algo, se dicen las 910 pruebas y el bloque de Belo cuenta con honestidad que la demo usa un Belo simulado. Texto revisado con `humanizer`. El chat se graba en WhatsApp (número de prueba de Meta, guardado en el teléfono como "Belita"); el chat web queda de respaldo.
+
+**Versión 2 (sáb 28 nov, noche, rediseño D15).** Francisco trabaja remoto y le pagan en dólares. Las
+cifras de pantalla son las que comprueba `src/e2e/guion.test.ts` paso a paso; si esa prueba está en
+verde, la demo da exactamente estos números. Cada bloque cabe en su tiempo leyendo a ritmo normal
+(unas 2,5 palabras por segundo). La versión 1 (saldo ocioso cada 4 h) quedó reemplazada.

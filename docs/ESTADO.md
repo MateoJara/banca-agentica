@@ -17,7 +17,7 @@ está en `34a931a` o después, con 1.243 pruebas en verde y `/api/salud` en `"ok
 |---|---|---|---|
 | 1 | `BELO_MCP_TOKEN` en Vercel (Production) y Redeploy. Hoy un POST sin token a `/api/belo-mcp` responde 200 | Mateo | El mismo POST da 401 y `/api/salud` sigue en `"ok":true`; marcar el aviso de abajo |
 | 2 | Decidir si la entrega queda con un solo Francisco (D29) o con uno por navegador (`DEMO_PER_SESSION=1`). Con D29, un jurado que pulse "Reiniciar" o "Usar este perfil" cambia la demo de todos, incluido WhatsApp | Mateo (PO) | Una línea en DECISIONES. Sugerencia de P2: grabar con D29 y, antes de enviar a las 4:00 p.m., volver a `DEMO_PER_SESSION=1` |
-| 3 | Grabar los clips con el guion 4.1 (`docs/GUION.md`): nombra a Belita, "más de 1.200 pruebas", aprobar el reparto antes de subir el dólar | P4 y quien grabe | Clips C0 a C6 marcados en el guion |
+| 3 | Grabar con el guion 5 (`docs/GUION.md`, 2:00 con la plantilla de la mentoría): hook con pregunta y dato, "Construimos a Belita…", demo en tres momentos, MCP de Belo, qué sigue. Completar la frase del equipo [por confirmar]. Ensayar con cronómetro y grabar backup | P4 y quien grabe | Clips C0 a C4 y C6 marcados; corte final en 2:00 o menos |
 | 4 | Revisar video y diapositivas: nada de "Laura" ni mujer como personaje; el agente se llama Belita | P4 | Aviso de abajo en [x] |
 | 5 | Mirar en un celular real el inicio, `/chat`, `/reglas` y `/perfiles` (las capturas desde el navegador interno salieron con las animaciones congeladas) | Quien grabe | Se ven completas en 375 px |
 | 6 | Renombrar `LAURA_PHONE`/`LAURA_EMAIL` a `FRANCISCO_*` en Vercel | Mateo | No es urgente: el código lee las viejas |

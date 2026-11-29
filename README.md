@@ -61,6 +61,15 @@ La IA tiene barandales: solo puede pedir una acción de una lista cerrada que se
 texto no puede traer cifras, links ni pedir códigos (si los trae se descarta), solo habla de la plata
 de Francisco y, si falla, el agente sigue con comandos y plantillas.
 
+## Construido con
+
+- **Next.js 15 y TypeScript** en **Vercel**, con **Supabase** (Postgres) para el estado de la demo.
+- **MCP de Belo**: la app consulta, cotiza y confirma con las herramientas de Belo (`belo_get_balances`,
+  `belo_preview_swap`, `belo_confirm_transfer`…), hoy sobre un Belo simulado con las mismas formas (D14).
+- **WhatsApp Cloud API de Meta** y un chat web con el mismo agente.
+- **Gemini** solo para entender frases y conversar; las cifras las calcula un motor con **decimal.js**.
+- **Zod** para validar, **Vitest** y **fast-check** para las pruebas (más de 1.200).
+
 ## Cómo correrlo
 
 Necesitas Node.js 22.12 o superior.
@@ -201,8 +210,29 @@ reales de usuarios. Todos los datos de este repositorio son ficticios.
 | Viabilidad de implementación | 20% | ¿Belo podría llevarlo a producto o probarlo pronto? |
 | Presentación | 10% | ¿Se entiende el problema, la solución y para quién es? |
 
-Entrega en HackRadar el domingo 29 de noviembre antes de las 12:00 p.m., con el repositorio, el
-pitch y la demo.
+Entrega en HackRadar el domingo 29 de noviembre (aplazada a las 5:00 p.m.), con el repositorio, el
+pitch y la demo. El guion del video está en [docs/GUION.md](docs/GUION.md) (2 minutos).
+
+## Hoja de ruta
+
+- **Belo real:** conectar a Belita con cuentas reales por el MCP de Belo (OAuth con PKCE ya probado;
+  ver `docs/belo-mcp.md`). Hicimos una transferencia real por belotag con la aprobación por código.
+- **Piloto:** probarla con usuarios de Belo que cobran en dólares (remotos, freelancers, creadores).
+- **Más momentos:** facturas por correo y foto (ya en la demo), pagos fijos y metas con fecha.
+- **Número propio de WhatsApp** verificado por Meta, para abrirlo a más personas.
+
+## Licencia
+
+Todavía no tiene licencia definida. [por confirmar con el equipo]
+
+## Contacto
+
+Abre un issue en este repositorio. Para pedir que se borre un dato de la demo, ver
+[/privacidad](https://banca-agentica-sandy.vercel.app/privacidad).
+
+## Agradecimientos
+
+A Belo por el reto y su MCP, y a 30X por el hackathon y la mentoría de pitch.
 
 ## Equipo
 
