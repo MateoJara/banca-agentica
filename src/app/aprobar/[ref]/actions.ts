@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { explainResult, formatMoney, getNotifier } from '@/lib/agent';
+import { explainResult, formatMoney, getNotifier, mailOperationCode } from '@/lib/agent';
 import { withApprovalState } from './state';
 import { getOrchestrator } from '@/lib/orchestrator';
 
@@ -46,7 +46,13 @@ export async function resendCodeAction(ref: string): Promise<void> {
   const safeRef = refSchema.safeParse(ref);
   if (!safeRef.success) redirect('/aprobar/no-existe');
   const path = `/aprobar/${safeRef.data}`;
-  const res = await withApprovalState(safeRef.data, async () => getOrchestrator().resendCode(safeRef.data));
+  const res = await withApprovalState(safeRef.data, async () => {
+    const r = getOrchestrator().resendCode(safeRef.data);
+    // Francisco de WhatsApp: el código nuevo también le llega al correo (si falla, /aprobar lo muestra)
+    const found = r.ok ? getOrchestrator().findByRef(safeRef.data) : undefined;
+    if (r.ok && found) await mailOperationCode(safeRef.data, found.proposal, { resent: true, code: r.code });
+    return r;
+  });
   revalidatePath(path);
   if (res.ok) redirect(`${path}?resent=${res.left}`);
   const text =

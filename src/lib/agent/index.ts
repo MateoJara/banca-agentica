@@ -6,7 +6,7 @@ import { approvalCard, proposalCard } from './card-builders';
 import { setReplyCard } from './card-slot';
 import { explainProposal, type YieldRates } from './explainer';
 import { getNotifier, type NotifyResult } from './notifier';
-import { AGENT_OP_PREFIX, getBelo } from '@/lib/belo';
+import { AGENT_OP_PREFIX, getBelo, getBeloMock } from '@/lib/belo';
 import { setAsideByCurrency } from '@/lib/engine/goals';
 import { buildSummary } from '@/lib/engine/summary';
 import { nowIso } from '@/lib/watcher/clock';
@@ -25,6 +25,7 @@ import { getDashboard } from '@/lib/dashboard/data';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
+import { approvalMailConfig, emailsApprovalCode, mailApprovalCode, maskEmail } from './approval-mail';
 import { invoiceReply } from './invoice-chat';
 import { invoiceFileReply, type Attachment } from './invoice-file';
 import { llmFromEnv } from './llm';
@@ -86,8 +87,12 @@ function realDeps(): RouterDeps {
     // Orquestador compartido (issue #7, P2)
     async answerProposal(userId, option) {
       const res = await getOrchestrator().answerProposal(userId, option);
-      if (res.kind === 'awaiting_approval') setReplyCard(approvalCard(res.proposal, res.operation));
-      return explainAnswer(res);
+      if (res.kind !== 'awaiting_approval') return explainAnswer(res);
+      setReplyCard(approvalCard(res.proposal, res.operation));
+      // Francisco de WhatsApp: el código de Belo le llega al correo en vez de verse en /aprobar
+      const mailed = await mailOperationCode(res.operation.beloRef, res.proposal);
+      return mailed ? `${explainAnswer(res)}
+${mailed}` : explainAnswer(res);
     },
     async explainLatest(userId) {
       const p = getOrchestrator().latestProposal(userId);
@@ -193,6 +198,21 @@ function toolDeps(): ToolDeps {
     now: nowIso,
     agentOpPrefix: AGENT_OP_PREFIX,
   };
+}
+
+/** Manda por correo el código de una operación nueva o reenviada. Devuelve la línea para el chat, o null. */
+export async function mailOperationCode(
+  ref: string,
+  p: Pick<Proposal, 'amount' | 'to'>,
+  opts: { resent?: boolean; code?: string } = {},
+): Promise<string | null> {
+  if (!emailsApprovalCode()) return null;
+  const code = opts.code ?? getBeloMock().getApprovalCode(ref);
+  if (!code) return null;
+  const what = `${formatMoney(p.amount)}${p.to?.belotag ? ` a ${p.to.belotag}` : ''}`;
+  const sent = await mailApprovalCode({ ref, code, what, resent: opts.resent });
+  const to = approvalMailConfig()?.to;
+  return sent === 'sent' && to ? `Te mandé el código de aprobación a ${maskEmail(to)}.` : null;
 }
 
 /** Resumen de la quincena con la bitácora del orquestador y los movimientos de Belo (D15). */
