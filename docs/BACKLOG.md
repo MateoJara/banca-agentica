@@ -66,7 +66,7 @@ Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y 
 | 28 | H-70 | Pantalla "Tus reglas" (`/reglas`): qué revisa, qué propone, qué pregunta y qué no hace el agente, con sus números | 1,5 h | P2 | S3 | hecha |
 | 29 | H-71 | Reglas editables desde `/reglas` (colchón, porcentajes, topes), por sesión (D16) | 2 h | P2 (+P3 integración) | S3 | hecha |
 | 30 | H-72 | Comparador de perfiles (`/perfiles`): el mismo mes con tres perfiles de reglas, sin guardar nada | 2,5 h | P2 | S3 | hecha |
-| 31 | H-73 | Pruebas de propiedades del dinero (`fast-check`, dependencia aprobada por P1) | 1,5 h | P2 | S3 | pendiente |
+| 31 | H-73 | Pruebas de propiedades del dinero (`fast-check`, dependencia aprobada por P1) | 1,5 h | P2 | S3 | hecha |
 
 ## Could
 

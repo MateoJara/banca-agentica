@@ -84,6 +84,11 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   tope frena el reparto y no recibe aviso del dólar. Ahorradora: 40% de ahorro y alerta más chica. Usa
   el motor real en memoria: no guarda nada ni toca la demo. Probado en local en computador y a 375 px.
   Sin link desde ninguna pantalla; P4 decide si entra al video.
+- Pruebas de propiedades del dinero (H-73, P2) en `src/lib/engine/dinero.property.test.ts`, con
+  `fast-check`: 1.500 casos al azar por propiedad comprueban que los topes nunca se pasan (lo recortado
+  vuelve al saldo; en dólares no se recorta), que el reparto del pago suma exacto al centavo y nunca
+  cambia más de lo que hay, que la alerta del dólar no toca lo apartado en sobres, que el colchón nunca
+  se toca y que dividir la cuenta cubre el total. Corren en `npm test` en menos de 1 s.
 
 ## En curso
 | Quién | Qué |
