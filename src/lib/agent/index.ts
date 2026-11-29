@@ -13,7 +13,9 @@ import { lauraSeed } from '@/lib/db/seed-data';
 import { analyzeInvoice } from '@/lib/invoices';
 import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
 import { describeRules } from '@/lib/rules/describe';
-import { getRules, updateRules } from '@/lib/rules/store';
+import { EDITABLE } from '@/lib/rules/edit';
+import { currentValues, getRules, updateRules } from '@/lib/rules/store';
+import { runTool, type ToolCommand, type ToolDeps } from './tools';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { converse } from './conversation';
 import { interpret } from './interpreter';
@@ -95,6 +97,8 @@ function realDeps(): RouterDeps {
       }).propone;
     },
     card: setReplyCard,
+    // Cerebro v2: dólar, ahorrar más, metas, cambiar, gastos, pagos y reglas (lib/agent/tools.ts)
+    tool: (userId: string, cmd: ToolCommand) => runTool(userId, cmd, toolDeps()),
     // Cuentas de cobro pegadas (issue #20): reglas fijas, con IA solo si las reglas no alcanzan
     analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
     ...(llm
@@ -114,6 +118,40 @@ function realDeps(): RouterDeps {
   };
 }
 
+/** Las herramientas del cerebro v2 conectadas a Belo, el orquestador y las reglas editables. */
+function toolDeps(): ToolDeps {
+  const belo = getBelo();
+  const orch = getOrchestrator();
+  return {
+    balances: (u) => belo.getBalances(u),
+    fx: (u) => belo.getFxRate(u),
+    transactions: (u) => belo.listTransactions(u),
+    envelopes: (u) => orch.envelopes(u),
+    bills: (u) => [...lauraBills(u), ...orch.customBills(u)],
+    ruleValue: (u, field) => currentValues(u)[field],
+    updateRule(u, field, value) {
+      // Pesos enteros (colchón, pesos del mes): updateRules lee los puntos como separador de miles
+      let v = value;
+      if (EDITABLE[field].kind === 'money') {
+        v = v.replace(/\.0+$/, '');
+        if (v.includes('.')) return { ok: false, errors: ['Ese valor va en pesos enteros, sin centavos.'] };
+      }
+      const r = updateRules(u, { [field]: v });
+      return r.ok ? { ok: true, changed: r.changed.length > 0 } : r;
+    },
+    addGoal: (u, name, target) => orch.addGoal(u, name, target),
+    findGoal: (u, q) => orch.findGoal(u, q),
+    proposeConvert: (u, amount, to) => orch.proposeConvert(u, amount, to),
+    proposeGoalDeposit: (u, goal, amount) => orch.proposeGoalDeposit(u, goal, amount),
+    proposalText(p) {
+      setReplyCard(proposalCard(p));
+      return explainProposal(p).short;
+    },
+    now: nowIso,
+    agentOpPrefix: AGENT_OP_PREFIX,
+  };
+}
+
 /** Resumen de la quincena con la bitácora del orquestador y los movimientos de Belo (D15). */
 export async function summaryFor(userId: string): Promise<string> {
   const belo = getBelo();
@@ -122,6 +160,18 @@ export async function summaryFor(userId: string): Promise<string> {
   const names = new Map(orch.envelopes(userId).map((e) => [e.id, e.name]));
   const s = buildSummary({ now: nowIso(), log: orch.listLog(userId), txs, balances, agentOpPrefix: AGENT_OP_PREFIX });
   return summaryText(s, (id) => names.get(id) ?? 'tu sobre');
+}
+
+function rulesLine(userId: string): string {
+  const v = currentValues(userId);
+  const cop = (a?: string) => (a ? formatMoney({ amount: a, currency: 'COLt' }) : '?');
+  return [
+    `de cada pago en dólares aparta ${v.taxPercent ?? '?'}% para impuestos y ${v.savePercent ?? '?'}% para ahorro`,
+    `cambia ${cop(v.monthlyPesos)} a pesos para el mes`,
+    `colchón ${cop(v.cushion)}`,
+    `avisa del dólar cuando pasa ${v.minAboveAvgPercent ?? '?'}% sobre el promedio`,
+    `topes ${cop(v.dailyCap)} al día y ${cop(v.monthlyCap)} al mes`,
+  ].join('; ');
 }
 
 // Resumen de la plata de Laura para la IA. Solo lectura. Las cifras van para que la IA entienda el
@@ -143,7 +193,8 @@ async function moneyContext(userId: string): Promise<string> {
       `Hoy es ${hoy}.`,
       `Saldo: ${saldo}.`,
       `Recordatorios de pago: ${recordatorios || 'ninguno'}.`,
-      `Sobres: ${sobres || 'ninguno'}.`,
+      `Sobres y metas: ${sobres || 'ninguno'}.`,
+      `Sus reglas: ${rulesLine(userId)}.`,
       `Dólar: ${formatMoney({ amount: fx.copPerUsdt, currency: 'COLt' })} (promedio del mes ${formatMoney({ amount: fx.avg30d, currency: 'COLt' })}).`,
       pending
         ? `Tiene una propuesta esperando respuesta: ${explainProposal(pending).short.split('\n')[0]}`

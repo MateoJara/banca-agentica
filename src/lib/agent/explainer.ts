@@ -81,6 +81,12 @@ function balanceAfterText(m: Money): string {
 /** Mensaje corto de la propuesta (≤ 6 líneas para WhatsApp) y su porqué. */
 export function explainProposal(p: ExplainableProposal, rates?: YieldRates): Explanation {
   if (p.ruleType === 'income_split') return { short: splitProposalText(p), why: explainWhy(p) };
+  if (p.ruleType === 'manual_transfer' && p.action === 'convert' && p.inputs.direction) {
+    return { short: manualConvertText(p), why: explainWhy(p) };
+  }
+  if (p.ruleType === 'manual_transfer' && p.action === 'envelope_only' && p.inputs.goal) {
+    return { short: goalDepositText(p), why: explainWhy(p) };
+  }
   if (p.ruleType === 'fx_alert') return { short: fxProposalText(p), why: explainWhy(p) };
   if (p.ruleType === 'bill_reminder') return { short: billProposalText(p), why: explainWhy(p) };
   const regla = ruleName(p.ruleType);
@@ -152,6 +158,29 @@ function splitWhy(p: ExplainableProposal): string {
     `• Solo cambio a pesos lo que necesitas para el mes, con la tasa de hoy (${s.rate}).`,
     ...(s.free ? [`• ${s.free} quedan libres en dólares: no cambio todo de una vez, te aviso cuando la tasa convenga.`] : []),
     'Nada se mueve sin tu aprobación en Belo.',
+  ].join('\n');
+}
+
+// --- Cerebro v2: pedidos directos ("cambia 100 dólares a pesos", "aparta 200 mil para el viaje") ---
+function manualConvertText(p: ExplainableProposal): string {
+  const i = p.inputs;
+  const toCop = i.direction === 'to_cop';
+  const sale = toCop ? usd(p.amount.amount) : cop(p.amount.amount);
+  const recibe = toCop ? cop(i.received ?? '0') : usd(i.received ?? '0');
+  const alPromedio = toCop ? cop(i.receivedAtAvg ?? '0') : usd(i.receivedAtAvg ?? '0');
+  return [
+    `Te propongo cambiar ${sale} a ${toCop ? 'pesos' : 'dólares'}: con el dólar a ${cop(i.rate ?? '0')} recibes ${recibe}.`,
+    `Al promedio del mes (${cop(i.avg30d ?? '0')}) serían ${alPromedio}. ${balanceAfterText(p.balanceAfter)}`,
+    OPCIONES,
+  ].join('\n');
+}
+
+function goalDepositText(p: ExplainableProposal): string {
+  const monto = p.amount.currency === 'COLt' ? cop(p.amount.amount) : usd(p.amount.amount);
+  return [
+    `Te propongo apartar ${monto} para tu meta ${p.inputs.goal}.`,
+    'Es un sobre: la plata sigue en tu cuenta y solo queda marcada para esa meta.',
+    OPCIONES,
   ].join('\n');
 }
 
@@ -351,6 +380,10 @@ export function explainResult(op: Pick<Operation, 'status'>, p: ExplainablePropo
       return `Aprobado. Belo está procesando: ${actionText(p)}.`;
     case 'success':
       if (p.ruleType === 'income_split') return splitDoneText(p);
+      if (p.ruleType === 'manual_transfer' && p.action === 'convert' && p.inputs.direction) {
+        const toCop = p.inputs.direction === 'to_cop';
+        return `Hecho: cambié ${toCop ? usd(p.amount.amount) : cop(p.amount.amount)} y te llegaron ${toCop ? cop(p.inputs.received ?? '0') : usd(p.inputs.received ?? '0')}. ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
+      }
       if (p.ruleType === 'bill_reminder') {
         return `Hecho: pagué ${p.inputs.bill ?? 'tu pago'}, ${formatMoney(p.amount)} a ${p.to?.belotag ?? 'tu contacto'}. ${balanceAfterText(p.balanceAfter).replace('quedarían', 'quedan')}`;
       }

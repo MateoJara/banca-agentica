@@ -1,6 +1,6 @@
 // H-20 Orquestador: propuesta → "1" → preview en Belo → aprobación con código → resultado.
 // Es el único módulo que mueve plata, y solo a través de BeloClient. La IA nunca llega aquí.
-import type { Command, Operation, OpStatus, Proposal, Rule } from '@/contratos';
+import type { Command, Currency, Money, Operation, OpStatus, Proposal, Rule } from '@/contratos';
 import type { Balance, BeloClient, Contact, Tx } from '@/lib/belo';
 import { parseNewBill, type Bill } from '@/lib/engine/bills';
 import { buildSendDraft, buildSplitDraft, resolveContact } from '@/lib/engine/transfers';
@@ -15,6 +15,7 @@ import {
   type GoalProgress,
 } from '@/lib/engine/goals';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
+import { buildConvertDraft, buildGoalDepositDraft } from '@/lib/engine/manual';
 import { toAmountText, toDecimal } from '@/lib/engine/money';
 import { canTransition, transition } from './state-machine';
 import type { OrchestratorStore } from './store';
@@ -81,6 +82,14 @@ export type CancelResult =
 
 export type GoalResult = { ok: true; goal: Envelope } | { ok: false; error: string };
 export type MoveResult = { ok: true; envelopes: Envelope[] } | { ok: false; error: string };
+
+// Resultado de un pedido directo por el chat (cerebro v2)
+export type ManualResult =
+  | { kind: 'proposed'; proposal: Proposal }
+  | { kind: 'insufficient' }
+  | { kind: 'duplicate' }
+  | { kind: 'capped'; room: string }
+  | { kind: 'invalid'; reason: string };
 
 export type ApprovalResult =
   | { ok: true; operation: Operation; proposal: Proposal; balances: Balance[] }
@@ -190,6 +199,108 @@ export class Orchestrator {
     const room = capRoom(this.capLimits(userId), this.moved(userId));
     if (toDecimal(draft.amount.amount).gt(room.amount)) return { kind: 'capped', room: room.amount.toFixed(2) };
 
+    const proposal = this.createProposal(draft);
+    return proposal ? { kind: 'proposed', proposal } : { kind: 'duplicate' };
+  }
+
+  // --- Cerebro v2 (D15): pedidos directos por el chat. Mismos topes, estados y aprobación de siempre ---
+
+  /** "Cambia 100 dólares a pesos" o "pasa 500 mil a dólares", con la tasa del momento. */
+  async proposeConvert(userId: string, amount: Money, to: Currency): Promise<ManualResult> {
+    const { belo, store } = this.deps;
+    const [balances, fx] = await Promise.all([belo.getBalances(userId), belo.getFxRate(userId)]);
+    const from = balances.find((b) => b.currency === amount.currency);
+    let draft;
+    try {
+      draft = buildConvertDraft({
+        userId,
+        amount,
+        to,
+        balance: { amount: from?.available ?? '0.00', currency: amount.currency },
+        copPerUsdt: fx.copPerUsdt,
+        avg30d: fx.avg30d,
+        now: this.deps.now(),
+      });
+    } catch (e) {
+      return { kind: 'invalid', reason: e instanceof Error ? e.message : String(e) };
+    }
+    if (!draft) return { kind: 'insufficient' };
+    if (store.hasIdemKey(draft.idemKey)) return { kind: 'duplicate' };
+    const room = capRoom(this.capLimits(userId), this.moved(userId));
+    const value = copValue(draft);
+    if (!value || value.gt(room.amount)) return { kind: 'capped', room: room.amount.toFixed(2) };
+    this.supersedePending(userId);
+    const proposal = this.createProposal(draft);
+    return proposal ? { kind: 'proposed', proposal } : { kind: 'duplicate' };
+  }
+
+  /** Meta nueva ("quiero ahorrar para un viaje de 2 millones"). No mueve plata: es un sobre virtual. */
+  addGoal(userId: string, name: string, target: Money): { ok: true; goal: Envelope } | { ok: false; reason: string } {
+    const clean = name.trim().replace(/\s+/g, ' ');
+    if (clean.length < 2 || clean.length > 40) return { ok: false, reason: 'El nombre de la meta va entre 2 y 40 letras' };
+    if (!/^\d+(\.\d{1,2})?$/.test(target.amount) || toDecimal(target.amount).lte(0)) {
+      return { ok: false, reason: 'El valor de la meta debe ser mayor que cero' };
+    }
+    const list = this.envelopes(userId);
+    if (list.some((e) => e.name.toLowerCase() === clean.toLowerCase())) {
+      return { ok: false, reason: `Ya tienes una meta que se llama ${clean}` };
+    }
+    if (list.length >= 12) return { ok: false, reason: 'Ya tienes muchas metas; termina o borra una antes' };
+    const slug = clean
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const goal: Envelope = {
+      id: `env-${slug || this.deps.store.nextId('meta')}`,
+      name: clean.replace(/^./, (c) => c.toUpperCase()),
+      kind: 'goal',
+      target: toDecimal(target.amount).toFixed(2),
+      balance: '0.00',
+      currency: target.currency,
+    };
+    this.deps.store.setEnvelopes(userId, [...list, goal]);
+    return { ok: true, goal };
+  }
+
+  /** Busca una meta por nombre aproximado ("el viaje" → "Viaje a Cartagena"). */
+  findGoal(userId: string, query: string): Envelope[] {
+    const norm = (s: string) =>
+      s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(la |el |mi |meta |la meta |de )+/g, '').trim();
+    const q = norm(query);
+    const goals = this.envelopes(userId).filter((e) => e.kind === 'goal');
+    const exact = goals.filter((g) => norm(g.name) === q);
+    if (exact.length) return exact;
+    return goals.filter((g) => norm(g.name).includes(q) || q.includes(norm(g.name)));
+  }
+
+  /** "Aparta 200 mil para el viaje": abono a una meta con lo libre de esa moneda (sobre virtual). */
+  async proposeGoalDeposit(userId: string, goal: Envelope, amount: Money): Promise<ManualResult> {
+    const { belo, store } = this.deps;
+    const balances = await belo.getBalances(userId);
+    const total = toDecimal(balances.find((b) => b.currency === goal.currency)?.available ?? '0');
+    // Lo libre: el saldo menos lo que ya está marcado en sobres de esa moneda
+    const marked = this.envelopes(userId)
+      .filter((e) => e.currency === goal.currency)
+      .reduce((s, e) => s.plus(toDecimal(e.balance)), toDecimal('0'));
+    const free = total.minus(marked);
+    let draft;
+    try {
+      draft = buildGoalDepositDraft({
+        userId,
+        envelopeId: goal.id,
+        envelopeName: goal.name,
+        amount: { amount: toDecimal(amount.amount).toFixed(2), currency: goal.currency },
+        available: { amount: (free.lt(0) ? toDecimal('0') : free).toFixed(2), currency: goal.currency },
+        now: this.deps.now(),
+      });
+    } catch (e) {
+      return { kind: 'invalid', reason: e instanceof Error ? e.message : String(e) };
+    }
+    if (!draft) return { kind: 'insufficient' };
+    if (store.hasIdemKey(draft.idemKey)) return { kind: 'duplicate' };
+    this.supersedePending(userId);
     const proposal = this.createProposal(draft);
     return proposal ? { kind: 'proposed', proposal } : { kind: 'duplicate' };
   }

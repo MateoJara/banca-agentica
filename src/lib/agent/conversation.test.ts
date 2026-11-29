@@ -58,12 +58,14 @@ describe('converse', () => {
 
   it('una acción de dinero que no está en la lista se descarta entera', async () => {
     const r = await converse('mueve todo a cripto', { llm: fakeLlm('{"reply":"Listo","action":{"type":"transfer_all"}}'), ...ctx });
-    expect(r).toBeNull();
+    // Sin acción válida, "Listo" sería mentira: se descarta la frase y no queda ninguna acción
+    expect(r).toEqual({ reply: null, command: null });
   });
 
   it('montos con puntos de miles o inventados como número no pasan', async () => {
-    expect(await converse('x', { llm: fakeLlm('{"reply":"ok","action":{"type":"send","amount":"50.000","contact":"mamá"}}'), ...ctx })).toBeNull();
-    expect(await converse('x', { llm: fakeLlm('{"reply":"ok","action":{"type":"send","amount":50000,"contact":"mamá"}}'), ...ctx })).toBeNull();
+    // La acción mal armada se descarta; la frase (revisada) se conserva
+    expect(await converse('x', { llm: fakeLlm('{"reply":"ok","action":{"type":"send","amount":"50.000","contact":"mamá"}}'), ...ctx })).toEqual({ reply: 'ok', command: null });
+    expect(await converse('x', { llm: fakeLlm('{"reply":"ok","action":{"type":"send","amount":50000,"contact":"mamá"}}'), ...ctx })).toEqual({ reply: 'ok', command: null });
   });
 
   it('si la frase trae cifras se borra, pero la acción sigue (las cifras las pone el motor)', async () => {

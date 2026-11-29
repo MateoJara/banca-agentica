@@ -37,10 +37,24 @@ const Action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('send'), amount: MoneyText, contact: Contact }),
   z.object({ type: z.literal('split'), total: MoneyText, people: z.number().int().min(2).max(20), payer: Contact }),
   z.object({ type: z.literal('set_cushion'), amount: MoneyText }),
+  // Cerebro v2 (lib/agent/tools.ts)
+  z.object({ type: z.literal('fx') }),
+  z.object({ type: z.literal('save_more') }),
+  z.object({ type: z.literal('spending') }),
+  z.object({ type: z.literal('reminders') }),
+  z.object({ type: z.literal('rules') }),
+  z.object({
+    type: z.literal('edit_rule'),
+    field: z.enum(['savePercent', 'taxPercent', 'monthlyPesos', 'cushion', 'minAboveAvgPercent', 'convertPercent']),
+    value: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),
+  }),
+  z.object({ type: z.literal('create_goal'), name: z.string().trim().min(2).max(40), target: MoneyText, currency: z.enum(['COLt', 'USDT']).optional() }),
+  z.object({ type: z.literal('save_to_goal'), goal: z.string().trim().min(2).max(40), amount: MoneyText, currency: z.enum(['COLt', 'USDT']).optional() }),
+  z.object({ type: z.literal('convert'), amount: MoneyText, from: z.enum(['COLt', 'USDT']) }),
   z.object({ type: z.literal('none') }),
 ]);
 
-const Reply = z.object({ reply: z.string().max(400), action: Action.optional() });
+const Reply = z.object({ reply: z.string().max(600), action: z.unknown().optional() });
 
 export type ConversationTurn = { from: 'laura' | 'agente'; text: string };
 
@@ -67,12 +81,24 @@ Respondes SOLO un objeto JSON: {"reply": "texto corto para Laura", "action": {..
 {"type":"add_reminder","name":"Netflix","dueDay":4,"amount":"15.49","currency":"USDT"} recordarle un pago cada mes.
   dueDay es el día del mes (usa la fecha de hoy del contexto para entender "el viernes" o "mañana").
   amount y currency son opcionales: solo si los dice (USDT si dice dólares, COLt si dice pesos o mil).
-{"type":"none"} solo conversar
+{"type":"fx"} cómo está el dólar hoy frente al promedio y cuántos dólares libres tiene
+{"type":"save_more"} quiere ahorrar más o no sabe cuánto ahorra (le muestra cuánto aparta y cómo subirlo)
+{"type":"edit_rule","field":"savePercent","value":"25"} cambiar una regla cuando ella dice el valor exacto.
+  field: savePercent (% de ahorro del pago), taxPercent (% de impuestos), monthlyPesos (pesos para el mes),
+  cushion (colchón en pesos), minAboveAvgPercent (cuándo avisar del dólar), convertPercent (cuánto cambiar de lo libre)
+{"type":"create_goal","name":"Viaje a Cartagena","target":"2000000","currency":"COLt"} crear una meta de ahorro nueva
+{"type":"save_to_goal","goal":"viaje","amount":"200000","currency":"COLt"} apartar plata para una meta que ya existe
+{"type":"convert","amount":"100","from":"USDT"} cambiar dólares a pesos (from USDT) o pesos a dólares (from COLt)
+{"type":"spending"} en qué ha gastado esta quincena · {"type":"reminders"} qué pagos tiene pendientes
+{"type":"rules"} qué hace el agente con su plata (sus reglas)
+{"type":"none"} solo conversar: consejos, ánimo, dudas de cómo funciona el ahorro, o preguntar un dato que falta
 
 Reglas que nunca rompes:
 - En "reply" NUNCA escribas números, montos, porcentajes, tasas ni el signo $. Las cifras las pone el sistema
   con la acción. Si Laura pregunta por plata, pide la acción que corresponde y en "reply" solo acompaña.
-- Montos en "action": en pesos, texto sin puntos ni comas de miles ("280 mil" = "280000"). Nunca inventes montos
+- Sé útil siempre: si no hay acción exacta, recomienda la más cercana, da un consejo práctico o pregunta el dato
+  que falta. Nunca respondas solo "no entendí".
+- Montos en "action": texto sin puntos ni comas de miles ("280 mil" = "280000", "100 dólares" = "100" con USDT). Nunca inventes montos
   que el mensaje no dice; si falta el monto, pregúntalo en "reply" sin acción.
 - Si quiere comprar algo, pide can_afford con el precio y anímala a pensarlo con calma. Si el vendedor tiene
   belotag y pide pagarle, usa send.
@@ -86,7 +112,7 @@ Reglas que nunca rompes:
 
 // Promesas de haber hecho o de ir a hacer algo. Solo valen si la IA pidió la acción que lo hace.
 const PROMESA =
-  /(te lo (tengo presente|recuerdo|recordar[eé]|anoto|agendo|programo)|lo tengo presente|ya (lo |te lo )?(hice|anot[eé]|guard[eé]|program[eé]|agend[eé]|pagu[eé]|envi[eé]|cambi[eé]|apart[eé])|(qued[oó]|queda) (listo|anotado|agendado|programado|guardado)|te (aviso|avisar[eé]|recordar[eé]) (el|ese|cuando|antes))/i;
+  /(^\s*(listo|hecho|ya est[aá])\b|te lo (tengo presente|recuerdo|recordar[eé]|anoto|agendo|programo)|lo tengo presente|ya (lo |te lo )?(hice|anot[eé]|guard[eé]|program[eé]|agend[eé]|pagu[eé]|envi[eé]|cambi[eé]|apart[eé])|(qued[oó]|queda) (listo|anotado|agendado|programado|guardado)|te (aviso|avisar[eé]|recordar[eé]) (el|ese|cuando|antes))/i;
 
 /** Barandal: el texto de la IA no puede traer cifras, links ni pedir el código. */
 export function safeReply(text: string, opts: { hasAction?: boolean } = {}): string | null {
@@ -118,6 +144,18 @@ function toCommand(a: z.infer<typeof Action>): Interpreted | null {
       };
     case 'split':
       return { type: 'split', total: cop(a.total), people: a.people, payer: a.payer };
+    case 'create_goal':
+      return { type: 'create_goal', name: a.name, target: { amount: new Decimal(a.target).toFixed(2), currency: a.currency ?? 'COLt' } };
+    case 'save_to_goal':
+      return { type: 'save_to_goal', goal: a.goal, amount: { amount: new Decimal(a.amount).toFixed(2), currency: a.currency ?? 'COLt' } };
+    case 'convert':
+      return {
+        type: 'convert',
+        amount: { amount: new Decimal(a.amount).toFixed(2), currency: a.from },
+        to: a.from === 'USDT' ? 'COLt' : 'USDT',
+      };
+    case 'rules':
+      return { type: 'rules' };
     default:
       return a;
   }
@@ -129,7 +167,7 @@ function toCommand(a: z.infer<typeof Action>): Interpreted | null {
  */
 export async function converse(
   text: string,
-  opts: { llm: LlmClient; context: string; history: readonly ConversationTurn[] },
+  opts: { llm: LlmClient; context: string; history: readonly ConversationTurn[]; retried?: boolean },
 ): Promise<ConverseResult | null> {
   if (!text.trim() || text.length > 500) return null;
   const historyText = opts.history
@@ -156,6 +194,15 @@ export async function converse(
   }
   const r = Reply.safeParse(parsed);
   if (!r.success) return null;
-  const command = r.data.action ? toCommand(r.data.action) : null;
-  return { reply: safeReply(r.data.reply, { hasAction: command !== null }), command };
+  // Una acción mal armada no tumba la conversación: se descarta la acción y queda la frase (revisada)
+  const action = r.data.action === undefined ? null : Action.safeParse(r.data.action);
+  const command = action?.success ? toCommand(action.data) : null;
+  const reply = safeReply(r.data.reply, { hasAction: command !== null });
+  if (reply !== null || command !== null || opts.retried) return { reply, command };
+  // La frase no pasó los barandales (traía cifras o prometía algo) y no hay acción: se le pide otra vez
+  return converse(text, {
+    ...opts,
+    retried: true,
+    context: `${opts.context}\n\nOJO: tu respuesta anterior no se pudo enviar porque traía cifras o prometía algo sin acción. Escríbela otra vez sin números, sin $ ni %, y si hace falta una cifra pide la acción que la calcula.`,
+  });
 }

@@ -8,6 +8,8 @@ import { formatMoney } from '@/lib/format';
 import { parseAmountCop } from './amount';
 import type { GoalProgress } from '@/lib/engine/goals';
 import type { ConverseResult } from './conversation';
+import { parseTool } from './tool-parse';
+import type { ToolCommand } from './tools';
 import type { Interpreted } from './interpreter';
 import { invoiceReply, looksLikeInvoice, type InvoiceDeps } from './invoice-chat';
 import {
@@ -37,6 +39,8 @@ export type RouterDeps = {
   getGoals?(userId: string): Promise<GoalProgress[]>;
   /** Guarda un recordatorio de pago y devuelve la confirmación (D15). */
   addReminder?(userId: string, r: { name: string; dueDay: number; amount?: Money }): Promise<string>;
+  /** Cerebro v2: herramientas (dólar, metas, cambiar, gastos, reglas…). Ver lib/agent/tools.ts */
+  tool?(userId: string, cmd: ToolCommand): Promise<string>;
   /** Resumen de la quincena ya redactado (D15). */
   getSummary?(userId: string): Promise<string>;
   /** Conversación tipo amigo con IA (D15 fase 5). null = la IA no respondió o no pasó los barandales. */
@@ -66,26 +70,26 @@ function goalsText(goals: GoalProgress[]): string {
 export const ALCANZA_SIN_MONTO = '¿Por cuánto? Escríbeme por ejemplo: *¿me alcanza para 280 mil?*';
 
 export const MENU =
-  'Esto es lo que puedo hacer:\n' +
-  '• *saldo*: cuánto tienes disponible\n' +
-  '• *metas*: cómo van tus ahorros\n' +
-  '• *reglas*: lo que el agente puede proponer, con tus límites\n' +
-  '• *resumen*: cómo te fue en la quincena\n' +
-  '• *recuérdame pagar Netflix el 4*: te aviso un día antes\n' +
-  '• *por qué*: la cuenta de mi última propuesta\n' +
-  '• *¿me alcanza para 280 mil?*: si puedes gastar sin tocar tu colchón\n' +
-  '• *menú*: ver esta lista\n' +
-  '• *ayuda*: cómo funciono\n' +
+  'Puedes escribirme como le escribes a un amigo. Por ejemplo:\n' +
+  '• *saldo* o *metas*: cuánto tienes y cómo vas\n' +
+  '• *¿cómo está el dólar?*: la tasa de hoy contra el promedio del mes\n' +
+  '• *cambia 100 dólares a pesos*: te lo cotizo y lo apruebas en Belo\n' +
+  '• *quiero ahorrar para un viaje de 2 millones*: creo la meta y te digo en cuánto la logras\n' +
+  '• *aparta 200 mil para el viaje*: lo marco en tu meta\n' +
+  '• *¿me alcanza para unos tenis de 280 mil?*: sin tocar tu colchón\n' +
+  '• *quiero ahorrar más*, *¿en qué he gastado?*, *¿qué pagos tengo?*, *resumen*\n' +
+  '• *recuérdame pagar Netflix el 4*, *mándale 50 mil a mamá*, *reglas*, *por qué*\n' +
   '• *sí, adelante*, *después* o *no, gracias*: para responder a una propuesta';
 
 export const SIN_EXPLICACION = 'Todavía no te he hecho ninguna propuesta, así que no hay nada que explicar.';
 
 export const AYUDA =
-  'Soy tu agente de ahorro. Reviso tu saldo con las reglas que tú fijas y, cuando veo algo para ahorrar, ' +
-  'te lo propongo con la cuenta hecha. Nada se mueve sin que lo apruebes en Belo.\n\n' +
+  'Soy tu agente de plata en Belo. Cuando te llega un pago te propongo cómo repartirlo, te aviso si el dólar ' +
+  'está alto, te recuerdo tus pagos y te ayudo con tus metas. Todo con las reglas que tú fijas, y nada se mueve ' +
+  'sin que lo apruebes en Belo.\n\n' +
   MENU;
 
-export const NO_ENTENDI = 'Uy, eso no te lo entendí. ' + MENU;
+export const NO_ENTENDI = 'Mmm, con eso no te puedo ayudar todavía, pero con esto sí. ' + MENU;
 
 export const SIN_PROPUESTA = 'No tienes ninguna propuesta pendiente en este momento.';
 
@@ -201,6 +205,9 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
   const cmd = parseCommand(msg.text);
   // Lo que las regex entienden sale directo del motor: rápido y con las cifras exactas
   if (cmd.type !== 'unknown' || !msg.text) return run(cmd, msg, deps);
+  // Cerebro v2: frases claras ("¿cómo está el dólar?", "cambia 100 dólares a pesos") tampoco necesitan IA
+  const tool = deps.tool ? parseTool(msg.text) : null;
+  if (tool) return run(tool, msg, deps);
 
   // D15 fase 5: conversación tipo amigo. La IA acompaña con una frase sin cifras y, si pide una acción,
   // la respuesta del motor va debajo. Si la IA falla o no pasa los barandales, sigue el respaldo de siempre.
@@ -257,6 +264,17 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
       return deps.addReminder
         ? deps.addReminder(msg.from, { name: cmd.name, dueDay: cmd.dueDay, ...(cmd.amount ? { amount: cmd.amount } : {}) })
         : 'Todavía no puedo guardar recordatorios.';
+    case 'fx':
+    case 'save_more':
+    case 'edit_rule':
+    case 'create_goal':
+    case 'save_to_goal':
+    case 'convert':
+    case 'spending':
+    case 'reminders':
+      return deps.tool ? deps.tool(msg.from, cmd) : NO_ENTENDI;
+    case 'rules':
+      return deps.getRulesSummary ? rulesText(await deps.getRulesSummary(msg.from)) : NO_ENTENDI;
     case 'summary':
       return deps.getSummary ? deps.getSummary(msg.from) : 'Todavía no tengo tu resumen listo.';
     case 'answer':

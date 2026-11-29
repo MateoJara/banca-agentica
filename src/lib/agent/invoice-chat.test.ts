@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { InboundMessage, Proposal } from '@/contratos';
 import { analyzeInvoice, SAMPLE_INVOICES } from '@/lib/invoices';
 import { looksLikeInvoice } from './invoice-chat';
-import { handleMessage, type RouterDeps } from './router';
+import { handleMessage, NO_ENTENDI, type RouterDeps } from './router';
 import type { TransferCommand, TransferResult } from './transfers';
 
 const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'laura', text, at: '2026-11-28T15:00:00-05:00' });
@@ -72,6 +72,6 @@ describe('facturas en el chat (issue #20)', () => {
   it('sin analyzeInvoice en las dependencias, el texto largo se trata como cualquier otro', async () => {
     const { deps } = makeDeps();
     delete deps.analyzeInvoice;
-    expect(await handleMessage(msg(SAMPLE_INVOICES.normal), deps)).toContain('no te lo entendí');
+    expect(await handleMessage(msg(SAMPLE_INVOICES.normal), deps)).toBe(NO_ENTENDI);
   });
 });

@@ -1,0 +1,100 @@
+// Cerebro v2 con los módulos reales (vigía, orquestador, BeloMock, reglas) y sin IA: lo que Laura escribe
+// con frases normales ya no cae en "no te entendí".
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getNotifier } from '@/lib/agent';
+import { getBeloMock, LAURA_ID } from '@/lib/belo';
+import { processInbound } from '@/lib/channels/inbound';
+import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
+import { runPipeline } from '@/lib/orchestrator/pipeline';
+import { resetDemo, setDollarRate } from '@/lib/watcher';
+import { NO_ENTENDI } from './router';
+import { parseTool } from './tool-parse';
+
+const say = (text: string) =>
+  processInbound({ channel: 'web', from: LAURA_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
+
+beforeEach(async () => {
+  await resetDemo();
+  resetOrchestrator();
+  getNotifier().reset();
+});
+
+describe('parseTool: frases claras sin IA', () => {
+  it.each([
+    ['¿Cómo está el dólar hoy?', 'fx'],
+    ['a cómo está el dólar', 'fx'],
+    ['¿me conviene cambiar?', 'fx'],
+    ['quiero ahorrar más', 'save_more'],
+    ['sube el ahorro a 25%', 'edit_rule'],
+    ['cambia 100 dólares a pesos', 'convert'],
+    ['pasa 500 mil a dólares', 'convert'],
+    ['aparta 200 mil para el viaje', 'save_to_goal'],
+    ['¿en qué he gastado?', 'spending'],
+    ['¿qué pagos tengo?', 'reminders'],
+  ])('"%s" → %s', (text, type) => {
+    expect(parseTool(text)?.type).toBe(type);
+  });
+  it('no inventa: frases sin monto o ambiguas no son herramientas', () => {
+    expect(parseTool('cambia dólares a pesos')).toBeNull();
+    expect(parseTool('hola')).toBeNull();
+  });
+});
+
+describe('herramientas de punta a punta', () => {
+  it('"¿cómo está el dólar?" compara con el promedio y dice cuánto tiene libre', async () => {
+    const r = await say('¿cómo está el dólar?');
+    expect(r).toContain('El dólar está hoy a $4.000, 1,2% por encima del promedio del mes ($3.950).');
+    expect(r).toContain('Tienes USD 20,50 libres'); // 120,50 - 100 del sobre Ahorro
+    expect(r).not.toBe(NO_ENTENDI);
+  });
+
+  it('con el dólar alto, sugiere cambiar una parte', async () => {
+    await say('saldo');
+    await runPipeline(LAURA_ID, await setDollarRate('4200'));
+    expect(await say('a cómo está el dólar')).toContain('Está alto');
+  });
+
+  it('"quiero ahorrar más" muestra cuánto aparta y cómo subirlo; "sube el ahorro a 25%" lo cambia', async () => {
+    const r = await say('quiero ahorrar más');
+    expect(r).toContain('Hoy apartas el 20% de cada pago para ahorro');
+    expect(r).toContain('sube el ahorro a 25%');
+    expect(await say('sube el ahorro a 25%')).toContain('Listo: desde ahora apartas el 25% de cada pago en dólares para ahorro');
+    expect(await say('quiero ahorrar más')).toContain('Hoy apartas el 25%');
+  });
+
+  it('"cambia 100 dólares a pesos" propone con la tasa de hoy y se aprueba en Belo', async () => {
+    const r = await say('cambia 100 dólares a pesos');
+    expect(r).toContain('Te propongo cambiar USD 100 a pesos: con el dólar a $4.000 recibes $400.000.');
+    const link = await say('sí, adelante');
+    const ref = link.match(/aprobar\/([^\s/?]+)/)![1];
+    const res = await getOrchestrator().approveOperation(ref, getBeloMock().getApprovalCode(ref)!);
+    expect(res.ok).toBe(true);
+    expect(await say('saldo')).toContain('$1.850.000'); // 1.450.000 + 400.000
+  });
+
+  it('no deja cambiar más de lo que tiene', async () => {
+    expect(await say('cambia 5000 dólares a pesos')).toContain('No te alcanza');
+  });
+
+  it('meta nueva con plan, abono con "sí" y la meta avanza', async () => {
+    const meta = await say('quiero ahorrar para un viaje a Cartagena de 2 millones');
+    expect(meta).toContain('Listo, creé tu meta *Viaje a Cartagena*: $2.000.000.');
+    // 10% de un pago de USD 1.800 a $4.000 = $720.000 al mes → 3 meses
+    expect(meta).toContain('unos $720.000 al mes), la logras en 3 meses');
+    expect(getOrchestrator().findGoal(LAURA_ID, 'viaje a cartagena')).toHaveLength(1);
+    const abono = await say('aparta 200 mil para el viaje a cartagena');
+    expect(abono).toContain('Te propongo apartar $200.000 para tu meta Viaje a Cartagena.');
+    expect(await say('dale')).toContain('aparté $200.000');
+    expect(await say('metas')).toContain('Viaje a Cartagena: $200.000 de $2.000.000 (10%)');
+  });
+
+  it('"¿qué pagos tengo?" lista los pagos con su fecha', async () => {
+    const r = await say('¿qué pagos tengo?');
+    expect(r).toContain('Tus próximos pagos:');
+    expect(r).toContain('Internet, $89.900: vence el 30 nov');
+  });
+
+  it('"¿en qué he gastado?" resume la quincena', async () => {
+    expect(await say('¿en qué he gastado?')).toContain('En esta quincena gastaste $350.000 por tu cuenta');
+  });
+});
