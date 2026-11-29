@@ -2,7 +2,6 @@
 // banda oscura con los controles de la demo, tres tarjetas de resumen, metas y reglas a la izquierda,
 // bitácora a la derecha. Todo sale de datos reales de la demo; lo que no existe todavía no se dibuja.
 import Link from 'next/link';
-import type { WatchEvent } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';
 import { withDemoState } from '@/lib/db/demo-state';
 import { SAMPLE_INVOICES } from '@/lib/invoices/history';
@@ -17,25 +16,10 @@ import { countPending, getBitacora, PENDING_STATUSES } from './bitacora';
 import { getDemoSnapshot } from './demo';
 import { InvoiceForm } from './InvoiceForm';
 import { hora, LogRow } from './LogRow';
-import { annualRate, capsUsage } from './overview';
+import { annualRate, capsUsage, describeEvent } from './overview';
 
 // El estado cambia con cada botón
 export const dynamic = 'force-dynamic';
-
-function describeEvent(e: WatchEvent): string {
-  switch (e.kind) {
-    case 'expense_detected':
-      return `Gasto de ${formatMoney(e.amount)} · ${hora.format(new Date(e.at))}`;
-    case 'income_detected':
-      return `Ingreso de ${formatMoney(e.amount)} · ${hora.format(new Date(e.at))}`;
-    case 'idle_balance':
-      return `Saldo quieto: ${formatMoney(e.available)} sin movimiento desde ${hora.format(new Date(e.idleSince))}`;
-    case 'fx_rate':
-      return `Dólar a ${formatMoney({ amount: e.copPerUsdt, currency: 'COLt' })} (promedio ${formatMoney({ amount: e.avg30d, currency: 'COLt' })}) · ${hora.format(new Date(e.at))}`;
-    case 'round_up_batch':
-      return `Lote de redondeo del día · ${hora.format(new Date(e.at))}`;
-  }
-}
 
 const FILTERS = [
   { key: 'todas', label: 'Todas', match: () => true },
@@ -81,7 +65,7 @@ export default async function PanelPage({
         <SiteNav active="panel" pending={countPending(log)} />
         <div className="mx-auto mt-8 max-w-[1280px]">
           <h1 className="belo-display text-5xl text-white sm:text-6xl">
-            Panel de <span className="text-belo-mint">Laura</span>
+            Panel de <span className="text-belo-violet-text">Laura</span>
           </h1>
           <p className="mt-2 max-w-xl text-sm text-white/70">
             Tu saldo, tus topes y lo que hace el agente. Más abajo puedes mover el reloj y simular movimientos.
@@ -267,7 +251,7 @@ export default async function PanelPage({
                     <div className="flex justify-between text-sm">
                       <span className="text-belo-muted">{label}</span>
                       <span className="font-semibold">
-                        {cop(u.used)} / {cop(u.limit)} <span className="text-belo-violet">({u.percent}%)</span>
+                        {cop(u.used)} / {cop(u.limit)} <span className="text-belo-violet-text">({u.percent}%)</span>
                       </span>
                     </div>
                     <div className="belo-bar mt-1.5">
@@ -288,7 +272,7 @@ export default async function PanelPage({
               <section id="metas" className="belo-card scroll-mt-6 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet">
+                    <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet-text">
                       <Icon name="flag" size={20} />
                     </span>
                     <h2 className="text-xl font-bold">Mis metas</h2>
@@ -304,7 +288,7 @@ export default async function PanelPage({
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-semibold">{g.name}</span>
                         <span className="text-belo-muted">
-                          {cop(g.saved)} de {cop(g.target)} <span className="font-semibold text-belo-violet">({g.percent}%)</span>
+                          {cop(g.saved)} de {cop(g.target)} <span className="font-semibold text-belo-violet-text">({g.percent}%)</span>
                         </span>
                       </div>
                       <div className="belo-bar mt-1.5">
@@ -319,7 +303,7 @@ export default async function PanelPage({
               <section id="reglas" className="belo-card scroll-mt-6 p-6">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet">
+                    <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet-text">
                       <Icon name="bot" size={20} />
                     </span>
                     <div>
@@ -367,13 +351,13 @@ export default async function PanelPage({
               <section id="historial" className="belo-card scroll-mt-6 p-6">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="flex items-center gap-2 text-xl font-bold">
-                    <Icon name="history" size={20} className="text-belo-violet" /> Bitácora de operaciones
+                    <Icon name="history" size={20} className="text-belo-violet-text" /> Bitácora de operaciones
                   </h2>
                   <span className="belo-chip belo-chip-mint">
                     <span className="size-1.5 rounded-full bg-belo-mint-ink" /> Auditoría en vivo
                   </span>
                 </div>
-                <Link href="/historial" className="mt-3 inline-block text-sm font-semibold text-belo-violet">
+                <Link href="/historial" className="mt-3 inline-block text-sm font-semibold text-belo-violet-text">
                   Ver el historial completo y exportar →
                 </Link>
                 <div className="mt-4 grid grid-cols-3 gap-1 rounded-full bg-belo-canvas p-1 text-center text-sm font-semibold">
@@ -404,7 +388,7 @@ export default async function PanelPage({
               {/* Vigía */}
               <section className="belo-card p-6">
                 <h2 className="flex items-center gap-2 text-xl font-bold">
-                  <Icon name="bell" size={20} className="text-belo-violet" /> Lo que detectó el vigía
+                  <Icon name="bell" size={20} className="text-belo-violet-text" /> Lo que detectó el vigía
                 </h2>
                 {snap.events.length === 0 ? (
                   <p className="mt-3 text-sm text-belo-muted">Nada todavía. Simula un movimiento o adelanta el reloj.</p>
@@ -412,7 +396,7 @@ export default async function PanelPage({
                   <ul className="mt-3 divide-y text-sm" data-testid="events">
                     {snap.events.map((e, i) => (
                       <li key={i} className="py-2.5">
-                        {describeEvent(e)}
+                        {describeEvent(e, (iso) => hora.format(new Date(iso)))}
                       </li>
                     ))}
                   </ul>
@@ -422,7 +406,7 @@ export default async function PanelPage({
               {/* Movimientos */}
               <section className="belo-card p-6">
                 <h2 className="flex items-center gap-2 text-xl font-bold">
-                  <Icon name="receipt" size={20} className="text-belo-violet" /> Movimientos
+                  <Icon name="receipt" size={20} className="text-belo-violet-text" /> Movimientos
                 </h2>
                 <ul className="mt-3 divide-y">
                   {snap.transactions.map((t) => (

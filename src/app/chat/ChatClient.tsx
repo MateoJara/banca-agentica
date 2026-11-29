@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
 import { Actions, CardView } from './ChatCards';
+import { openCardIndex, splitAgentText, splitBold } from './chat-logic';
 import { canSpeak, RATES, speak, stopSpeaking, useDictation } from './voice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
@@ -28,67 +29,43 @@ const CHIPS = [
 ] as const;
 
 const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' });
-const LINK = /(https?:\/\/\S+|\/aprobar\/\S+)/;
-// Mensajes de texto que esperan un sí o un no (cuando no traen tarjeta): debajo van los mismos tres botones
-const PIDE_RESPUESTA = /\*sí, adelante\*/i;
-
 /** Muestra *negrita* como en WhatsApp, sin interpretar HTML. */
 function WhatsText({ text }: { text: string }) {
   return (
     <>
-      {text.split(/(\*[^*\n]+\*)/g).map((part, i) =>
-        part.startsWith('*') && part.endsWith('*') && part.length > 2 ? (
-          <strong key={i}>{part.slice(1, -1)}</strong>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
+      {splitBold(text).map((part, i) => (part.bold ? <strong key={i}>{part.text}</strong> : <span key={i}>{part.text}</span>))}
     </>
   );
 }
 
 /** Texto del agente: las líneas "• …" salen como lista y el link de /aprobar como tarjeta con botón. */
 function AgentBody({ text }: { text: string }) {
-  const parts = text.split(LINK);
   return (
     <>
-      {parts.map((part, i) => {
-        if (i % 2 === 1) {
-          const href = part;
-          return (
-            <a
-              key={i}
-              href={href}
-              className="my-2 flex items-center gap-3 rounded-xl border bg-belo-canvas p-3 no-underline"
-            >
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-belo-violet text-white">
-                <Icon name="lock" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-belo-violet">Aprobar operación en Belo →</span>
-                <span className="block truncate text-xs text-belo-muted">{href}</span>
-              </span>
-            </a>
-          );
-        }
-        return part
-          .split('\n')
-          .filter((line, j, all) => line !== '' || (j > 0 && j < all.length - 1))
-          .map((line, j) =>
-            line.startsWith('• ') ? (
-              <p key={`${i}-${j}`} className="flex gap-2">
-                <span className="text-belo-violet">•</span>
-                <span>
-                  <WhatsText text={line.slice(2)} />
-                </span>
-              </p>
-            ) : (
-              <p key={`${i}-${j}`}>
-                <WhatsText text={line} />
-              </p>
-            ),
-          );
-      })}
+      {splitAgentText(text).map((b) =>
+        b.kind === 'link' ? (
+          <a key={b.key} href={b.href} className="my-2 flex items-center gap-3 rounded-xl border bg-belo-canvas p-3 no-underline">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-belo-violet text-white">
+              <Icon name="lock" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-belo-violet-text">Aprobar operación en Belo →</span>
+              <span className="block truncate text-xs text-belo-muted">{b.href}</span>
+            </span>
+          </a>
+        ) : b.bullet ? (
+          <p key={b.key} className="flex gap-2">
+            <span className="text-belo-violet-text">•</span>
+            <span>
+              <WhatsText text={b.text} />
+            </span>
+          </p>
+        ) : (
+          <p key={b.key}>
+            <WhatsText text={b.text} />
+          </p>
+        ),
+      )}
     </>
   );
 }
@@ -212,14 +189,7 @@ export function ChatClient() {
 
   // Los botones de una propuesta solo se ven en la última tarjeta que espera respuesta y mientras
   // Laura no haya escrito nada después
-  const lastActionable = msgs.reduce(
-    (acc, m, i) =>
-      m.card?.kind === 'proposal' || m.card?.kind === 'reminder' || (!m.card && m.from === 'agente' && !m.error && PIDE_RESPUESTA.test(m.text))
-        ? i
-        : acc,
-    -1,
-  );
-  const answered = msgs.slice(lastActionable + 1).some((m) => m.from === 'laura');
+  const openCard = openCardIndex(msgs);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -231,7 +201,7 @@ export function ChatClient() {
       <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-5 sm:py-4">
         <span className="relative grid size-10 shrink-0 place-items-center rounded-2xl bg-belo-violet text-white sm:size-11">
           <Icon name="spark" />
-          <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-white bg-belo-mint" />
+          <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-belo-card bg-belo-mint" />
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-base font-bold tracking-tight text-belo-ink">
@@ -249,7 +219,7 @@ export function ChatClient() {
             onClick={nextRate}
             aria-label={`Velocidad de la voz: ${rate}×. Pulsa para cambiarla`}
             title="Velocidad de la voz"
-            className="h-9 shrink-0 rounded-full border px-2.5 font-mono text-xs font-bold text-belo-violet hover:border-belo-violet"
+            className="h-9 shrink-0 rounded-full border px-2.5 font-mono text-xs font-bold text-belo-violet-text hover:border-belo-violet"
           >
             {rate}×
           </button>
@@ -280,7 +250,7 @@ export function ChatClient() {
         className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-belo-canvas px-3 py-4 sm:px-4"
         aria-live="polite"
       >
-        <p className="mx-auto w-fit rounded-full border bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-belo-muted">
+        <p className="mx-auto w-fit rounded-full border bg-belo-card px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-belo-muted">
           Hoy
         </p>
         {msgs.map((m, i) =>
@@ -300,13 +270,13 @@ export function ChatClient() {
               </span>
               <div className="flex max-w-[85%] flex-col gap-1">
                 {m.card ? (
-                  <CardView card={m.card} open={i === lastActionable && !answered} onSend={(t) => void sendText(t)} />
+                  <CardView card={m.card} open={i === openCard} onSend={(t) => void sendText(t)} />
                 ) : (
                   <div
-                    className={`space-y-1 rounded-2xl rounded-bl-md border bg-white px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}
+                    className={`space-y-1 rounded-2xl rounded-bl-md border bg-belo-card px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}
                   >
                     <AgentBody text={m.text} />
-                    {i === lastActionable && !answered && <Actions onSend={(t) => void sendText(t)} />}
+                    {i === openCard && <Actions onSend={(t) => void sendText(t)} />}
                   </div>
                 )}
                 {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
@@ -329,7 +299,7 @@ export function ChatClient() {
         )}
       </div>
 
-      <div className="border-t bg-white">
+      <div className="border-t bg-belo-card">
         <div className="belo-noscroll flex gap-2 overflow-x-auto px-3 pt-3 sm:px-4" role="group" aria-label="Atajos">
           {CHIPS.map((c) => (
             <button
@@ -366,7 +336,7 @@ export function ChatClient() {
               aria-label={dictation.listening ? 'Dejar de escuchar' : 'Hablar en vez de escribir'}
               title={dictation.listening ? 'Escuchando… pulsa para parar' : 'Hablar en vez de escribir'}
               className={`grid size-10 shrink-0 place-items-center rounded-full border transition ${
-                dictation.listening ? 'animate-pulse border-belo-error bg-belo-error text-white' : 'bg-belo-canvas text-belo-violet hover:border-belo-violet'
+                dictation.listening ? 'animate-pulse border-belo-error bg-belo-error text-white' : 'bg-belo-canvas text-belo-violet-text hover:border-belo-violet'
               }`}
             >
               <Icon name="mic" size={18} />

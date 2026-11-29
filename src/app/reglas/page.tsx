@@ -73,9 +73,9 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
         <SiteNav active="reglas" pending={pending} />
         <div className="mx-auto mt-8 max-w-[1280px]">
-          <p className="belo-label text-belo-mint">Laura · tú fijas las reglas</p>
+          <p className="belo-eyebrow">Laura · tú fijas las reglas</p>
           <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
-            Tus <span className="text-belo-mint">reglas</span>
+            Tus <span className="text-belo-violet-text">reglas</span>
           </h1>
           <p className="mt-2 max-w-xl text-sm text-white/70">
             Esto es lo que tu agente hace con tu plata, con tus números de hoy. Nada se mueve sin que lo apruebes en Belo.
@@ -94,7 +94,7 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
                   aria-labelledby={`sec-${key}`}
                 >
                   <h2 id={`sec-${key}`} className="flex items-center gap-2 text-lg font-bold">
-                    <span className="grid size-8 place-items-center rounded-full bg-belo-violet-soft text-belo-violet">
+                    <span className="grid size-8 place-items-center rounded-full bg-belo-violet-soft text-belo-violet-text">
                       <Icon name={icon} size={16} />
                     </span>
                     {title}
@@ -143,7 +143,7 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
                 Guardar cambios
               </button>
             </form>
-            <Link href="/chat" className="block text-sm font-semibold text-belo-violet">
+            <Link href="/chat" className="block text-sm font-semibold text-belo-violet-text">
               Ir al chat →
             </Link>
           </section>

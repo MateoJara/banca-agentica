@@ -17,7 +17,12 @@ function publicUrl(req: Request): string {
   const proto = req.headers.get('x-forwarded-proto');
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
   if (proto) url.protocol = `${proto.split(',')[0].trim()}:`;
-  if (host) url.host = host.split(',')[0].trim();
+  if (host) {
+    const h = host.split(',')[0].trim();
+    url.host = h;
+    // Si el host público no trae puerto, no se hereda el interno (":3000" de un túnel): Twilio firmó sin él
+    if (!/:\d+$/.test(h)) url.port = '';
+  }
   return url.toString();
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Operation, Proposal, Rule } from '@/contratos';
 import type { LogEntry } from './bitacora';
-import { annualRate, capsUsage, remaining, ruleViews } from './overview';
+import { annualRate, capsUsage, describeEvent, remaining, ruleViews } from './overview';
 
 const rules: Rule[] = [
   { id: 'a', userId: 'laura', type: 'daily_cap', params: { amount: '1000000' }, active: true },
@@ -61,5 +61,24 @@ describe('ruleViews', () => {
     expect(views).toHaveLength(1);
     expect(views[0].title).toBe('Saldo ocioso: 50% tras 4 h sin movimiento');
     expect(views[0].chips).toEqual(['Colchón $300000']);
+  });
+});
+
+describe('describeEvent', () => {
+  const at = (iso: string) => `[${iso.slice(11, 16)}]`;
+  it('una línea por tipo de evento del vigía, con la plata en formato colombiano', () => {
+    expect(describeEvent({ kind: 'expense_detected', txId: 't', amount: { amount: '45000.00', currency: 'COLt' }, at: '2026-11-28T10:00:00-05:00' }, at)).toBe(
+      'Gasto de $45.000 · [10:00]',
+    );
+    expect(describeEvent({ kind: 'income_detected', txId: 't', amount: { amount: '1800.00', currency: 'USDT' }, at: '2026-11-28T11:00:00-05:00' }, at)).toBe(
+      'Ingreso de 1.800,00 USDT · [11:00]',
+    );
+    expect(describeEvent({ kind: 'idle_balance', available: { amount: '1450000.00', currency: 'COLt' }, idleSince: '2026-11-28T08:30:00-05:00' }, at)).toBe(
+      'Saldo quieto: $1.450.000 sin movimiento desde [08:30]',
+    );
+    expect(describeEvent({ kind: 'fx_rate', copPerUsdt: '4200.00', avg30d: '3950.00', at: '2026-11-28T12:00:00-05:00' }, at)).toBe(
+      'Dólar a $4.200 (promedio $3.950) · [12:00]',
+    );
+    expect(describeEvent({ kind: 'round_up_batch', at: '2026-11-28T20:00:00-05:00' }, at)).toBe('Lote de redondeo del día · [20:00]');
   });
 });

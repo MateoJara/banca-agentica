@@ -19,7 +19,7 @@ export function InvoiceForm({ samples }: { samples: Record<string, string> }) {
   return (
     <section id="facturas" className="belo-card scroll-mt-6 p-6">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet">
+        <span className="grid size-10 place-items-center rounded-full bg-belo-violet-soft text-belo-violet-text">
           <Icon name="receipt" size={20} />
         </span>
         <div>

@@ -24,7 +24,7 @@ export default function ChatPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           {NOTAS.map((n) => (
             <article key={n.title} className="belo-card flex gap-3 !rounded-2xl p-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-belo-violet-soft text-belo-violet">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-belo-violet-soft text-belo-violet-text">
                 <Icon name={n.icon} size={18} />
               </span>
               <div>

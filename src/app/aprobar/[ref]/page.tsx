@@ -16,6 +16,7 @@ import { envelopeFor } from '@/lib/engine/goals';
 import { approveAction, cancelAction, resendCodeAction } from './actions';
 import { ApproveForm } from './ApproveForm';
 import { Countdown } from './countdown';
+import { destinationText, secondsLeft as secondsUntil, showsEnvelope } from './view';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,10 +63,9 @@ export default async function AprobarPage({
       ...found,
       yields: found.proposal.to?.currency === 'USDT' ? compareYields(found.proposal.amount, rates) : null,
       code: found.operation.status === 'awaiting_approval' ? getBeloMock().getApprovalCode(ref) : undefined,
-      secondsLeft: Math.max(0, Math.floor((Date.parse(found.proposal.expiresAt) - Date.parse(nowIso())) / 1000)),
+      secondsLeft: secondsUntil(found.proposal.expiresAt, nowIso()),
       // Sobre o meta al que va lo apartado (D12), si la propuesta lo tiene
-      envelope:
-        found.proposal.action === 'transfer_belotag'
+      envelope: !showsEnvelope(found.proposal)
           ? undefined
           : envelopeFor(found.proposal, getOrchestrator().envelopes(found.proposal.userId))?.name,
     };
@@ -75,7 +75,7 @@ export default async function AprobarPage({
     return (
       <Frame>
         <div className="belo-card space-y-4 p-8 text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-belo-violet-soft text-belo-violet">
+          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-belo-violet-soft text-belo-violet-text">
             <Icon name="lock" size={26} />
           </span>
           <h1 className="belo-display text-4xl">Aprobación no encontrada</h1>
@@ -91,10 +91,7 @@ export default async function AprobarPage({
   const { operation, proposal, code, secondsLeft, yields, envelope } = view;
   const pct = (rate: string) => `${new Decimal(rate).times(100).toFixed().replace('.', ',')}%`;
   const waiting = operation.status === 'awaiting_approval' && secondsLeft > 0;
-  const destino =
-    proposal.action === 'transfer_belotag'
-      ? `a ${proposal.to?.belotag ?? 'otro belotag'}`
-      : `a ${proposal.to?.currency === 'USDT' ? 'dólares digitales (USDT)' : 'pesos digitales (COLt)'}`;
+  const destino = destinationText(proposal);
   const cushion = lauraRules(proposal.userId).find((r) => r.type === 'idle_balance' && r.active)?.params.cushion;
   const done = operation.status === 'success';
   const cancelled = operation.status === 'rejected';
@@ -107,7 +104,7 @@ export default async function AprobarPage({
             className={`relative mx-auto grid size-16 place-items-center rounded-2xl text-white ${done ? 'bg-belo-mint-ink' : 'bg-belo-violet'}`}
           >
             <Icon name={done ? 'check' : 'lock'} size={28} />
-            <span className="absolute -bottom-1.5 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-white bg-belo-mint text-belo-ink">
+            <span className="absolute -bottom-1.5 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-belo-card bg-belo-mint text-black">
               <Icon name="check" size={12} />
             </span>
           </span>
@@ -242,7 +239,7 @@ export default async function AprobarPage({
             <ApproveForm action={approveAction.bind(null, operation.beloRef)} />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <form action={resendCodeAction.bind(null, operation.beloRef)}>
-                <button type="submit" className="font-semibold text-belo-violet underline-offset-2 hover:underline">
+                <button type="submit" className="font-semibold text-belo-violet-text underline-offset-2 hover:underline">
                   ¿No te llegó? Reenviar código
                 </button>
               </form>
@@ -253,7 +250,7 @@ export default async function AprobarPage({
               </form>
             </div>
             <p className="flex gap-2 rounded-2xl bg-belo-violet-soft p-3 text-xs text-belo-muted">
-              <Icon name="shield" size={16} className="shrink-0 text-belo-violet" />
+              <Icon name="shield" size={16} className="shrink-0 text-belo-violet-text" />
               El asistente nunca ve este código: escríbelo solo aquí, nunca en el chat. Solo tú autorizas movimientos.
             </p>
           </div>

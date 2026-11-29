@@ -3,11 +3,12 @@
 // (ahí hay que concentrarse en el código y el asistente nunca lo ve).
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { showChatFab } from './chat-fab';
 import { Icon } from './icons';
 
 export function ChatFab() {
   const path = usePathname();
-  if (path.startsWith('/chat') || path.startsWith('/aprobar')) return null;
+  if (!showChatFab(path)) return null;
   return (
     <Link
       href="/chat"

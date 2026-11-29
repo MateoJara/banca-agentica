@@ -60,7 +60,7 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
           >
             <Icon name="bell" size={16} />
             {pending ? (
-              <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-belo-mint px-1 text-[10px] font-bold leading-4 text-belo-ink">
+              <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-belo-mint px-1 text-[10px] font-bold leading-4 text-black">
                 {pending}
               </span>
             ) : null}

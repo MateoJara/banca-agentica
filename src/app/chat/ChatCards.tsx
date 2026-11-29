@@ -5,20 +5,16 @@
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
 import { formatMoney } from '@/lib/format';
+import { proposalContext, proposalDestination, proposalLabel, rateLabel } from './cards-view';
 
 const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' });
-
-/** "0.14" → "14% E.A." (solo para mostrar una tasa, no es un monto) */
-function rate(r: string): string {
-  return `${(Number.parseFloat(r) * 100).toFixed(1).replace(/\.0$/, '').replace('.', ',')}% E.A.`;
-}
 
 export type SendFn = (text: string) => void;
 
 function Shell({ tone = 'violet', icon, label, children }: { tone?: 'violet' | 'warn'; icon: 'spark' | 'lock' | 'hourglass' | 'wallet'; label: string; children: React.ReactNode }) {
   return (
-    <div className={`w-full min-w-[240px] overflow-hidden rounded-2xl border bg-white ${tone === 'warn' ? 'border-amber-300' : ''}`}>
-      <div className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold ${tone === 'warn' ? 'bg-amber-50 text-belo-warn' : 'bg-belo-violet-soft text-belo-violet'}`}>
+    <div className={`w-full min-w-[240px] overflow-hidden rounded-2xl border bg-belo-card ${tone === 'warn' ? 'border-belo-warn/40' : ''}`}>
+      <div className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold ${tone === 'warn' ? 'bg-belo-warn/10 text-belo-warn' : 'bg-belo-violet-soft text-belo-violet-text'}`}>
         <Icon name={icon} size={15} />
         <span className="belo-label !text-[10px]">{label}</span>
       </div>
@@ -67,7 +63,7 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
             <div className="rounded-xl border bg-belo-canvas p-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="flex items-center gap-1.5 font-semibold">
-                  <Icon name="flag" size={14} className="text-belo-violet" /> Meta: {card.goal.name}
+                  <Icon name="flag" size={14} className="text-belo-violet-text" /> Meta: {card.goal.name}
                 </span>
                 <span className="belo-chip belo-chip-mint">{card.goal.percent}%</span>
               </div>
@@ -85,21 +81,10 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
     }
 
     case 'proposal': {
-      // Sin la línea de "Te propongo…" ni la de saldo (la tarjeta ya las muestra) y sin la viñeta del texto de WhatsApp
-      // Se deja la de "Te propongo…" cuando dice cuánto recibe (alerta del dólar): es el dato que importa
-      const context = card.lines
-        .filter((l) => (!l.startsWith('Te propongo') || l.includes('recibes')) && !l.startsWith('Te quedarían'))
-        .map((l) => l.replace(/^•\s*/, ''));
-      const destino =
-        card.action === 'transfer_belotag'
-          ? `Enviar a ${card.belotag ?? 'tu contacto'}`
-          : card.toCurrency === 'USDT'
-            ? 'Pasar a dólares digitales (USDT)'
-            : card.toCurrency === 'COLt'
-              ? 'Pasar a pesos digitales (COLt)'
-              : 'Apartar en tu sobre';
+      const context = proposalContext(card.lines);
+      const destino = proposalDestination(card);
       return (
-        <Shell icon="spark" label={card.title === 'Propuesta' ? 'Propuesta' : `Propuesta · ${card.title}`}>
+        <Shell icon="spark" label={proposalLabel(card.title)}>
           <div>
             <p className="belo-label text-belo-muted">Monto a movilizar</p>
             <p className="text-3xl font-extrabold tracking-tight">{formatMoney(card.amount)}</p>
@@ -116,11 +101,11 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div className="rounded-xl border bg-belo-canvas p-2.5">
                 <p className="text-xs text-belo-muted">Pesos (COLt)</p>
-                <p className="font-bold">{rate(card.rates.colt)}</p>
+                <p className="font-bold">{rateLabel(card.rates.colt)}</p>
               </div>
               <div className="rounded-xl border border-belo-violet/40 bg-belo-violet-soft p-2.5">
                 <p className="text-xs text-belo-muted">Dólares (USDT)</p>
-                <p className="font-bold">{rate(card.rates.usdt)}</p>
+                <p className="font-bold">{rateLabel(card.rates.usdt)}</p>
               </div>
             </div>
           )}
@@ -151,7 +136,7 @@ export function CardView({ card, open, onSend }: { card: ChatCard; open: boolean
             <Icon name="lock" size={16} /> Aprobar en Belo
           </a>
           <p className="flex gap-2 text-xs text-belo-muted">
-            <Icon name="shield" size={14} className="shrink-0 text-belo-violet" />
+            <Icon name="shield" size={14} className="shrink-0 text-belo-violet-text" />
             El código te llega al correo. Escríbelo solo en Belo, nunca aquí.
           </p>
         </Shell>
