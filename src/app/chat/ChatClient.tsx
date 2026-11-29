@@ -3,6 +3,7 @@
 // Estilo de Mockups estilo/chat_asistente_*. El texto es el mismo que sale por WhatsApp: aquí solo se
 // dibuja mejor (listas, link de aprobación como tarjeta, hora), sin cambiar lo que dice el agente.
 import Link from 'next/link';
+import { BelitaAvatar } from '@/components/BelitaAvatar';
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
 import { Actions, CardView } from './ChatCards';
@@ -360,8 +361,8 @@ export function ChatClient() {
           </div>
         )}
         <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-5 sm:py-4">
-          <span className="relative grid size-10 shrink-0 place-items-center rounded-2xl bg-belo-violet text-white sm:size-11">
-            <Icon name="chat" />
+          <span className="relative size-10 shrink-0 sm:size-11">
+            <BelitaAvatar size={44} className="size-10 sm:size-11" />
             <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-belo-card bg-belo-mint" />
           </span>
           <div className="min-w-0 flex-1">
@@ -432,11 +433,13 @@ export function ChatClient() {
               </div>
             ) : (
               <div key={i} className="belo-pop flex items-end gap-2">
-                <span
-                  className={`grid size-7 shrink-0 place-items-center rounded-full text-white ${m.error ? 'bg-belo-error' : 'bg-belo-violet'}`}
-                >
-                  <Icon name="chat" />
-                </span>
+                {m.error ? (
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-belo-error text-white">
+                    <Icon name="chat" />
+                  </span>
+                ) : (
+                  <BelitaAvatar size={28} />
+                )}
                 <div className="flex max-w-[85%] flex-col gap-1">
                   {m.card ? (
                     <CardView card={m.card} open={i === openCard} onSend={(t) => void sendText(t)} />
@@ -455,9 +458,7 @@ export function ChatClient() {
           )}
           {(sending || stepBusy) && (
             <div className="belo-pop flex items-end gap-2" role="status">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-belo-violet text-white">
-                <Icon name="chat" />
-              </span>
+              <BelitaAvatar size={28} />
               <span className="belo-typing flex items-center gap-1 rounded-2xl rounded-bl-md border bg-belo-card px-4 py-3.5">
                 <span className="size-2 rounded-full bg-belo-violet" />
                 <span className="size-2 rounded-full bg-belo-violet" />
