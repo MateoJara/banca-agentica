@@ -11,6 +11,7 @@ import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
 import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
 import { currentValues, rulesHistory } from '@/lib/rules/store';
+import { findProfile } from '@/lib/profiles/apply';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import type { Tx } from '@/lib/belo/types';
@@ -66,9 +67,11 @@ const when = new Intl.DateTimeFormat('es-CO', {
 export default async function ReglasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; deshecho?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; deshecho?: string; perfil?: string }>;
 }) {
-  const { ok, error, deshecho } = await searchParams;
+  const { ok, error, deshecho, perfil } = await searchParams;
+  // Si viene de "Usar este perfil" (/perfiles), el aviso dice cuál
+  const profileName = perfil ? findProfile(perfil)?.name : undefined;
   const { view, values, pending, eta, changes, preview } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
     const belo = getBelo();
@@ -189,7 +192,15 @@ export default async function ReglasPage({
                 role="status"
                 className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-belo-mint-soft p-3 text-sm font-medium text-belo-mint-ink"
               >
-                <span>{ok === '0' ? 'No cambiaste nada.' : 'Listo, guardé tus reglas. Ya ves los números nuevos.'}</span>
+                <span>
+                  {ok === '0'
+                    ? profileName
+                      ? `Tus reglas ya eran las del perfil ${profileName}: no cambié nada.`
+                      : 'No cambiaste nada.'
+                    : profileName
+                      ? `Listo, ahora usas el perfil ${profileName}. Ya ves los números nuevos.`
+                      : 'Listo, guardé tus reglas. Ya ves los números nuevos.'}
+                </span>
                 {ok !== '0' && changes.length > 0 && (
                   <form action={undoRulesAction}>
                     <button type="submit" className="font-semibold underline underline-offset-2">

@@ -8,6 +8,7 @@ import { INITIAL_FX } from '@/lib/belo/laura';
 import { lauraSeed } from '@/lib/db/seed-data';
 import { capLimitsFromRules } from '@/lib/engine/caps';
 import { compareProfiles, SCENARIO, type Step } from '@/lib/profiles/compare';
+import { applyProfileAction } from './actions';
 
 const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
 const usd = (amount: string) => formatMoney({ amount, currency: 'USDT' });
@@ -38,7 +39,8 @@ function StepBox({ title, step, children }: { title: string; step: Step; childre
   );
 }
 
-export default function PerfilesPage() {
+export default async function PerfilesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const results = compareProfiles();
 
   return (
@@ -50,8 +52,15 @@ export default function PerfilesPage() {
           A Laura le llega un pago de {usd(SCENARIO.incomeUsdt)} con el dólar a {cop(INITIAL_FX.copPerUsdt)}. Más tarde el dólar
           sube a {cop(SCENARIO.highRate)}, contra un promedio de {cop(INITIAL_FX.avg30d)}. Mismo motor, mismas reglas; solo
           cambian sus números. Cada cifra sale del motor real, y nada se mueve sin que Laura apruebe en Belo.
+          Ver los perfiles no cambia nada; &ldquo;Usar este perfil&rdquo; copia sus números a tus reglas y lo puedes deshacer.
         </p>
       </header>
+
+      {error && (
+        <p role="alert" className="rounded border border-red-600/40 bg-red-600/10 p-3 text-sm">
+          {error}
+        </p>
+      )}
 
       <div className="grid gap-4 md:grid-cols-3">
         {results.map(({ profile, rules, split, fx, end, projection }) => {
@@ -140,6 +149,15 @@ export default function PerfilesPage() {
                       : 'Con estas reglas no aparta nada para ahorro.'}
                 </p>
               </div>
+
+              <form action={applyProfileAction.bind(null, profile.id)}>
+                <button
+                  type="submit"
+                  className="w-full rounded border px-3 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  Usar este perfil
+                </button>
+              </form>
             </section>
           );
         })}
