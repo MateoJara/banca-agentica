@@ -1,7 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Notifier } from './notifier';
+import { WhatsAppCloudSender } from '@/lib/channels/whatsapp-cloud';
+import { WhatsAppSender } from '@/lib/channels/whatsapp-sender';
+import { Notifier, whatsappFromEnv } from './notifier';
 
 const phoneFor = (u: string) => (u === 'laura' ? 'whatsapp:+573001112233' : undefined);
+
+describe('whatsappFromEnv', () => {
+  const meta = { META_WA_TOKEN: 't', META_WA_PHONE_NUMBER_ID: 'p', META_APP_SECRET: 's', META_WEBHOOK_VERIFY_TOKEN: 'v' };
+  const twilio = { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 't', TWILIO_WHATSAPP_FROM: 'whatsapp:+1' };
+  it('WHATSAPP_PROVIDER=meta usa la Cloud API de Meta', () => {
+    expect(whatsappFromEnv({ WHATSAPP_PROVIDER: 'meta', ...meta, ...twilio })).toBeInstanceOf(WhatsAppCloudSender);
+  });
+  it('por defecto usa Twilio', () => {
+    expect(whatsappFromEnv({ ...meta, ...twilio })).toBeInstanceOf(WhatsAppSender);
+  });
+  it('sin configuración no hay WhatsApp', () => {
+    expect(whatsappFromEnv({ WHATSAPP_PROVIDER: 'meta' })).toBeNull();
+    expect(whatsappFromEnv({})).toBeNull();
+  });
+});
 
 describe('Notifier', () => {
   it('guarda el aviso para la web y lo manda por WhatsApp', async () => {
