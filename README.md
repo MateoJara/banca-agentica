@@ -24,8 +24,13 @@ El agente le ayuda desde el chat que ya usa, con reglas que ella fija:
    futuro. Avisa como mucho una vez al día.
 3. **Le recuerda los pagos fijos** (internet, arriendo) un día antes y le propone pagarlos por belotag.
 4. **Le manda un resumen** el 15 y el último día del mes, o cuando escribe *resumen*.
-5. **Conversa como un amigo.** Entiende frases libres ("ando antojada de unos tenis de 280 lucas") y
-   recuerda lo último que hablaron. La IA solo conversa: las cifras las calcula siempre el motor.
+5. **Conversa como un amigo y resuelve.** Entiende frases libres, recuerda lo último que hablaron y
+   recomienda. Tiene herramientas que usan los datos reales de Laura: "¿cómo está el dólar?", "quiero
+   ahorrar más" (y "sube el ahorro a 25%"), "quiero ahorrar para un viaje a Cartagena de 2 millones"
+   (crea la meta y le dice en cuántos meses la logra), "aparta 200 mil para el viaje", "cambia 100
+   dólares a pesos", "¿en qué he gastado?", "¿qué pagos tengo?" y "recuérdame pagar Netflix el 4".
+   La IA solo elige la herramienta y acompaña: las cifras las calcula siempre el motor, y lo que mueve
+   plata se aprueba en Belo.
 
 Laura responde con palabras ("sí, adelante", "después", "no, gracias"). Cada operación se aprueba en
 Belo con link y código, como cualquier operación de Belo. Con **por qué** ve la regla y la cuenta de

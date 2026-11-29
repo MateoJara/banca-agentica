@@ -52,9 +52,12 @@ Reemplaza el saldo ocioso cada 4 h (apagado en el seed) como historia de la demo
 | H-62 | Reparto del pago en dólares: impuestos y ahorro en USDT, lo del mes a pesos, el resto libre | Mateo | hecha |
 | H-63 | Alerta de tasa: dólar 3% sobre el promedio → cambiar la mitad de lo libre, una vez al día | Mateo | hecha |
 | H-64 | Recordatorio de pago un día antes (internet, arriendo) y pago por belotag | Mateo | hecha |
-| H-65 | Conversación tipo amigo con IA, memoria corta y barandales (sin cifras de la IA) | Mateo | hecha, falta probar con Gemini real |
+| H-65 | Conversación tipo amigo con IA, memoria corta y barandales (sin cifras de la IA) | Mateo | hecha, probada con Gemini en producción |
 | H-66 | Resumen quincenal ("resumen" y aviso el 15 y fin de mes) | Mateo | hecha |
 | H-67 | Nunca dos propuestas esperando a la vez | Mateo | hecha |
+| H-68 | Recordatorios desde el chat ("recuérdame pagar Netflix el 4") y aviso de pagos en dólares con la tasa de hoy | Mateo | hecha |
+| H-69 | Cerebro v2: herramientas (dólar, ahorrar más, reglas, metas, abonos, cambiar, gastos, pagos), respaldo amable y seguridad | Mateo | hecha |
+| H-69b | Recorrido guiado de la demo desde el chat (pago, dólar alto, día siguiente, reiniciar) | Mateo + sesión de pulido | en curso |
 
 ## Mejoras fuera del alcance (P2, D17)
 
