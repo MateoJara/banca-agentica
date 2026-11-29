@@ -17,7 +17,7 @@ import { approveAction, cancelAction, resendCodeAction } from './actions';
 import { ApproveForm } from './ApproveForm';
 import { CancelButton } from './cancel-button';
 import { Countdown } from './countdown';
-import { destinationText, operationLabel, secondsLeft as secondsUntil, showsEnvelope } from './view';
+import { beloSteps, destinationText, operationLabel, secondsLeft as secondsUntil, showsEnvelope } from './view';
 
 export const dynamic = 'force-dynamic';
 
@@ -169,6 +169,28 @@ export default async function AprobarPage({
             <span className="text-sm font-semibold">Saldo final tras la operación</span>
             <span className="whitespace-nowrap text-xl font-extrabold sm:text-2xl">{formatMoney(proposal.balanceAfter)}</span>
           </p>
+        </section>
+
+        {/* El sponsor es esencial: qué herramientas del MCP de Belo usa esta operación, paso a paso */}
+        <section className="mt-4 rounded-2xl border p-4 text-sm" aria-label="Así lo hace en Belo">
+          <h2 className="font-bold">Así lo hace en Belo</h2>
+          {beloSteps(proposal).length > 0 ? (
+            <ol className="mt-2 space-y-1.5">
+              {beloSteps(proposal).map((s, i) => (
+                <li key={s.tool} className="flex gap-2">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-belo-violet-soft text-[11px] font-bold text-belo-violet-text">
+                    {i + 1}
+                  </span>
+                  <span>
+                    <code className="font-mono text-xs">{s.tool}</code> <span className="text-belo-muted">· {s.what}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-1 text-belo-muted">No pasa por Belo: es un sobre, la plata sigue en tu cuenta y solo queda marcada.</p>
+          )}
+          <p className="mt-2 text-xs text-belo-muted">Son las mismas herramientas del MCP de Belo; en la demo responden con datos simulados.</p>
         </section>
 
         {yields && (

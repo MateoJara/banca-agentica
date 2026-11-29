@@ -34,3 +34,26 @@ export function operationLabel(p: Pick<Proposal, 'action'> & Partial<Pick<Propos
   if (p.ruleType === 'manual_transfer' || p.ruleType === 'fx_alert') return 'Cambio de moneda';
   return 'Apartado de ahorro · conversión';
 }
+
+/**
+ * Las herramientas del MCP de Belo que usa una operación, en orden (el sponsor es esencial: sin Belo no hay
+ * cotización ni aprobación). Un sobre no pasa por Belo: lista vacía.
+ */
+export function beloSteps(p: Pick<Proposal, 'action'>): { tool: string; what: string }[] {
+  if (p.action === 'envelope_only') return [];
+  const preview =
+    p.action === 'convert'
+      ? // En Belo real la tasa viene en la misma cotización (belo_get_fx_rate es solo del simulador)
+        [{ tool: 'belo_preview_swap', what: 'cotiza el cambio con la tasa de hoy, sin mover plata' }]
+      : [
+          { tool: 'belo_list_contacts', what: 'busca el belotag del contacto' },
+          { tool: 'belo_preview_transfer', what: 'cotiza el envío por belotag, sin comisión' },
+        ];
+  return [
+    { tool: 'belo_get_balances', what: 'lee tu saldo' },
+    ...preview,
+    { tool: 'belo_confirm', what: 'deja la operación esperando tu aprobación' },
+    { tool: 'Aprobación en Belo', what: 'tú escribes el código; el agente nunca lo ve' },
+    { tool: 'belo_get_transaction', what: 'confirma que quedó hecha' },
+  ];
+}
