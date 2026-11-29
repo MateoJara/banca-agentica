@@ -226,8 +226,26 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
     const ai = await deps.interpret(msg.text);
     if (ai) return run(ai, msg, deps);
   }
+
+  // Sin IA (o si no respondió): respaldo amable para lo más común antes de mostrar el menú
+  const t = normalize(msg.text);
+  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|que mas|quiubo|q mas)\b/.test(t)) return SALUDO;
+  if (/\b(compr(ar|arme|o)|antoj|me gusto|quiero (un|una|unos|unas))\b/.test(t)) {
+    const amount = parseAmountCop(msg.text);
+    if (amount) return run({ type: 'can_afford', amount: { amount, currency: 'COLt' } }, msg, deps);
+  }
+  if (/\b(preocupad|estresad|angustiad|ansios|asustad|no me alcanza|me pagaron menos|estoy mal|me fue mal)/.test(t)) return ANIMO;
+  if (/^(gracias|muchas gracias|mil gracias|genial|super|chevere|bacano|perfecto|que bien)\b/.test(t)) return DE_NADA;
   return run(cmd, msg, deps);
 }
+
+export const SALUDO =
+  '¡Hola, Laura! 👋 ¿En qué te ayudo hoy? Puedo decirte *cómo está el dólar*, cómo van tus *metas*, ' +
+  'si te *alcanza* para algo o ayudarte a *ahorrar más*.';
+export const ANIMO =
+  'Te entiendo, Laura. Vamos por partes: escribe *resumen* para ver cómo vas esta quincena o ' +
+  '*¿en qué he gastado?* para ver a dónde se fue la plata. Si quieres, ajustamos cuánto apartas con *quiero ahorrar más*.';
+export const DE_NADA = '¡Con gusto! Aquí estoy cuando me necesites. 🙌';
 
 /** El motor de respuestas: cada comando con sus cifras calculadas aquí o en el orquestador, nunca en la IA. */
 async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Promise<string> {

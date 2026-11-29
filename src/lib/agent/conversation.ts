@@ -56,6 +56,9 @@ const Action = z.discriminatedUnion('type', [
 
 const Reply = z.object({ reply: z.string().max(600), action: z.unknown().optional() });
 
+// Conversar tiene más tiempo que interpretar: Gemini gratis a veces tarda. El webhook de Twilio aguanta 15 s.
+export const CONVERSATION_TIMEOUT_MS = 9000;
+
 export type ConversationTurn = { from: 'laura' | 'agente'; text: string };
 
 export type ConverseResult = {
@@ -181,7 +184,7 @@ export async function converse(
 
   let raw: string;
   try {
-    raw = await opts.llm.complete({ system: CONVERSATION_SYSTEM, user, json: true });
+    raw = await opts.llm.complete({ system: CONVERSATION_SYSTEM, user, json: true, timeoutMs: opts.retried ? 4000 : CONVERSATION_TIMEOUT_MS });
   } catch (err) {
     console.warn('[conversation] IA no disponible:', err instanceof Error ? err.message : err);
     return null;
