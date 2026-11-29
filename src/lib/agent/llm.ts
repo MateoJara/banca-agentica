@@ -51,12 +51,8 @@ export class GeminiClient implements LlmClient {
       lastError = new Error(`Gemini respondió ${res.status}`);
       // Si este modelo no acepta thinkingConfig, se recuerda y se repite sin él
       if (res.status === 400 && GeminiClient.thinkingConfigOk) {
-        const detail = await res.text().catch(() => '');
-        if (/thinking/i.test(detail)) {
-          GeminiClient.thinkingConfigOk = false;
-          continue;
-        }
-        throw lastError;
+        GeminiClient.thinkingConfigOk = false;
+        continue;
       }
       // Saturado o con límite: un reintento corto si queda tiempo
       if (res.status === 503 || res.status === 429 || res.status === 500) {
@@ -72,8 +68,9 @@ export class GeminiClient implements LlmClient {
     return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
   }
 
-  // Compartido por proceso: si el modelo rechaza thinkingConfig una vez, no se vuelve a mandar
-  static thinkingConfigOk = true;
+  // Apagado por defecto: el modelo de la demo respondió 400 con thinkingConfig (29 nov). Se prende con
+  // GEMINI_NO_THINKING=1 para modelos que lo acepten; si uno lo rechaza, se apaga solo y se repite sin él.
+  static thinkingConfigOk = process.env.GEMINI_NO_THINKING === '1';
 }
 
 /** El cliente según las variables de entorno, o null para trabajar solo con regex y plantillas. */

@@ -211,8 +211,15 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
 
   // D15 fase 5: conversación tipo amigo. La IA acompaña con una frase sin cifras y, si pide una acción,
   // la respuesta del motor va debajo. Si la IA falla o no pasa los barandales, sigue el respaldo de siempre.
+  // Seguridad, sin IA: nunca pide ni entrega contraseñas, claves ni códigos
+  if (/\b(contrasen|clave|password|pin\b|codigo de (aprobacion|belo|verificacion|seguridad))/.test(normalize(msg.text))) {
+    return SEGURIDAD;
+  }
+
   if (deps.converse) {
     const ai = await deps.converse(msg.from, msg.text);
+    // "¿Quién eres?" con IA: su frase y una invitación corta, no el menú entero
+    if (ai?.command?.type === 'help' && ai.reply) return `${ai.reply}\n\nEscribe *menú* y te muestro ejemplos de lo que puedo hacer.`;
     if (ai?.command) {
       const motor = await run(ai.command, msg, deps);
       return ai.reply ? `${ai.reply}\n\n${motor}` : motor;
@@ -245,7 +252,10 @@ export const SALUDO =
 export const ANIMO =
   'Te entiendo, Laura. Vamos por partes: escribe *resumen* para ver cómo vas esta quincena o ' +
   '*¿en qué he gastado?* para ver a dónde se fue la plata. Si quieres, ajustamos cuánto apartas con *quiero ahorrar más*.';
-export const DE_NADA = '¡Con gusto! Aquí estoy cuando me necesites. 🙌';
+export const SEGURIDAD =
+  'Eso nunca te lo voy a pedir ni a dar: ni contraseñas, ni claves, ni el código de aprobación. ' +
+  'El código solo se escribe en la pantalla de Belo, nunca en este chat. Si alguien te lo pide, es una estafa. 🔒';
+export const DE_NADA ='¡Con gusto! Aquí estoy cuando me necesites. 🙌';
 
 /** El motor de respuestas: cada comando con sus cifras calculadas aquí o en el orquestador, nunca en la IA. */
 async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Promise<string> {

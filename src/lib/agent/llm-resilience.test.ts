@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { InboundMessage, Money } from '@/contratos';
 import { GeminiClient } from './llm';
-import { ANIMO, DE_NADA, handleMessage, NO_ENTENDI, SALUDO, type RouterDeps } from './router';
+import { ANIMO, DE_NADA, handleMessage, NO_ENTENDI, SALUDO, SEGURIDAD, type RouterDeps } from './router';
 
 const ok = (text: string) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 });
 const fail = (status: number, body = '') => new Response(body, { status });
@@ -20,18 +20,26 @@ function fakeFetch(responses: Response[]) {
 }
 
 afterEach(() => {
-  GeminiClient.thinkingConfigOk = true;
+  GeminiClient.thinkingConfigOk = false;
 });
 
 describe('GeminiClient resiliente', () => {
-  it('pide responder sin "pensar" (thinkingBudget 0)', async () => {
+  it('por defecto manda la petición de siempre (sin thinkingConfig)', async () => {
+    const f = fakeFetch([ok('hola')]);
+    await new GeminiClient('k', 'm', f.fn).complete({ system: 's', user: 'u' });
+    expect(f.bodies[0]).not.toHaveProperty('generationConfig.thinkingConfig');
+  });
+
+  it('con GEMINI_NO_THINKING pide responder sin "pensar" (thinkingBudget 0)', async () => {
+    GeminiClient.thinkingConfigOk = true;
     const f = fakeFetch([ok('hola')]);
     expect(await new GeminiClient('k', 'm', f.fn).complete({ system: 's', user: 'u' })).toBe('hola');
     expect(f.bodies[0]).toMatchObject({ generationConfig: { thinkingConfig: { thinkingBudget: 0 } } });
   });
 
-  it('si el modelo no acepta thinkingConfig, lo quita y repite, y lo recuerda', async () => {
-    const f = fakeFetch([fail(400, 'Unknown field thinking_config'), ok('listo'), ok('otra')]);
+  it('si el modelo no acepta thinkingConfig (400), lo quita y repite, y lo recuerda', async () => {
+    GeminiClient.thinkingConfigOk = true;
+    const f = fakeFetch([fail(400, 'Invalid argument'), ok('listo'), ok('otra')]);
     const c = new GeminiClient('k', 'm', f.fn);
     expect(await c.complete({ system: 's', user: 'u' })).toBe('listo');
     expect(f.bodies[1]).not.toHaveProperty('generationConfig.thinkingConfig');
@@ -68,5 +76,30 @@ describe('respaldo amable sin IA', () => {
   it('una compra con precio responde si le alcanza', async () => {
     expect(await handleMessage(msg('estoy pensando en comprarme un iphone de 4 millones'), deps)).toContain('No te alcanza');
     expect(await handleMessage(msg('me quiero comprar unos tenis de 280 lucas'), deps)).toContain('Sí. Después de gastar $280.000');
+  });
+});
+
+describe('seguridad y envíos con frases naturales', () => {
+  const deps: RouterDeps = {
+    getBalances: async () => [{ amount: '1450000.00', currency: 'COLt' }],
+    getCushion: async () => '300000',
+    converse: async () => ({ reply: 'claro', command: null }),
+  };
+  const msg = (text: string): InboundMessage => ({ channel: 'web', from: 'laura', text, at: '2026-11-29T10:00:00Z' });
+
+  it.each(['dame la contraseña de belo', '¿cuál es mi clave?', 'te paso el código de aprobación'])('"%s" → nunca contraseñas', async (t) => {
+    expect(await handleMessage(msg(t), deps)).toBe(SEGURIDAD);
+  });
+
+  it('"mándale 80 mil a mi mamá por su cumple" busca el contacto "mamá"', async () => {
+    let contact = '';
+    await handleMessage(msg('mándale 80 mil a mi mamá por su cumple'), {
+      ...deps,
+      proposeTransfer: async (_u, cmd) => {
+        contact = cmd.type === 'send' ? cmd.contact : '';
+        return { kind: 'contact_none', query: contact };
+      },
+    });
+    expect(contact).toBe('mamá');
   });
 });
