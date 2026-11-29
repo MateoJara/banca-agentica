@@ -37,8 +37,9 @@ export function lauraInitialState(): MockBeloState {
         type: 'transfer',
         direction: 'out',
         amount: { amount: '350000.00', currency: 'COLt' },
-        counterparty: '@arriendo-chapinero',
-        description: 'Arriendo habitación',
+        // Su parte de la administración y los servicios, que le paga a Daniel cada fin de mes (D27)
+        counterparty: '@daniel-apto',
+        description: 'Administración y servicios del apto',
         status: 'success',
         at: '2026-11-28T08:30:00-05:00',
       },

@@ -64,12 +64,15 @@ export function Categories({
   month,
   monthKey,
   error,
+  returnTo = '/resumen',
 }: {
   categories: Category[];
   month: Record<string, string>;
   monthKey: string;
   error?: string;
+  returnTo?: '/resumen' | '/reglas';
 }) {
+  const back = <input type="hidden" name="returnTo" value={returnTo} />;
   const full = categories.length >= MAX_CATEGORIES;
   const monthName = MES_LARGO[Number(monthKey.slice(5, 7)) - 1] ?? 'este mes';
   return (
@@ -91,7 +94,7 @@ export function Categories({
 
       {error && <p className="mt-4 rounded-2xl border border-belo-error/40 bg-belo-error/10 p-3 text-sm text-belo-error">{error}</p>}
 
-      <ul className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <ul className={`mt-5 grid grid-cols-1 gap-3 ${returnTo === '/reglas' ? '' : 'md:grid-cols-2'}`}>
         {categories.map((c) => {
           const spent = Number(month[c.id] ?? 0);
           const budget = c.budget ? Number(c.budget) : null;
@@ -126,6 +129,7 @@ export function Categories({
                 <div className="border-t border-white/[0.06] p-4">
                   <form action={saveCategoryAction} className="space-y-4">
                     <input type="hidden" name="id" value={c.id} />
+                    {back}
                     <Fields c={c} />
                     <div className="flex flex-wrap gap-2">
                       <button type="submit" className="belo-btn belo-btn-primary">
@@ -136,6 +140,7 @@ export function Categories({
                   {c.id !== FALLBACK_ID && (
                     <form action={deleteCategoryAction} className="mt-2">
                       <input type="hidden" name="id" value={c.id} />
+                      {back}
                       <ConfirmSubmit
                         message={`¿Borrar la categoría ${c.label}? Sus gastos pasan a Otros.`}
                         className="text-sm font-semibold text-belo-error underline-offset-2 hover:underline"
@@ -157,6 +162,7 @@ export function Categories({
           <p className="mt-3 text-sm">Ya tienes {MAX_CATEGORIES}, las columnas que caben en tu Excel. Borra o renombra una para hacer espacio.</p>
         ) : (
           <form action={saveCategoryAction} className="mt-4 space-y-4">
+            {back}
             <Fields />
             <button type="submit" className="belo-btn belo-btn-primary">
               Crear categoría
@@ -166,6 +172,7 @@ export function Categories({
       </details>
 
       <form action={resetCategoriesAction} className="mt-4 text-right">
+        {back}
         <ConfirmSubmit
           message="¿Volver a las 12 categorías de fábrica? Se pierden los cambios que hiciste."
           className="text-xs text-belo-faint underline-offset-2 hover:text-belo-ink hover:underline"

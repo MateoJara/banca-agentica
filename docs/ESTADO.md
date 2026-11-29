@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** dom 29 nov, mañana (P3: en `main` quedaron `Alpha1.0` y `feat/resumen-plantilla`, 1.189 pruebas en verde, probado en localhost contra Supabase; las facturas en foto del chat y las del equipo en PDF o foto por WhatsApp y correo quedaron juntas: un solo botón en el chat con Tomar foto, Galería y Subir un PDF, y solo se propone pagar si safeToPay) · La entrega pasó a las **5:00 p.m.**
+**Última actualización:** dom 29 nov, mañana (P3: datos de ejemplo con la historia de Laura en el resumen y el historial, historial completo por mes, y presupuesto, topes por categoría y categorías desde `/reglas` (D27); 1.196 pruebas en verde) · La entrega pasó a las **5:00 p.m.**
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
@@ -87,6 +87,20 @@ Mercado", "pon Netflix en Servicios", "presupuesto de comida 1.200.000" y "borra
 `docs/PLAN-DISENO.md`): burbuja en vez del destello, saludo según la hora, franja de campaña en el inicio,
 movimiento más rápido y estados de carga y error en `/resumen`. Probado en el navegador en escritorio y 375 px.
 Las skills descargadas están en `skills-diseno/`, fuera del repo.
+
+## Datos de ejemplo de Laura, historial completo y topes en `/reglas` (dom 29 nov, mañana; P3, D27)
+El historial de ejemplo de 2026 ahora cuenta la historia de Laura: Northwind le paga en dólares (USDT) cada 27 y
+ella cambia casi todo a pesos y manda lo que sobra a su cuenta de Bancolombia; Estudio Norte le paga proyectos en
+pesos; le paga a Daniel (@daniel-apto) el arriendo de $1.100.000 el 1 y la administración el 28; el internet de
+Conexión Hogar vence el 30; Cartagena en julio y la renta de la DIAN en agosto, los dos meses en que más se pasa
+del presupuesto. El movimiento del mock del 28 nov ahora es "Administración y servicios del apto" a @daniel-apto
+(antes "Arriendo habitación"; mismo monto, el guion no cambia), así noviembre suma $1.450.000 en Casa, justo su
+tope. `/historial` → **Historial de pagos** muestra todo, mes a mes (con lo que entró, lo gastado, lo cambiado a
+pesos y lo enviado a su otra cuenta) y por tipo, con la misma categoría del resumen. `/reglas` → **Tu resumen**:
+topes por categoría en un solo formulario (avisa si suman más que los pesos para el mes) y el editor de
+categorías. En Supabase, cada demo borra el ejemplo viejo y siembra el nuevo la primera vez que abre el resumen o
+el historial. Ojo: una sesión que ya tenía la demo guardada sigue con "Arriendo habitación" hasta pulsar Reiniciar.
+
 
 ## Resumen del año en `/resumen` (dom 29 nov, madrugada; P3, rama `feat/dashboard-resumen`)
 Nueva pestaña **Resumen** en la barra (D23), como `Resumen.xlsx`: balance del año y tasa de ahorro, ingresos,

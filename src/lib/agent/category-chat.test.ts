@@ -63,6 +63,8 @@ describe('qué responde', () => {
   });
 
   it('gasto de una categoría, con presupuesto si lo tiene', async () => {
+    expect(await say('¿cuánto gasté en comida?')).toBe('En Comida llevas $1.017.300 en noviembre. Te pasaste $317.300 de tu presupuesto de $700.000. En lo que va del año: $12.266.100.');
+    updateCategory('comida', { budget: '' });
     expect(await say('¿cuánto gasté en comida?')).toBe('En Comida llevas $1.017.300 en noviembre. En lo que va del año: $12.266.100.');
     updateCategory('comida', { budget: '1000000' });
     expect(await say('cuánto gasté en comida')).toContain('Te pasaste $17.300 de tu presupuesto de $1.000.000');
@@ -99,7 +101,7 @@ describe('en el agente de verdad', () => {
 
   it('el chat responde de categorías con los datos del resumen', async () => {
     const r = await replyTo({ channel: 'web', from: LAURA_ID, text: '¿cuánto gasté en casa?', at: '2026-11-28T10:00:00-05:00' });
-    expect(r).toMatch(/^En Casa llevas \$[\d.]+ en noviembre\. En lo que va del año: \$[\d.]+\.$/);
+    expect(r).toMatch(/^En Casa llevas \$[\d.]+ en noviembre\. (?:De tu presupuesto de \$1\.450\.000 te quedan \$[\d.]+\. )?En lo que va del año: \$[\d.]+\.$/);
   });
 
   it('"Reiniciar" devuelve las categorías de fábrica', async () => {

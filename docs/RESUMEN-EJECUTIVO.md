@@ -34,7 +34,7 @@ ahorrar les exige acordarse, decidir y abrir otra app.
 | Facturas en el chat | Funcionan: pegadas (también en una sola línea) y por foto (D22) |
 | Resumen del año y descargas | `/resumen` con Excel y PDF (D23) |
 | Historial de pagos en Supabase | Tablas `movimientos`, `operaciones_agente` y `metas` (migración 007, D26) |
-| Pruebas | 110 archivos, 1.189 pruebas en verde; CI en cada push a `main` |
+| Pruebas | 110 archivos, 1.196 pruebas en verde; CI en cada push a `main` |
 
 ## 3. Cómo está armado
 

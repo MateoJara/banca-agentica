@@ -31,7 +31,8 @@ export function toDashTx(t: Tx, copPerUsdt: string): DashTx | null {
 
 /** Fila del historial de pagos (Supabase o memoria) → movimiento del resumen, con las mismas reglas que toDashTx. */
 export function dashTxFromRow(r: MovementRow): DashTx | null {
-  if (r.estado !== 'success' || r.origen === 'agente' || r.operacion === 'swap') return null;
+  // Los cambios de moneda y los envíos a su otra cuenta no son ingresos ni gastos
+  if (r.estado !== 'success' || r.origen === 'agente' || r.operacion === 'swap' || r.operacion === 'retiro') return null;
   return {
     id: r.id,
     date: r.fecha,
@@ -45,9 +46,7 @@ export function dashTxFromRow(r: MovementRow): DashTx | null {
 export async function getDashboard(userId: string): Promise<Dashboard> {
   // D26: el historial de pagos vive en sus tablas (Supabase o memoria). Se pone al día y se lee de ahí.
   const key = currentDemoKey();
-  const store = historyStore();
-  await syncHistory(key, store);
-  const rows = await store.listMovements(key);
+  const rows = await syncHistory(key, historyStore());
   const movements = rows.map(dashTxFromRow).filter((t): t is DashTx => t !== null);
 
   const belo = getBelo();

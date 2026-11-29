@@ -10,7 +10,7 @@ vi.mock('next/navigation', async () => {
 });
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 
-const { deleteCategoryAction, moveMovementAction, resetCategoriesAction, saveCategoryAction } = await import('./actions');
+const { deleteCategoryAction, moveMovementAction, resetCategoriesAction, saveBudgetsAction, saveCategoryAction } = await import('./actions');
 const ok = (text: string, at = 'categorias') => `/resumen?ok=${encodeURIComponent(text)}&at=${at}`;
 
 beforeEach(async () => {
@@ -41,5 +41,33 @@ describe('acciones de categorías', () => {
     expect(await destino(() => resetCategoriesAction())).toBe(ok('Volviste a las categorías de fábrica.'));
     expect(getCategories().find((c) => c.id === 'comida')!.label).toBe('Comida');
     expect(getAssignments()).toEqual({});
+  });
+});
+
+describe('desde /reglas (D27)', () => {
+
+  it('los topes por categoría se guardan todos juntos y se vuelve a /reglas', async () => {
+    const url = await destino(() =>
+      saveBudgetsAction(form({ returnTo: '/reglas', 'budget:comida': '800.000', 'budget:viajes': '$ 250.000', 'budget:otros': '' })),
+    );
+    expect(url).toBe(`/reglas?catok=${encodeURIComponent('Listo, guardé tus topes por categoría.')}&at=topes`);
+    const cats = getCategories();
+    expect(cats.find((c) => c.id === 'comida')!.budget).toBe('800000');
+    expect(cats.find((c) => c.id === 'viajes')!.budget).toBe('250000');
+    expect(cats.find((c) => c.id === 'otros')!.budget).toBeUndefined();
+  });
+
+  it('si un tope no es válido no se guarda ninguno', async () => {
+    const url = await destino(() => saveBudgetsAction(form({ returnTo: '/reglas', 'budget:comida': '900000', 'budget:casa': 'mucho' })));
+    expect(url).toMatch(/^\/reglas\?caterror=Casa.*&at=topes$/);
+    expect(getCategories().find((c) => c.id === 'comida')!.budget).toBe('700000');
+  });
+
+  it('crear, borrar y volver a las de fábrica también vuelven a /reglas; otra dirección no se acepta', async () => {
+    expect(await destino(() => deleteCategoryAction(form({ id: 'regalos', returnTo: '/reglas' })))).toBe(
+      `/reglas?catok=${encodeURIComponent('Borraste Regalos. Sus gastos pasan a Otros.')}&at=categorias`,
+    );
+    expect(await destino(() => saveCategoryAction(form({ label: 'Mascotas', returnTo: 'https://otro.sitio' })))).toBe(ok('Creaste Mascotas.'));
+    expect(await destino(() => resetCategoriesAction(form({ returnTo: '/reglas' })))).toMatch(/^\/reglas\?catok=/);
   });
 });

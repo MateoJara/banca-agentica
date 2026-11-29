@@ -1,4 +1,4 @@
-// Categorías de Laura (D24): las de fábrica más lo que ella cambie en /resumen o por el chat. Se guardan en
+// Categorías de Laura (D24, D27): las de fábrica más lo que ella cambie en /reglas, /resumen o por el chat. Se guardan en
 // el estado de la demo, así cada sesión tiene las suyas (D16) y "Reiniciar" las devuelve a las de fábrica.
 // También guarda los movimientos que Laura movió a mano a otra categoría.
 import { z } from 'zod';
@@ -137,6 +137,27 @@ export function updateCategory(id: string, input: CategoryInput): CategoryResult
   }
   save(cats);
   return { ok: true, category: { ...cat } };
+}
+
+/**
+ * Cambia el presupuesto de varias categorías a la vez (los topes por categoría de /reglas). Un valor vacío le
+ * quita el presupuesto. Si uno no es válido no se guarda ninguno.
+ */
+export function setBudgets(budgets: Record<string, string>): { ok: true; changed: number } | { ok: false; error: string } {
+  const cats = getCategories();
+  let changed = 0;
+  for (const [id, raw] of Object.entries(budgets)) {
+    const cat = cats.find((c) => c.id === id);
+    if (!cat) return { ok: false, error: 'Una de las categorías ya no existe. Recarga la página.' };
+    const budget = check(Budget, raw);
+    if (!budget.ok) return { ok: false, error: `${cat.label}: ${budget.error}` };
+    if (budget.value === cat.budget) continue;
+    if (budget.value) cat.budget = budget.value;
+    else delete cat.budget;
+    changed++;
+  }
+  if (changed > 0) save(cats);
+  return { ok: true, changed };
 }
 
 /** Agrega palabras clave a una categoría y se las quita a las demás (así "Netflix" queda solo en una). */

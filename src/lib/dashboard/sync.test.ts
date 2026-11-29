@@ -7,6 +7,8 @@ import { currentDemoKey, memoryStorage, withDemoState } from '@/lib/db/demo-stat
 import { memoryHistoryStore } from '@/lib/db/history-store';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { resetDemo } from '@/app/panel/demo';
+import { addKeywords } from './category-store';
+import { EXAMPLE_ID_PREFIX, EXAMPLE_START_PESOS } from './history';
 import { exampleMovements, movementFromTx, syncHistory, syncLive } from './sync';
 import { paymentsCsv } from './payments';
 
@@ -32,10 +34,56 @@ describe('filas del historial de pagos', () => {
     expect(gasto).toMatchObject({ tipo: 'gasto', categoria: 'comida', fuente: null, origen: 'agente', monto_cop: '85000.00' });
   });
 
-  it('el historial de ejemplo son filas en pesos marcadas como ejemplo', () => {
+  it('el historial de ejemplo son filas marcadas como ejemplo, en su moneda y en pesos', () => {
     const rows = exampleMovements('laura');
-    expect(rows.length).toBeGreaterThan(200);
-    expect(rows.every((r) => r.origen === 'ejemplo' && r.moneda === 'COLt' && r.estado === 'success')).toBe(true);
+    expect(rows.length).toBeGreaterThan(250);
+    expect(rows.every((r) => r.origen === 'ejemplo' && r.estado === 'success' && r.id.startsWith(EXAMPLE_ID_PREFIX))).toBe(true);
+    // El pago de Northwind llega en dólares cada mes (el de noviembre llega en la demo) y se pasa a pesos
+    const northwind = rows.filter((r) => r.descripcion === 'Pago Northwind');
+    expect(northwind).toHaveLength(10);
+    expect(northwind.every((r) => r.moneda === 'USDT' && r.fuente === 'trabajo' && Number(r.monto_cop) > Number(r.monto) * 3900)).toBe(true);
+    // Los cambios de moneda y los envíos a su otra cuenta no llevan categoría
+    expect(rows.filter((r) => r.operacion !== 'transfer').every((r) => r.categoria === null)).toBe(true);
+    expect(rows.filter((r) => r.operacion === 'swap')).toHaveLength(10);
+  });
+
+  it('el ejemplo sigue la historia de Laura', () => {
+    const rows = exampleMovements('laura');
+    const arriendos = rows.filter((r) => r.descripcion === 'Arriendo (parte de Laura)');
+    expect(arriendos).toHaveLength(11);
+    expect(arriendos.every((r) => r.monto === '1100000.00' && r.contraparte === '@daniel-apto' && r.categoria === 'casa')).toBe(true);
+    expect(rows.filter((r) => r.contraparte === '@sofi').every((r) => r.fuente === 'otros')).toBe(true);
+    expect(rows.find((r) => r.descripcion === 'Declaración de renta (DIAN)')).toMatchObject({ categoria: 'imprevistos', fecha: expect.stringMatching(/^2026-08/) });
+    // El internet de noviembre vence el 30 y la administración de noviembre llega en la demo (28 nov)
+    expect(rows.filter((r) => r.descripcion === 'Internet Conexión Hogar')).toHaveLength(10);
+    expect(rows.some((r) => r.fecha >= '2026-11-28')).toBe(false);
+  });
+
+  it('el saldo en pesos del ejemplo nunca queda negativo (lo que sobra va a Bancolombia)', () => {
+    const rows = [...exampleMovements('laura')].sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha));
+    let pesos = EXAMPLE_START_PESOS;
+    for (const r of rows) {
+      if (r.operacion === 'swap') pesos += Number(r.monto_cop);
+      else if (r.moneda === 'COLt') pesos += r.tipo === 'ingreso' ? Number(r.monto) : -Number(r.monto);
+      expect(pesos).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('si el ejemplo cambió, el viejo se borra y se siembra el nuevo', async () => {
+    const store = memoryHistoryStore();
+    await store.addMovements('s:v', [{ ...exampleMovements('s:v')[0], id: 'hist-1' }]);
+    const rows = await syncHistory('s:v', store);
+    expect(rows.some((r) => r.id === 'hist-1')).toBe(false);
+    expect(await store.countExample('s:v')).toBe(exampleMovements('s:v').length);
+  });
+
+  it('si Laura cambia sus categorías, las filas guardadas se ponen al día', async () => {
+    const store = memoryHistoryStore();
+    await syncHistory('s:k', store);
+    addKeywords('salud', ['netflix']);
+    const rows = await syncHistory('s:k', store);
+    expect(rows.filter((r) => r.descripcion === 'Netflix').every((r) => r.categoria === 'salud')).toBe(true);
+    expect((await store.listMovements('s:k')).filter((r) => r.descripcion === 'Netflix').every((r) => r.categoria === 'salud')).toBe(true);
   });
 });
 
@@ -46,7 +94,7 @@ describe('sincronizar la demo con sus tablas', () => {
     await syncHistory('s:a', store);
     const rows = await store.listMovements('s:a');
     expect(await store.countExample('s:a')).toBe(exampleMovements('s:a').length);
-    expect(rows.filter((r) => r.origen === 'belo').map((r) => r.descripcion).sort()).toEqual(['Arriendo habitación', 'Pago proyecto de marca']);
+    expect(rows.filter((r) => r.origen === 'belo').map((r) => r.descripcion).sort()).toEqual(['Administración y servicios del apto', 'Pago proyecto de marca']);
     expect(rows[0].fecha >= rows.at(-1)!.fecha).toBe(true); // lo más nuevo primero
   });
 
@@ -94,9 +142,9 @@ describe('CSV del historial de pagos', () => {
   it('trae encabezado, una fila por pago y escapa lo que Excel tomaría como fórmula', () => {
     const csv = paymentsCsv([movementFromTx('laura', { ...tx, description: '=HYPERLINK("x")' }, '4000')]);
     const [head, row] = csv.trim().split('\r\n');
-    expect(head).toBe('fecha,descripcion,tipo,monto,moneda,monto_en_pesos,categoria_o_fuente,contraparte,estado,origen');
+    expect(head).toBe('fecha,descripcion,tipo,monto,moneda,monto_en_pesos,categoria_o_fuente,contraparte,estado,origen,operacion');
     expect(row).toContain(`"'=HYPERLINK(""x"")"`);
     expect(row).toContain('ingreso,1800.00,USDT,7200000.00');
-    expect(row.endsWith('Hecho,Belo')).toBe(true);
+    expect(row.endsWith('Hecho,Belo,transferencia')).toBe(true);
   });
 });

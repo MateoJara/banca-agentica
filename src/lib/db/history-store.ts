@@ -1,4 +1,4 @@
-// Historial de pagos, operaciones del agente y metas en tablas propias (migración 007, D26). Con Supabase
+// Historial de pagos, operaciones del agente y metas en tablas propias (migración 007, D26 y D27). Con Supabase
 // van a las tablas movimientos, operaciones_agente y metas; sin llaves (local, pruebas) a la memoria del
 // proceso, con la misma interfaz. Montos siempre como string decimal: al leer se piden como texto (::text).
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -49,9 +49,13 @@ export type GoalRow = {
 };
 
 export interface HistoryStore {
-  /** Cuántos movimientos de ejemplo tiene la demo (para sembrarlos una sola vez). */
-  countExample(key: string): Promise<number>;
+  /** Cuántos movimientos de ejemplo tiene la demo (con `idPrefix`, solo los de esa versión del ejemplo). */
+  countExample(key: string, idPrefix?: string): Promise<number>;
   addMovements(key: string, rows: MovementRow[]): Promise<void>;
+  /** Cambia todo el ejemplo de la demo por `rows` (borra el viejo). */
+  replaceExample(key: string, rows: MovementRow[]): Promise<void>;
+  /** Guarda de nuevo filas que ya existen (por ejemplo, con otra categoría). */
+  updateMovements(key: string, rows: MovementRow[]): Promise<void>;
   /** Deja los movimientos reales (belo y agente) iguales a `rows`: actualiza, agrega y quita los que ya no están. */
   replaceLiveMovements(key: string, rows: MovementRow[]): Promise<void>;
   listMovements(key: string): Promise<MovementRow[]>;
@@ -93,18 +97,33 @@ export function supabaseHistoryStore(db: SupabaseClient): HistoryStore {
     fail(`limpiar ${table}`, error);
   }
 
+  async function upsertMovements(rows: MovementRow[]) {
+    for (let i = 0; i < rows.length; i += 500) {
+      const chunk = rows.slice(i, i + 500).map((r) => ({ ...r, actualizado: new Date().toISOString() }));
+      const { error } = await db.from('movimientos').upsert(chunk, { onConflict: 'demo_key,id' });
+      fail('guardar movimientos', error);
+    }
+  }
+
   return {
     kind: 'supabase',
-    async countExample(key) {
-      const { count, error } = await db.from('movimientos').select('id', { count: 'exact', head: true }).eq('demo_key', key).eq('origen', 'ejemplo');
+    async countExample(key, idPrefix) {
+      let q = db.from('movimientos').select('id', { count: 'exact', head: true }).eq('demo_key', key).eq('origen', 'ejemplo');
+      if (idPrefix) q = q.like('id', `${idPrefix}%`);
+      const { count, error } = await q;
       fail('contar movimientos de ejemplo', error);
       return count ?? 0;
     },
     async addMovements(_key, rows) {
-      for (let i = 0; i < rows.length; i += 500) {
-        const { error } = await db.from('movimientos').upsert(rows.slice(i, i + 500), { onConflict: 'demo_key,id' });
-        fail('guardar movimientos', error);
-      }
+      await upsertMovements(rows);
+    },
+    async replaceExample(key, rows) {
+      const { error } = await db.from('movimientos').delete().eq('demo_key', key).eq('origen', 'ejemplo');
+      fail('borrar el ejemplo viejo', error);
+      await upsertMovements(rows);
+    },
+    async updateMovements(_key, rows) {
+      await upsertMovements(rows);
     },
     replaceLiveMovements(key, rows) {
       return replace('movimientos', key, 'id', rows, rows.map((r) => r.id), ['belo', 'agente']);
@@ -137,17 +156,25 @@ export function supabaseHistoryStore(db: SupabaseClient): HistoryStore {
 export function memoryHistoryStore(): HistoryStore & { tables: { movimientos: MovementRow[]; operaciones: OperationRow[]; metas: GoalRow[] } } {
   const tables = { movimientos: [] as MovementRow[], operaciones: [] as OperationRow[], metas: [] as GoalRow[] };
   const byKey = <T extends { demo_key: string }>(list: T[], key: string) => list.filter((r) => r.demo_key === key);
+  const upsert = (rows: MovementRow[]) => {
+    const ids = new Set(rows.map((r) => `${r.demo_key}\u0000${r.id}`));
+    tables.movimientos = [...tables.movimientos.filter((m) => !ids.has(`${m.demo_key}\u0000${m.id}`)), ...structuredClone(rows)];
+  };
   return {
     kind: 'memoria',
     tables,
-    async countExample(key) {
-      return byKey(tables.movimientos, key).filter((r) => r.origen === 'ejemplo').length;
+    async countExample(key, idPrefix) {
+      return byKey(tables.movimientos, key).filter((r) => r.origen === 'ejemplo' && (!idPrefix || r.id.startsWith(idPrefix))).length;
     },
     async addMovements(_key, rows) {
-      for (const r of rows) {
-        tables.movimientos = tables.movimientos.filter((m) => !(m.demo_key === r.demo_key && m.id === r.id));
-        tables.movimientos.push(structuredClone(r));
-      }
+      upsert(rows);
+    },
+    async replaceExample(key, rows) {
+      tables.movimientos = tables.movimientos.filter((m) => m.demo_key !== key || m.origen !== 'ejemplo');
+      upsert(rows);
+    },
+    async updateMovements(_key, rows) {
+      upsert(rows);
     },
     async replaceLiveMovements(key, rows) {
       tables.movimientos = [...tables.movimientos.filter((m) => m.demo_key !== key || m.origen === 'ejemplo'), ...structuredClone(rows)];

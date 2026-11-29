@@ -1,5 +1,6 @@
 // Categorías de gasto (las 12 columnas de la plantilla Resumen.xlsx) y fuentes de ingreso. Laura las puede
-// cambiar (nombre, color, palabras clave, presupuesto) desde /resumen o desde el chat; estas son las de fábrica.
+// cambiar (nombre, color, palabras clave, presupuesto) desde /reglas, /resumen o el chat; estas son las de fábrica.
+// Los presupuestos de fábrica suman $3.000.000, los pesos para el mes de su regla de reparto (D27).
 // Se asignan con palabras clave sobre la descripción: sin IA, siempre igual. Sin dependencias de servidor:
 // la página del resumen también usa los nombres y colores.
 
@@ -23,33 +24,36 @@ export const CATEGORY_COLORS = [
 ] as const;
 
 export const DEFAULT_CATEGORIES: readonly Category[] = [
-  { id: 'casa', label: 'Casa', color: '#8b5cf6', keywords: ['arriendo', 'administracion', 'hipoteca', 'casa', 'cerezos', 'aseo hogar', 'muebles', 'nevera'] },
+  { id: 'casa', label: 'Casa', color: '#8b5cf6', budget: '1450000', keywords: ['arriendo', 'administracion', 'hipoteca', 'casa', 'cerezos', 'aseo hogar', 'muebles', 'nevera'] },
   {
     id: 'servicios',
     label: 'Servicios',
     color: '#a98bff',
+    budget: '200000',
     keywords: ['internet', 'conexion hogar', 'acueducto', 'agua', 'luz', 'energia', 'enel', 'gas natural', 'vanti', 'celular', 'plan de datos', 'claro', 'movistar', 'tigo', 'etb'],
   },
   {
     id: 'comida',
     label: 'Comida',
     color: '#3ddc97',
+    budget: '700000',
     keywords: ['mercado', 'supermercado', 'exito', 'carulla', 'd1', 'ara', 'olimpica', 'restaurante', 'almuerzo', 'cena', 'domicilio', 'rappi', 'cafe', 'panaderia', 'juan valdez', 'comida'],
   },
   {
     id: 'transporte',
     label: 'Transporte',
     color: '#22d3ee',
+    budget: '150000',
     keywords: ['taxi', 'uber', 'didi', 'cabify', 'transmilenio', 'tullave', 'sitp', 'gasolina', 'parqueadero', 'bus', 'peaje', 'cda'],
   },
-  { id: 'salud', label: 'Salud', color: '#f472b6', keywords: ['drogueria', 'farmacia', 'eps', 'medico', 'medicina', 'medicamentos', 'odontologo', 'laboratorio', 'gimnasio', 'optica'] },
-  { id: 'compras', label: 'Compras', color: '#f5a524', keywords: ['ropa', 'tienda', 'falabella', 'mercado libre', 'amazon', 'temu', 'zapatos', 'ebanx'] },
-  { id: 'entretenimiento', label: 'Entretenimiento', color: '#ff6b6b', keywords: ['netflix', 'spotify', 'disney', 'cine', 'concierto', 'teatro', 'bar', 'rumba', 'steam', 'videojuego', 'evento'] },
+  { id: 'salud', label: 'Salud', color: '#f472b6', budget: '150000', keywords: ['drogueria', 'farmacia', 'eps', 'medico', 'medicina', 'medicamentos', 'odontologo', 'laboratorio', 'gimnasio', 'bodytech', 'optica', 'lentes'] },
+  { id: 'compras', label: 'Compras', color: '#f5a524', budget: '100000', keywords: ['ropa', 'tienda', 'falabella', 'mercado libre', 'amazon', 'temu', 'zapatos', 'ebanx', 'zara', 'chaqueta'] },
+  { id: 'entretenimiento', label: 'Entretenimiento', color: '#ff6b6b', budget: '100000', keywords: ['netflix', 'spotify', 'disney', 'cine', 'concierto', 'teatro', 'bar', 'rumba', 'steam', 'videojuego', 'evento'] },
   { id: 'viajes', label: 'Viajes', color: '#60a5fa', keywords: ['vuelo', 'avianca', 'latam', 'hotel', 'airbnb', 'viaje', 'cartagena', 'hostal'] },
   { id: 'regalos', label: 'Regalos', color: '#fb923c', keywords: ['regalo', 'cumpleanos', 'detalle', 'flores'] },
   { id: 'educacion', label: 'Educación', color: '#34d399', keywords: ['curso', 'libro', 'libreria', 'panamericana', 'papeleria', 'universidad', 'platzi', 'udemy'] },
-  { id: 'imprevistos', label: 'Imprevistos', color: '#fde68a', keywords: ['reparacion', 'multa', 'emergencia', 'imprevisto', 'arreglo', 'cerrajero'] },
-  { id: 'otros', label: 'Otros', color: '#9ca3af', keywords: [] },
+  { id: 'imprevistos', label: 'Imprevistos', color: '#fde68a', keywords: ['reparacion', 'multa', 'emergencia', 'imprevisto', 'arreglo', 'cerrajero', 'dian', 'declaracion de renta', 'impuesto'] },
+  { id: 'otros', label: 'Otros', color: '#9ca3af', budget: '150000', keywords: [] },
 ];
 
 export const INCOME_SOURCES = [

@@ -1,4 +1,4 @@
-// Lleva el historial de pagos, la bitácora del agente y las metas de la demo a sus tablas (D26). Corre después
+// Lleva el historial de pagos, la bitácora del agente y las metas de la demo a sus tablas (D26, D27). Corre después
 // de guardar el estado en Supabase (registerAfterSave) y antes de leer /resumen y /historial. Debe correr
 // dentro de withDemoState: lee el Belo simulado y el orquestador de la demo que está cargada.
 import Decimal from 'decimal.js';
@@ -9,8 +9,9 @@ import { registerAfterSave } from '@/lib/db/demo-state';
 import { historyStore, type GoalRow, type HistoryStore, type MovementRow, type OperationRow } from '@/lib/db/history-store';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { DEMO_START } from '@/lib/watcher/clock';
-import { categorize, incomeSource } from './categories';
-import { lauraHistory2026 } from './history';
+import { categorize, type Category, incomeSource } from './categories';
+import { getAssignments, getCategories } from './category-store';
+import { EXAMPLE_ID_PREFIX, lauraExampleYear } from './history';
 
 // El historial de ejemplo llega hasta el día antes de que empiece la demo
 export const EXAMPLE_UNTIL = `${DEMO_START.slice(0, 10)}T00:00:00-05:00`;
@@ -40,24 +41,28 @@ export function movementFromTx(key: string, t: Tx, copPerUsdt: string): Movement
   };
 }
 
-/** El historial de ejemplo de 2026 como filas (siempre las mismas: el generador tiene semilla). */
-export function exampleMovements(key: string): MovementRow[] {
-  return lauraHistory2026(EXAMPLE_UNTIL).map((t) => ({
-    demo_key: key,
-    id: t.id,
-    fecha: t.date,
-    descripcion: t.description,
-    tipo: t.kind,
-    monto: t.amount,
-    moneda: 'COLt',
-    monto_cop: t.amount,
-    categoria: t.kind === 'gasto' ? categorize(t.description) : null,
-    fuente: t.kind === 'ingreso' ? incomeSource(t.description) : null,
-    contraparte: null,
-    operacion: 'transfer',
-    estado: 'success',
-    origen: 'ejemplo',
-  }));
+/** El historial de ejemplo de 2026 como filas, en su moneda y en pesos (siempre las mismas: el generador tiene semilla). */
+export function exampleMovements(key: string, categories: readonly Category[] = getCategories()): MovementRow[] {
+  const assignments = getAssignments();
+  return lauraExampleYear(EXAMPLE_UNTIL).map((t) => {
+    const isSpend = t.kind === 'gasto' && t.operation === 'transfer';
+    return {
+      demo_key: key,
+      id: t.id,
+      fecha: t.date,
+      descripcion: t.description,
+      tipo: t.kind,
+      monto: t.amount,
+      moneda: t.currency,
+      monto_cop: t.amountCop,
+      categoria: isSpend ? (assignments[t.id] ?? categorize(t.description, categories)) : null,
+      fuente: t.kind === 'ingreso' ? incomeSource(t.description) : null,
+      contraparte: t.counterparty,
+      operacion: t.operation,
+      estado: 'success',
+      origen: 'ejemplo',
+    };
+  });
 }
 
 function destination(p: Proposal): string | null {
@@ -100,10 +105,37 @@ export async function syncLive(key: string, store: HistoryStore): Promise<void> 
   await store.replaceGoals(key, goals);
 }
 
-/** Todo el historial: lo que cambia más el ejemplo del año, que se siembra una sola vez por demo. */
-export async function syncHistory(key: string, store: HistoryStore = historyStore()): Promise<void> {
+/** La categoría que le toca a una fila con las categorías de Laura (las que movió a mano ganan). */
+function expectedCategory(r: MovementRow, categories: readonly Category[], assignments: Record<string, string>): string | null {
+  if (r.categoria === null) return null; // ingresos, cambios de moneda y envíos a su otra cuenta
+  const manual = assignments[r.id];
+  return manual && categories.some((c) => c.id === manual) ? manual : categorize(r.descripcion, categories);
+}
+
+/**
+ * Todo el historial: lo que cambia más el ejemplo del año, que se siembra una vez por demo (y otra vez si el
+ * ejemplo cambió de versión). Devuelve las filas, lo más nuevo primero, con la categoría al día: si Laura
+ * cambió sus categorías, las filas afectadas se guardan de nuevo.
+ */
+export async function syncHistory(key: string, store: HistoryStore = historyStore()): Promise<MovementRow[]> {
   await syncLive(key, store);
-  if ((await store.countExample(key)) === 0) await store.addMovements(key, exampleMovements(key));
+  const expected = exampleMovements(key);
+  const [all, current] = await Promise.all([store.countExample(key), store.countExample(key, EXAMPLE_ID_PREFIX)]);
+  if (all !== expected.length || current !== expected.length) await store.replaceExample(key, expected);
+
+  const rows = await store.listMovements(key);
+  const categories = getCategories();
+  const assignments = getAssignments();
+  const changed: MovementRow[] = [];
+  const fixed = rows.map((r) => {
+    const categoria = expectedCategory(r, categories, assignments);
+    if (categoria === r.categoria) return r;
+    const row = { ...r, categoria };
+    changed.push(row);
+    return row;
+  });
+  if (changed.length > 0) await store.updateMovements(key, changed);
+  return fixed;
 }
 
 // Cada vez que la demo se guarda en Supabase, sus tablas se ponen al día (un gasto simulado, un pago aprobado…)

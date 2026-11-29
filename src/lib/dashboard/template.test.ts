@@ -155,8 +155,10 @@ describe('plantilla llena con los datos de Laura', () => {
     const m = withBudget.book.sheet(SHEETS.mensual);
     expect(m.value('D17')).toBe(1_200_000); // Comida es la tercera
     expect(m.value('D18')).toBe(1_200_000 * 9); // la fórmula de la plantilla
-    const casaAvg = new Decimal(d.totals.byCategory.casa).div(d.months.length).toDecimalPlaces(0).toNumber();
-    expect(mensual.value('B17')).toBe(casaAvg);
+    expect(mensual.value('B17')).toBe(1_450_000); // Casa trae presupuesto de fábrica (D27)
+    const viajes = DEFAULT_CATEGORIES.findIndex((c) => c.id === 'viajes'); // sin presupuesto: su promedio
+    const viajesAvg = new Decimal(d.totals.byCategory.viajes).div(d.months.length).toDecimalPlaces(0).toNumber();
+    expect(mensual.value(`${String.fromCharCode(66 + viajes)}17`)).toBe(viajesAvg);
   });
 
   it('con menos categorías, las columnas que sobran quedan vacías y en cero', () => {
@@ -227,7 +229,7 @@ describe('PDF: el Excel convertido, con todas sus hojas', () => {
     for (const name of ORDER) expect(all).toContain(hexOf(name));
     expect(all).toContain(hexOf('Hoja 7 de 7'));
     expect(all).toContain(hexOf('Balance por meses'));
-    expect(all).toContain(hexOf('$ 33.339.900')); // total de gastos, como lo muestra la celda
+    expect(all).toContain(hexOf(displayValue(n(d.kpis.spent), { id: 165, code: '_("$"* #,##0.00_)' }))); // total de gastos, como lo muestra la celda
     expect(all).toContain(hexOf('enero 2026'));
   });
 

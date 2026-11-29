@@ -88,6 +88,7 @@ Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y 
 | H-90 | Categorías editables en `/resumen` y por el chat (D24) | 2 h | P3 | hecha en la rama `feat/resumen-plantilla` |
 | H-91 | Pase de diseño con las guías Anti UI Slop, ThinkUI, Taste, Emil y Vercel (D25) | 2 h | P3 | hecha en la rama `feat/resumen-plantilla` |
 | H-92 | Historial de pagos, bitácora y metas en tablas de Supabase (migración 007); `/resumen` y `/historial` leen de ahí, con CSV de pagos (D26) | 2 h | P3 | hecha en `Alpha1.0` (H-89 a H-91 son de la rama `feat/resumen-plantilla`) |
+| H-93 | Datos de ejemplo con la historia de Laura en `/resumen` y `/historial`, historial completo por mes y tipo, y presupuesto, topes por categoría y categorías editables desde `/reglas` (D27) | 2 h | P3 | hecha |
 
 ## Could
 
