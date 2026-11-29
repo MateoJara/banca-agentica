@@ -5,8 +5,9 @@ Demo: https://banca-agentica-sandy.vercel.app · Repo: https://github.com/MateoJ
 
 ## 1. El proyecto en cinco líneas
 
-1. **Qué es.** Un agente que ahorra y paga por Francisco, una freelance de Bogotá, desde WhatsApp (y un
-   chat web idéntico como respaldo), sobre los productos de Belo.
+1. **Qué es.** Belita, una agente que le propone a Francisco (diseñador en Bogotá, trabaja remoto y le
+   pagan en dólares) qué hacer con cada pago desde WhatsApp (y un chat web idéntico como respaldo), sobre
+   los productos de Belo. Personaje y narrativa vigentes: D15 y D27.
 2. **Cómo decide.** Francisco fija reglas (saldo ocioso sobre un colchón, redondeo, quincena, topes). Un
    motor determinista con decimales exactos calcula los montos; la IA solo entiende frases; las respuestas salen de plantillas.
 3. **Control humano.** Nada se mueve sin que Francisco responda "1" y apruebe en Belo con link y código.
@@ -16,8 +17,9 @@ Demo: https://banca-agentica-sandy.vercel.app · Repo: https://github.com/MateoJ
 5. **Viabilidad.** Belo vive detrás de una sola interfaz (`BeloClient`): la demo usa un simulador con
    las mismas formas que el MCP de Belo, y pasar a producción es cambiar `BELO_MODE`.
 
-**Para quién.** Personas que reciben pagos por Belo, viven en WhatsApp y dejan plata quieta porque
-ahorrar les exige acordarse, decidir y abrir otra app.
+**Para quién.** Colombianos que cobran en dólares en Belo (remotos, freelancers, creadores), viven en
+WhatsApp y cada mes tienen que decidir cuánto cambiar, cuánto guardar para impuestos y qué pagar; casi
+todos terminan cambiando todo de una vez.
 
 ## 2. Estado actual
 
