@@ -65,7 +65,7 @@ Toda la app pasó al modo oscuro de belo.app/co, con su paleta medida (fondo #0F
 Fragment Mono). `/perfiles` (P2) usa sus propias variantes oscuras. Revisado en local en todas las pantallas.
 
 ## Pruebas (P3, dom 29 nov)
-754 pruebas en 75 archivos al unir con `main` (efaf9f7), lint, tipos y `next build` en verde (antes 590). Se agregaron pruebas a los webhooks
+759 pruebas en 75 archivos al unir con `main` (431f272), lint, tipos y `next build` en verde (antes 590). Se agregaron pruebas a los webhooks
 de WhatsApp, `/api/chat`, `/api/historial`, las acciones de `/aprobar`, `/panel` y `/reglas`, las utilidades de
 dinero y tiempo, y la lógica de las pantallas. Encontraron y se corrigió un error en la firma de Twilio detrás de
 un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.

@@ -2,11 +2,11 @@
 
 Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
 
-**Última corrida:** dom 29 nov 2026, al unir con `main` (`efaf9f7`): 754 pruebas en 75 archivos, todas en verde.
+**Última corrida:** dom 29 nov 2026, al unir con `main` (`431f272`): 759 pruebas en 75 archivos, todas en verde.
 
 | Resultado | Valor |
 |---|---|
-| Pruebas | **754 pasan, 0 fallan** (706 de esta ronda más las nuevas del equipo en `main`) |
+| Pruebas | **759 pasan, 0 fallan** (706 de esta ronda más las nuevas del equipo en `main`) |
 | Archivos de prueba | 75 |
 | Tiempo | unos 2 s en total (fuera de iCloud) |
 | Lint (`npm run lint`) | sin errores ni avisos |
