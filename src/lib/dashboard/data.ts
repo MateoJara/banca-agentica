@@ -6,6 +6,7 @@ import { getBelo, type Tx } from '@/lib/belo';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import { DEMO_START, nowIso } from '@/lib/watcher/clock';
 import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
+import { getAssignments, getCategories } from './category-store';
 import { lauraHistory2026 } from './history';
 import { buildDashboard } from './summary';
 import type { Dashboard, DashTx } from './types';
@@ -54,5 +55,7 @@ export async function getDashboard(userId: string): Promise<Dashboard> {
     budget,
     savedByAgent: savedByAgent.toFixed(2),
     exampleUntil,
+    categories: getCategories(),
+    assignments: getAssignments(),
   });
 }

@@ -1,5 +1,5 @@
 // Tipos del resumen. Toda la plata va en pesos como string decimal ("350000.00"), nunca number.
-import type { CategoryId, SourceId } from './categories';
+import type { Category, SourceId } from './categories';
 
 export type DashTx = {
   id: string;
@@ -10,7 +10,7 @@ export type DashTx = {
   example?: boolean; // historial de ejemplo (no pasó en la demo)
 };
 
-export type ByCategory = Record<CategoryId, string>;
+export type ByCategory = Record<string, string>; // id de la categoría → pesos
 export type BySource = Record<SourceId, string>;
 
 export type MonthRow = {
@@ -59,6 +59,7 @@ export type Dashboard = {
     monthsOverBudget: number;
   };
   budget: string;
-  movements: (DashTx & { category?: CategoryId; source?: SourceId })[];
+  movements: (DashTx & { category?: string; source?: SourceId; manual?: boolean })[];
+  categories: Category[]; // las de Laura, en el orden de las columnas
   exampleUntil: string; // hasta cuándo va el historial de ejemplo
 };

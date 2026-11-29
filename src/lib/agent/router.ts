@@ -23,6 +23,8 @@ import {
 
 /** Lo que el router necesita de otros módulos. Se inyecta para poder simularlo. */
 export type RouterDeps = {
+  /** Categorías del resumen (D24): responde si el mensaje es de categorías; null si no. */
+  categories?(userId: string, text: string): Promise<string | null>;
   /** Saldos de la persona (en la app real sale de BeloClient). */
   getBalances(userId: string): Promise<Money[]>;
   /** Responde a "1", "2" o "3" sobre la propuesta pendiente (orquestador, P2). Opcional mientras no exista. */
@@ -200,6 +202,12 @@ export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Prom
   // Issue #20: una cuenta de cobro pegada (varias líneas con total y monto) va a los guardianes de facturas
   if (deps.analyzeInvoice && looksLikeInvoice(msg.text)) {
     return invoiceReply(msg.from, msg.text ?? '', { analyzeInvoice: deps.analyzeInvoice, proposeTransfer: deps.proposeTransfer });
+  }
+
+  // D24: "mis categorías", "¿cuánto gasté en comida?", "crea la categoría Mascotas..." (si no es de categorías, sigue)
+  if (deps.categories && msg.text) {
+    const reply = await deps.categories(msg.from, msg.text);
+    if (reply) return reply;
   }
 
   if (deps.getRulesSummary && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRulesSummary(msg.from));

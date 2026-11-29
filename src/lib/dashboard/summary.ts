@@ -2,21 +2,12 @@
 // presupuesto del mes. Función pura con decimal.js: recibe movimientos en pesos y devuelve totales.
 import Decimal from 'decimal.js';
 import { bogotaDay } from '@/lib/engine/bogota';
-import {
-  categorize,
-  EXPENSE_CATEGORIES,
-  INCOME_SOURCES,
-  incomeSource,
-  type CategoryId,
-  type SourceId,
-} from './categories';
+import { categorize, DEFAULT_CATEGORIES, INCOME_SOURCES, incomeSource, type Category, type SourceId } from './categories';
 import type { ByCategory, BySource, Dashboard, DashTx, IncomeRow, MonthRow, Share, WeekRow } from './types';
 
 export const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DAY_MS = 86_400_000;
 
-const zeroCategories = (): Record<CategoryId, Decimal> =>
-  Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.id, new Decimal(0)])) as Record<CategoryId, Decimal>;
 const zeroSources = (): Record<SourceId, Decimal> =>
   Object.fromEntries(INCOME_SOURCES.map((s) => [s.id, new Decimal(0)])) as Record<SourceId, Decimal>;
 const text = (d: Decimal) => d.toFixed(2);
@@ -45,15 +36,24 @@ export type DashboardInput = {
   budget: string; // presupuesto del mes en pesos
   savedByAgent: string; // lo que el agente apartó (operaciones aprobadas)
   exampleUntil: string;
+  categories?: readonly Category[]; // las de Laura; sin esto, las de fábrica
+  assignments?: Readonly<Record<string, string>>; // movimientos que Laura movió a mano
 };
 
 export function buildDashboard(txs: readonly DashTx[], opts: DashboardInput): Dashboard {
   const today = bogotaDay(opts.now);
   const [, nowMonth] = today.split('-').map(Number);
+  const cats = opts.categories ?? DEFAULT_CATEGORIES;
+  const catIds = new Set(cats.map((c) => c.id));
+  const zeroCategories = (): Record<string, Decimal> => Object.fromEntries(cats.map((c) => [c.id, new Decimal(0)]));
   const inYear = txs.filter((t) => bogotaDay(t.date).startsWith(`${opts.year}-`) && bogotaDay(t.date) <= today);
   type Movement = Dashboard['movements'][number];
   const movements: Movement[] = inYear
-    .map((t): Movement => (t.kind === 'gasto' ? { ...t, category: categorize(t.description) } : { ...t, source: incomeSource(t.description) }))
+    .map((t): Movement => {
+      if (t.kind === 'ingreso') return { ...t, source: incomeSource(t.description) };
+      const manual = opts.assignments?.[t.id];
+      return manual && catIds.has(manual) ? { ...t, category: manual, manual: true } : { ...t, category: categorize(t.description, cats) };
+    })
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 
   // Por mes
@@ -118,13 +118,13 @@ export function buildDashboard(txs: readonly DashTx[], opts: DashboardInput): Da
 
   // Totales del año, participación y KPIs
   const catTotals = zeroCategories();
-  for (const c of monthCats) for (const id of Object.keys(c) as CategoryId[]) catTotals[id] = catTotals[id].plus(c[id]);
+  for (const c of monthCats) for (const id of Object.keys(c)) catTotals[id] = catTotals[id].plus(c[id]);
   const srcTotals = zeroSources();
   for (const s of monthSrc) for (const id of Object.keys(s) as SourceId[]) srcTotals[id] = srcTotals[id].plus(s[id]);
   const spent = sum(catTotals);
   const income = sum(srcTotals);
   const share = (part: Decimal, whole: Decimal) => (whole.gt(0) ? part.div(whole).times(100).toDecimalPlaces(1).toNumber() : 0);
-  const categoriesYear: Share[] = EXPENSE_CATEGORIES.map((c) => ({
+  const categoriesYear: Share[] = cats.map((c) => ({
     id: c.id,
     label: c.label,
     color: c.color,
@@ -162,5 +162,6 @@ export function buildDashboard(txs: readonly DashTx[], opts: DashboardInput): Da
     budget: text(budget),
     movements,
     exampleUntil: opts.exampleUntil,
+    categories: cats.map((c) => ({ ...c, keywords: [...c.keywords] })),
   };
 }

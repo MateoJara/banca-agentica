@@ -1,19 +1,56 @@
-// Categorías del resumen (como las columnas de Resumen.xlsx, ajustadas a la vida de Laura) y fuentes de
-// ingreso. Se asignan con reglas fijas sobre la descripción y el comercio: sin IA, siempre igual.
-// Sin dependencias de servidor: la página del resumen también usa los nombres y colores.
+// Categorías de gasto (las 12 columnas de la plantilla Resumen.xlsx) y fuentes de ingreso. Laura las puede
+// cambiar (nombre, color, palabras clave, presupuesto) desde /resumen o desde el chat; estas son las de fábrica.
+// Se asignan con palabras clave sobre la descripción: sin IA, siempre igual. Sin dependencias de servidor:
+// la página del resumen también usa los nombres y colores.
 
-export const EXPENSE_CATEGORIES = [
-  { id: 'casa', label: 'Casa', color: '#8b5cf6' },
-  { id: 'servicios', label: 'Servicios', color: '#a98bff' },
-  { id: 'comida', label: 'Comida', color: '#3ddc97' },
-  { id: 'transporte', label: 'Transporte', color: '#22d3ee' },
-  { id: 'salud', label: 'Salud', color: '#f472b6' },
-  { id: 'compras', label: 'Compras', color: '#f5a524' },
-  { id: 'entretenimiento', label: 'Entretenimiento', color: '#ff6b6b' },
-  { id: 'imprevistos', label: 'Imprevistos', color: '#fde68a' },
-  { id: 'otros', label: 'Otros', color: '#9ca3af' },
+export type Category = {
+  id: string;
+  label: string;
+  color: string;
+  keywords: string[];
+  budget?: string; // presupuesto del mes en pesos ("1200000"); alimenta "Esperado mensual" del Excel
+};
+
+/** La plantilla tiene 12 columnas de categorías: no caben más. */
+export const MAX_CATEGORIES = 12;
+/** Si ninguna palabra clave coincide, el gasto va aquí (o a la última categoría si Laura la borró). */
+export const FALLBACK_ID = 'otros';
+
+/** Colores para categorías: se leen sobre fondo oscuro y sobre papel blanco. */
+export const CATEGORY_COLORS = [
+  '#8b5cf6', '#a98bff', '#3ddc97', '#22d3ee', '#f472b6', '#f5a524',
+  '#ff6b6b', '#60a5fa', '#fb923c', '#34d399', '#fde68a', '#9ca3af',
 ] as const;
-export type CategoryId = (typeof EXPENSE_CATEGORIES)[number]['id'];
+
+export const DEFAULT_CATEGORIES: readonly Category[] = [
+  { id: 'casa', label: 'Casa', color: '#8b5cf6', keywords: ['arriendo', 'administracion', 'hipoteca', 'casa', 'cerezos', 'aseo hogar', 'muebles', 'nevera'] },
+  {
+    id: 'servicios',
+    label: 'Servicios',
+    color: '#a98bff',
+    keywords: ['internet', 'conexion hogar', 'acueducto', 'agua', 'luz', 'energia', 'enel', 'gas natural', 'vanti', 'celular', 'plan de datos', 'claro', 'movistar', 'tigo', 'etb'],
+  },
+  {
+    id: 'comida',
+    label: 'Comida',
+    color: '#3ddc97',
+    keywords: ['mercado', 'supermercado', 'exito', 'carulla', 'd1', 'ara', 'olimpica', 'restaurante', 'almuerzo', 'cena', 'domicilio', 'rappi', 'cafe', 'panaderia', 'juan valdez', 'comida'],
+  },
+  {
+    id: 'transporte',
+    label: 'Transporte',
+    color: '#22d3ee',
+    keywords: ['taxi', 'uber', 'didi', 'cabify', 'transmilenio', 'tullave', 'sitp', 'gasolina', 'parqueadero', 'bus', 'peaje', 'cda'],
+  },
+  { id: 'salud', label: 'Salud', color: '#f472b6', keywords: ['drogueria', 'farmacia', 'eps', 'medico', 'medicina', 'medicamentos', 'odontologo', 'laboratorio', 'gimnasio', 'optica'] },
+  { id: 'compras', label: 'Compras', color: '#f5a524', keywords: ['ropa', 'tienda', 'falabella', 'mercado libre', 'amazon', 'temu', 'zapatos', 'ebanx'] },
+  { id: 'entretenimiento', label: 'Entretenimiento', color: '#ff6b6b', keywords: ['netflix', 'spotify', 'disney', 'cine', 'concierto', 'teatro', 'bar', 'rumba', 'steam', 'videojuego', 'evento'] },
+  { id: 'viajes', label: 'Viajes', color: '#60a5fa', keywords: ['vuelo', 'avianca', 'latam', 'hotel', 'airbnb', 'viaje', 'cartagena', 'hostal'] },
+  { id: 'regalos', label: 'Regalos', color: '#fb923c', keywords: ['regalo', 'cumpleanos', 'detalle', 'flores'] },
+  { id: 'educacion', label: 'Educación', color: '#34d399', keywords: ['curso', 'libro', 'libreria', 'panamericana', 'papeleria', 'universidad', 'platzi', 'udemy'] },
+  { id: 'imprevistos', label: 'Imprevistos', color: '#fde68a', keywords: ['reparacion', 'multa', 'emergencia', 'imprevisto', 'arreglo', 'cerrajero'] },
+  { id: 'otros', label: 'Otros', color: '#9ca3af', keywords: [] },
+];
 
 export const INCOME_SOURCES = [
   { id: 'trabajo', label: 'Trabajo', color: '#3ddc97' },
@@ -22,23 +59,33 @@ export const INCOME_SOURCES = [
 ] as const;
 export type SourceId = (typeof INCOME_SOURCES)[number]['id'];
 
-const sinTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+/** Minúsculas, sin tildes y con espacios simples: así se comparan descripciones y palabras clave. */
+export const sinTildes = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-// En orden: la primera que coincide gana (Netflix es entretenimiento aunque sea una suscripción)
-const EXPENSE_RULES: [CategoryId, RegExp][] = [
-  ['entretenimiento', /netflix|spotify|disney|cine|concierto|teatro|\bbar\b|rumba|steam|videojuego|evento/],
-  ['casa', /arriendo|administracion|hipoteca|\bcasa\b|cerezos|aseo hogar|muebles/],
-  ['servicios', /internet|conexion hogar|acueducto|\bagua\b|\bluz\b|energia|enel|gas natural|vanti|celular|plan de datos|claro|movistar|tigo|\betb\b/],
-  ['comida', /mercado(?! libre)|supermercado|exito|carulla|\bd1\b|\bara\b|olimpica|restaurante|almuerzo|cena|domicilio|rappi|cafe|panaderia|juan valdez|comida|javeriano/],
-  ['transporte', /taxi|uber|didi|cabify|transmilenio|tullave|\bsitp\b|gasolina|parqueadero|\bbus\b|peaje|avianca|vuelo|\bcda\b/],
-  ['salud', /drogueria|farmacia|\beps\b|medic|odontolog|laboratorio|gimnasio|optica/],
-  ['compras', /ropa|tienda|falabella|mercado libre|amazon|temu|papeler|panamericana|libreria|zapatos|regalo|ebanx/],
-  ['imprevistos', /reparacion|multa|emergencia|imprevisto|arreglo|cerrajer/],
-];
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export function categorize(text: string): CategoryId {
-  const t = sinTildes(text);
-  return EXPENSE_RULES.find(([, re]) => re.test(t))?.[0] ?? 'otros';
+/** ¿La palabra clave aparece como palabra (o frase) completa? "bar" no coincide con "barato". */
+export function hasKeyword(text: string, keyword: string): boolean {
+  const k = sinTildes(keyword);
+  if (!k) return false;
+  return new RegExp(`(^|[^a-z0-9])${escapeRe(k)}($|[^a-z0-9])`).test(sinTildes(text));
+}
+
+/** La categoría de un gasto: gana la palabra clave más larga que coincida ("mercado libre" antes que "mercado"). */
+export function categorize(text: string, categories: readonly Category[] = DEFAULT_CATEGORIES): string {
+  let best: { id: string; len: number } | null = null;
+  for (const c of categories) {
+    for (const k of c.keywords) {
+      const len = sinTildes(k).length;
+      if (len > (best?.len ?? 0) && hasKeyword(text, k)) best = { id: c.id, len };
+    }
+  }
+  return best?.id ?? fallbackCategory(categories).id;
+}
+
+export function fallbackCategory(categories: readonly Category[]): Category {
+  return categories.find((c) => c.id === FALLBACK_ID) ?? categories[categories.length - 1] ?? DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
 }
 
 export function incomeSource(text: string): SourceId {
@@ -48,5 +95,18 @@ export function incomeSource(text: string): SourceId {
   return 'otros';
 }
 
-export const categoryOf = (id: CategoryId) => EXPENSE_CATEGORIES.find((c) => c.id === id)!;
 export const sourceOf = (id: SourceId) => INCOME_SOURCES.find((s) => s.id === id)!;
+
+/** Id para una categoría nueva a partir de su nombre ("Mascotas" → "mascotas"), sin chocar con las que hay. */
+export function slugFor(label: string, taken: readonly string[]): string {
+  const base = sinTildes(label).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'categoria';
+  let id = base;
+  for (let i = 2; taken.includes(id); i++) id = `${base}-${i}`;
+  return id;
+}
+
+/** Busca una categoría por nombre o id, sin importar tildes ni mayúsculas. */
+export function findCategory(categories: readonly Category[], name: string): Category | undefined {
+  const n = sinTildes(name);
+  return categories.find((c) => sinTildes(c.label) === n || c.id === n);
+}

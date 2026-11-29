@@ -1,14 +1,10 @@
 import Decimal from 'decimal.js';
-import { inflateRawSync, inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { categorize, EXPENSE_CATEGORIES, incomeSource } from './categories';
+import { categorize, DEFAULT_CATEGORIES, hasKeyword, incomeSource, MAX_CATEGORIES, slugFor, type Category } from './categories';
 import { pesos, pesosShort, percent } from './format';
 import { lauraHistory2026 } from './history';
-import { dashboardPdf, niceStep, textWidth, winAnsi } from './pdf';
 import { buildDashboard, mondayOf } from './summary';
 import type { DashTx } from './types';
-import { columnName, dashboardSheets, dashboardXlsx } from './xlsx';
-import { crc32, zip } from './zip';
 
 const UNTIL = '2026-11-28T00:00:00-05:00';
 const NOW = '2026-11-29T10:00:00-05:00';
@@ -33,7 +29,12 @@ describe('categorías del resumen', () => {
     ['Recarga TuLlave', 'transporte'],
     ['Droguería Cruz Verde', 'salud'],
     ['Reparación del portátil', 'imprevistos'],
+    ['Reparación de la nevera', 'imprevistos'], // reparacion es más larga que nevera
+    ['Vuelo Avianca a Cartagena', 'viajes'],
+    ['Regalo de cumpleaños', 'regalos'],
+    ['Curso en Platzi', 'educacion'],
     ['Algo que no se sabe', 'otros'],
+    ['Barato en la tienda', 'compras'], // bar no coincide dentro de barato
   ])('"%s" → %s', (text, cat) => {
     expect(categorize(text)).toBe(cat);
   });
@@ -44,8 +45,28 @@ describe('categorías del resumen', () => {
     expect(incomeSource('Devolución de una compra')).toBe('otros');
   });
 
-  it('cada categoría tiene un color distinto', () => {
-    expect(new Set(EXPENSE_CATEGORIES.map((c) => c.color)).size).toBe(EXPENSE_CATEGORIES.length);
+  it('12 categorías de fábrica (las columnas de la plantilla), cada una con su color', () => {
+    expect(DEFAULT_CATEGORIES).toHaveLength(MAX_CATEGORIES);
+    expect(new Set(DEFAULT_CATEGORIES.map((c) => c.color)).size).toBe(DEFAULT_CATEGORIES.length);
+    expect(new Set(DEFAULT_CATEGORIES.map((c) => c.id)).size).toBe(DEFAULT_CATEGORIES.length);
+  });
+
+  it('con categorías propias: palabras clave sin tildes y, si nada coincide, la última', () => {
+    const mine: Category[] = [
+      { id: 'mascotas', label: 'Mascotas', color: '#f472b6', keywords: ['veterinaria', 'purina'] },
+      { id: 'resto', label: 'Resto', color: '#9ca3af', keywords: [] },
+    ];
+    expect(categorize('VETERINARIA San Ángel', mine)).toBe('mascotas');
+    expect(categorize('Taxi', mine)).toBe('resto');
+    expect(hasKeyword('Pago en Éxito', 'exito')).toBe(true);
+    expect(hasKeyword('Nevera nueva', 'nevera')).toBe(true);
+    expect(hasKeyword('Barato', 'bar')).toBe(false);
+  });
+
+  it('ids para categorías nuevas sin chocar', () => {
+    expect(slugFor('Mascotas', [])).toBe('mascotas');
+    expect(slugFor('Educación', ['educacion'])).toBe('educacion-2');
+    expect(slugFor('¡¡!!', [])).toBe('categoria');
   });
 });
 
@@ -153,113 +174,5 @@ describe('formato de pesos', () => {
     expect(pesosShort(850_000)).toBe('$850 mil');
     expect(pesosShort(900)).toBe('$900');
     expect(percent(12.5)).toBe('12,5%');
-  });
-});
-
-// Lee un ZIP (sin librerías) para revisar lo que se exportó
-function unzip(buf: Buffer): Map<string, string> {
-  const out = new Map<string, string>();
-  let p = 0;
-  while (buf.readUInt32LE(p) === 0x04034b50) {
-    const size = buf.readUInt32LE(p + 18);
-    const nameLen = buf.readUInt16LE(p + 26);
-    const name = buf.subarray(p + 30, p + 30 + nameLen).toString('utf8');
-    const data = buf.subarray(p + 30 + nameLen, p + 30 + nameLen + size);
-    const raw = inflateRawSync(data);
-    expect(crc32(raw)).toBe(buf.readUInt32LE(p + 14));
-    out.set(name, raw.toString('utf8'));
-    p += 30 + nameLen + size;
-  }
-  return out;
-}
-
-describe('Excel', () => {
-  const d = buildDashboard(lauraHistory2026(UNTIL), opts);
-
-  it('crc32 conocido y columnas de Excel', () => {
-    expect(crc32(Buffer.from('123456789'))).toBe(0xcbf43926);
-    expect(['A', 'Z', 'AA', 'AZ', 'BA'].map((_, i) => columnName([0, 25, 26, 51, 52][i]))).toEqual(['A', 'Z', 'AA', 'AZ', 'BA']);
-  });
-
-  it('el ZIP se puede leer de vuelta', () => {
-    const files = unzip(zip([{ name: 'a.txt', data: 'hola ñandú' }, { name: 'b/c.xml', data: '<x/>' }]));
-    expect(files.get('a.txt')).toBe('hola ñandú');
-    expect(files.get('b/c.xml')).toBe('<x/>');
-  });
-
-  it('trae las hojas de Resumen.xlsx más indicadores y movimientos', () => {
-    expect(dashboardSheets(d).map((s) => s.name)).toEqual([
-      'Indicadores',
-      'Resumen Mensual',
-      'Resumen Semanal',
-      'Resumen Ingresos',
-      'Presupuesto',
-      'Movimientos',
-    ]);
-  });
-
-  it('es un .xlsx válido: partes obligatorias, XML bien formado y totales con fórmulas', () => {
-    const files = unzip(dashboardXlsx(d));
-    for (const part of ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml']) {
-      expect(files.has(part)).toBe(true);
-    }
-    expect([...files.keys()].filter((k) => k.startsWith('xl/worksheets/'))).toHaveLength(6);
-    const mensual = files.get('xl/worksheets/sheet2.xml')!;
-    // Fórmulas con su valor ya calculado, para los visores que no calculan
-    expect(mensual).toContain(`<f>SUM(B2:J2)</f><v>${d.months[0].spent}</v>`); // total de enero
-    expect(mensual).toContain(`<f>L2-K2</f><v>${d.months[0].balance}</v>`); // balance de enero
-    expect(mensual).toContain(`<f>SUM(B2:B${d.months.length + 1})</f><v>${d.totals.byCategory.casa}</v>`); // fila de totales
-    expect(mensual).toContain(`<v>${d.kpis.spent}</v>`);
-    expect(mensual).toContain(`<v>${d.months[0].byCategory.casa}</v>`);
-    // Nada de caracteres sin escapar en el XML
-    for (const [, xml] of files) expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|apos;)/);
-    expect(files.get('xl/worksheets/sheet6.xml')).toContain('Arriendo');
-    // La tasa de ahorro va como fracción con formato de porcentaje (no 60,8 con un "%" pegado)
-    expect(files.get('xl/styles.xml')).toContain('formatCode="0.0%"');
-    expect(files.get('xl/worksheets/sheet1.xml')).toContain(`<v>${d.kpis.savingsRate / 100}</v>`);
-  });
-
-  it('el mismo resumen da el mismo archivo', () => {
-    expect(dashboardXlsx(d).equals(dashboardXlsx(d))).toBe(true);
-  });
-});
-
-describe('PDF', () => {
-  const d = buildDashboard(lauraHistory2026(UNTIL), opts);
-  const pdf = dashboardPdf(d);
-  const text = pdf.toString('latin1');
-
-  it('es un PDF con su tabla de referencias correcta', () => {
-    expect(text.startsWith('%PDF-1.4')).toBe(true);
-    expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
-    const start = Number(/startxref\n(\d+)/.exec(text)![1]);
-    expect(text.slice(start, start + 4)).toBe('xref');
-    // Cada entrada del xref apunta al inicio de su objeto
-    const entries = [...text.slice(start).matchAll(/(\d{10}) 00000 n /g)].map((m) => Number(m[1]));
-    entries.forEach((off, i) => expect(text.slice(off, off + `${i + 1} 0 obj`.length)).toBe(`${i + 1} 0 obj`));
-  });
-
-  it('tiene la portada, las tablas mensual, semanal, ingresos y presupuesto', () => {
-    const pages = Number(/\/Count (\d+)/.exec(text)![1]);
-    expect(pages).toBeGreaterThanOrEqual(5);
-    const streams = [...text.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'));
-    const all = streams.join('\n');
-    const hexOf = (s: string) => winAnsi(s).map((b) => b.toString(16).padStart(2, '0')).join('');
-    for (const title of ['Resumen mensual', 'Resumen semanal', 'Ingresos por fuente', 'Presupuesto del mes', pesos(d.kpis.income)]) {
-      expect(all).toContain(hexOf(title));
-    }
-  });
-
-  it('textos en WinAnsi: tildes, eñe y guiones', () => {
-    expect(winAnsi('ñá–−')).toEqual([0xf1, 0xe1, 0x96, 0x2d]);
-    expect(winAnsi('😀')).toEqual([0x3f]);
-  });
-
-  it('las cifras se miden con los anchos de Helvetica y el eje usa pasos redondos', () => {
-    expect(textWidth("$1.000", 10)).toBeCloseTo((556 * 5 + 278) / 100);
-    expect(textWidth("Entretenimiento", 7.5, true)).toBeCloseTo(57.09);
-    expect(textWidth("á", 10)).toBe(textWidth("a", 10));
-    expect(niceStep(4_300_000)).toBe(2_000_000);
-    expect(niceStep(950_000)).toBe(500_000);
   });
 });

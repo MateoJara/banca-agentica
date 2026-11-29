@@ -3,16 +3,24 @@ import { LAURA_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { getDashboard } from './data';
-import { dashboardPdf } from './pdf';
-import { dashboardXlsx } from './xlsx';
+import { fillResumen } from './template-fill';
+import type { Dashboard } from './types';
+import { workbookPdf } from './workbook-pdf';
+
+// El Excel es la plantilla Resumen.xlsx de Laura con sus datos; el PDF es ese mismo Excel convertido, hoja por hoja
+const excel = (d: Dashboard) => fillResumen(d).book.toBuffer();
+const pdf = (d: Dashboard) => {
+  const { book, evaluator } = fillResumen(d);
+  return workbookPdf(book, evaluator, `Resumen ${d.year} · Laura`);
+};
 
 const FORMATS = {
   excel: {
-    build: dashboardXlsx,
+    build: excel,
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ext: 'xlsx',
   },
-  pdf: { build: dashboardPdf, type: 'application/pdf', ext: 'pdf' },
+  pdf: { build: pdf, type: 'application/pdf', ext: 'pdf' },
 } as const;
 
 export async function dashboardDownload(format: keyof typeof FORMATS): Promise<Response> {

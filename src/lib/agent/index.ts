@@ -16,6 +16,9 @@ import { describeRules } from '@/lib/rules/describe';
 import { EDITABLE } from '@/lib/rules/edit';
 import { currentValues, getRules, updateRules } from '@/lib/rules/store';
 import { runTool, type ToolCommand, type ToolDeps } from './tools';
+import { categoryReply, type CategoryChatDeps } from './category-chat';
+import { addCategory, addKeywords, getCategories, removeCategory, updateCategory } from '@/lib/dashboard/category-store';
+import { getDashboard } from '@/lib/dashboard/data';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { CONVERSATION_TIMEOUT_MS, converse, WHATSAPP_CONVERSATION_TIMEOUT_MS } from './conversation';
 import { interpret } from './interpreter';
@@ -26,6 +29,26 @@ export { formatMoney } from './router';
 // Avisos proactivos: otros módulos llaman getNotifier().notify(userId, texto)
 export { getNotifier, resetNotifier } from './notifier';
 export { billNoticeText, explainProposal, explainResult, explainAnswer } from './explainer';
+
+const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// Las categorías viven en el estado de la demo (lib/dashboard/category-store); el gasto sale del resumen
+const categoryDeps: CategoryChatDeps = {
+  list: getCategories,
+  add: addCategory,
+  update: updateCategory,
+  addKeywords,
+  remove: removeCategory,
+  async spending(userId) {
+    const d = await getDashboard(userId);
+    const current = d.months.at(-1);
+    return {
+      monthLabel: MES_LARGO[Number(current?.key.slice(5, 7) ?? 1) - 1],
+      month: current?.byCategory ?? {},
+      year: d.totals.byCategory,
+    };
+  },
+};
 
 function realDeps(): RouterDeps {
   return {
@@ -87,6 +110,8 @@ function realDeps(): RouterDeps {
       if (res.kind === 'proposed') setReplyCard(proposalCard(res.proposal));
       return res;
     },
+    // D24: categorías del resumen por el chat
+    categories: (userId, text) => categoryReply(userId, text, categoryDeps),
     // "reglas": lo que el agente propone hoy con los números de Laura (la misma lógica de /reglas)
     async getRulesSummary(userId) {
       const fx = await getBelo()
