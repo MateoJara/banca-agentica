@@ -159,7 +159,7 @@ describe('handleMessage', () => {
   it('"metas" muestra el avance de cada meta', async () => {
     const r = await handleMessage(msg('mis metas'), {
       ...deps,
-      getGoals: async () => [{ id: 'g1', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31 }],
+      getGoals: async () => [{ id: 'g1', name: 'Viaje', saved: '930000.00', target: '3000000.00', percent: 31, currency: 'COLt' }],
     });
     expect(r).toBe('Tus metas:\n• Viaje: $930.000 de $3.000.000 (31%)');
   });

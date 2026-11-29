@@ -13,6 +13,8 @@ export {
   getDemoSnapshot,
   MAX_ADVANCE_HOURS,
   simulateInputSchema,
+  dollarRateSchema,
+  setDollarRate,
   simulateTransaction,
   type DemoSnapshot,
   type SimulateInput,

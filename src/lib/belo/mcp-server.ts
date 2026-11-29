@@ -45,6 +45,16 @@ export function createBeloMcpServer(mock: () => BeloMock, userId: string = LAURA
     () => safe(async () => ({ balances: await mock().getBalances(userId) })),
   );
 
+  // Solo del simulador: en Belo real la tasa sale de una cotización con belo_preview_swap
+  server.registerTool(
+    'belo_get_fx_rate',
+    {
+      description: 'Pesos por 1 USDT ahora (copPerUsdt) y el promedio de los últimos 30 días (avg30d).',
+      annotations: readOnly,
+    },
+    () => safe(async () => ({ fx: await mock().getFxRate(userId) })),
+  );
+
   server.registerTool(
     'belo_list_transactions',
     {

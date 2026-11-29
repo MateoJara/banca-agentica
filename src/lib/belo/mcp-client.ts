@@ -5,7 +5,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { Balance, BeloClient, Contact, Preview, TransferInput, Tx } from './types';
+import type { Balance, BeloClient, Contact, FxRate, Preview, TransferInput, Tx } from './types';
 
 type ToolContent = { content?: { type: string; text?: string }[]; isError?: boolean };
 
@@ -42,6 +42,10 @@ export class BeloMcpClient implements BeloClient {
   // Este cliente actúa sobre la cuenta conectada (como el MCP de Belo): userId no viaja.
   async getBalances(_userId: string): Promise<Balance[]> {
     return (await this.call<{ balances: Balance[] }>('belo_get_balances')).balances;
+  }
+
+  async getFxRate(_userId: string): Promise<FxRate> {
+    return (await this.call<{ fx: FxRate }>('belo_get_fx_rate')).fx;
   }
 
   async listTransactions(_userId: string, since?: string): Promise<Tx[]> {

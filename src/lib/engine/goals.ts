@@ -14,7 +14,7 @@ export type Envelope = {
   currency: Currency;
 };
 
-export type GoalProgress = { id: string; name: string; saved: string; target: string; percent: number };
+export type GoalProgress = { id: string; name: string; saved: string; target: string; percent: number; currency: Currency };
 
 // Porcentaje entero hacia abajo, máximo 100: 930.000 de 3.000.000 = 31%
 export function goalPercent(e: Envelope): number {
@@ -29,15 +29,19 @@ export function goalPercent(e: Envelope): number {
 export function goalsProgress(envelopes: readonly Envelope[]): GoalProgress[] {
   return envelopes
     .filter((e) => e.kind === 'goal' && e.target !== null)
-    .map((e) => ({ id: e.id, name: e.name, saved: e.balance, target: e.target!, percent: goalPercent(e) }));
+    .map((e) => ({ id: e.id, name: e.name, saved: e.balance, target: e.target!, percent: goalPercent(e), currency: e.currency }));
 }
 
 // A qué sobre va lo apartado: el que diga la propuesta; si no, el redondeo va al sobre de redondeo
 // y lo demás a la primera meta. [por confirmar] con P1/P4 para el guion de la demo.
-export function envelopeFor(p: Pick<Proposal, 'ruleType' | 'to'>, envelopes: readonly Envelope[]): Envelope | undefined {
+export function envelopeFor(
+  p: Pick<Proposal, 'ruleType' | 'to' | 'amount'>,
+  envelopes: readonly Envelope[],
+): Envelope | undefined {
   if (p.to?.envelopeId) return envelopes.find((e) => e.id === p.to!.envelopeId);
   const kind = p.ruleType === 'round_up' ? 'round_up' : 'goal';
-  return envelopes.find((e) => e.kind === kind);
+  // La primera meta en la misma moneda (D15: el sobre Ahorro va en dólares, Viaje en pesos)
+  return envelopes.find((e) => e.kind === kind && e.currency === p.amount.currency);
 }
 
 // Suma el monto al sobre. Solo en la misma moneda: los sobres se llevan en pesos.

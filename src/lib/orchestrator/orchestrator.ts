@@ -3,7 +3,7 @@
 import type { Command, Operation, OpStatus, Proposal, Rule } from '@/contratos';
 import type { Balance, BeloClient, Contact, Tx } from '@/lib/belo';
 import { buildSendDraft, buildSplitDraft, resolveContact } from '@/lib/engine/transfers';
-import { applyCaps, capLimitsFromRules, capRoom, sumMoved, type MovedItem } from '@/lib/engine/caps';
+import { applyCaps, capLimitsFromRules, capRoom, copValue, sumMoved, type MovedItem } from '@/lib/engine/caps';
 import { creditEnvelope, envelopeFor, goalsProgress, type Envelope, type GoalProgress } from '@/lib/engine/goals';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
 import { toDecimal } from '@/lib/engine/money';
@@ -93,7 +93,10 @@ export class Orchestrator {
       if (!COUNTS_AGAINST_CAPS.includes(op.status)) continue;
       const p = store.getProposal(op.proposalId);
       // Los sobres virtuales no mueven plata: no cuentan contra los topes
-      if (p && p.userId === userId && p.action !== 'envelope_only') items.push({ amount: p.amount, at: op.updatedAt });
+      if (!p || p.userId !== userId || p.action === 'envelope_only') continue;
+      // En pesos: una conversión desde dólares cuenta por su equivalente (D15)
+      const value = copValue(p);
+      if (value) items.push({ amount: { amount: value.toFixed(2), currency: 'COLt' }, at: op.updatedAt });
     }
     return sumMoved(items, this.deps.now());
   }
@@ -101,10 +104,11 @@ export class Orchestrator {
   // ¿Esta propuesta todavía cabe en los topes? Devuelve el espacio que queda si no cabe.
   private exceedsCaps(p: Proposal): string | null {
     if (p.action === 'envelope_only') return null; // no mueve plata
-    // Sin conversión a pesos no se puede validar el tope: se bloquea (ver applyCaps)
-    if (p.amount.currency !== 'COLt') return '0.00';
     const room = capRoom(this.capLimits(p.userId), this.moved(p.userId));
-    return toDecimal(p.amount.amount).gt(room.amount) ? room.amount.toFixed(2) : null;
+    // Sin equivalente en pesos no se puede validar el tope: se bloquea (ver applyCaps)
+    const value = copValue(p);
+    if (value === null) return '0.00';
+    return value.gt(room.amount) ? room.amount.toFixed(2) : null;
   }
 
   private block(p: Proposal, room: string): AnswerResult {
@@ -192,6 +196,17 @@ export class Orchestrator {
   // Cuando una operación termina en success, lo apartado se suma a su sobre
   private creditFor(p: Proposal): void {
     const list = this.envelopes(p.userId);
+    // D15: el reparto del pago abona a varios sobres a la vez (impuestos y ahorro)
+    if (p.envelopes?.length) {
+      this.deps.store.setEnvelopes(
+        p.userId,
+        list.map((e) => {
+          const credits = p.envelopes!.filter((c) => c.envelopeId === e.id && c.amount.currency === e.currency);
+          return credits.reduce((acc, c) => creditEnvelope(acc, c.amount), e);
+        }),
+      );
+      return;
+    }
     const target = envelopeFor(p, list);
     if (!target || target.currency !== p.amount.currency) return;
     this.deps.store.setEnvelopes(
