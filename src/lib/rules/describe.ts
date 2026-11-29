@@ -7,7 +7,8 @@ import type { FxRate } from '@/lib/belo';
 import { capLimitsFromRules } from '@/lib/engine/caps';
 import { formatCop, isDecimalText, toDecimal } from '@/lib/engine/money';
 
-export type RuleBill = { name: string; amount: string; currency: Currency; dueDay: number };
+// Pagos fijos del seed y los que Laura crea desde el chat (D15). Sin monto o sin belotag, solo avisa.
+export type RuleBill = { name: string; amount?: string; belotag?: string; currency: Currency; dueDay: number };
 
 export type RulesView = {
   revisa: string[]; // lo que el agente mira
@@ -83,8 +84,14 @@ export function describeRules({ rules, bills, fx }: DescribeInput): RulesView {
   if (billRule && bills.length > 0) {
     const days = num(billRule.params, 'daysBefore');
     const when = days === null ? 'antes de que venzan' : Number(days) === 1 ? 'un día antes' : `${days} días antes`;
-    const list = bills.map((b) => `${b.name} (${money(b.amount, b.currency)}, día ${b.dueDay})`).join(' y ');
-    view.propone.push(`Recordarte y proponerte tus pagos fijos ${when}: ${list}.`);
+    const payable = bills.filter((b) => b.belotag && b.amount && isDecimalText(b.amount));
+    const onlyNotice = bills.filter((b) => !payable.includes(b));
+    const list = (bs: readonly RuleBill[]) =>
+      bs
+        .map((b) => (b.amount && isDecimalText(b.amount) ? `${b.name} (${money(b.amount, b.currency)}, día ${b.dueDay})` : `${b.name} (día ${b.dueDay})`))
+        .join(' y ');
+    if (payable.length > 0) view.propone.push(`Recordarte y proponerte tus pagos fijos ${when}: ${list(payable)}.`);
+    if (onlyNotice.length > 0) view.propone.push(`Avisarte ${when} de: ${list(onlyNotice)}. Esos los pagas tú.`);
   }
   view.propone.push('Pagarle a alguien de tus contactos de Belo cuando tú se lo pides ("mándale 50 mil a mamá").');
 

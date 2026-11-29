@@ -51,6 +51,13 @@ describe('H-70 sigue a las reglas cuando cambian', () => {
     expect(view.propone.join('\n')).toContain('25% para tu ahorro');
   });
 
+  it('un recordatorio creado en el chat sin monto ni belotag solo avisa', () => {
+    const bills = [...seed.bills, { id: 'bill-1', name: 'Netflix', currency: 'COLt' as const, dueDay: 4 }];
+    const text = describeRules({ rules, bills, fx }).propone.join('\n');
+    expect(text).toContain('Arriendo (parte de Laura) ($1.100.000, día 1)');
+    expect(text).toContain('Avisarte un día antes de: Netflix (día 4). Esos los pagas tú.');
+  });
+
   it('sin tasa, sin pagos fijos o con un parámetro raro no inventa datos', () => {
     const odd = rules.map((r) => (r.type === 'fx_alert' ? { ...r, params: { ...r.params, convertPercent: 'mitad' } } : r));
     const view = describeRules({ rules: odd, bills: [], fx: null });

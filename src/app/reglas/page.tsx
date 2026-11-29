@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { getBelo, LAURA_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
-import { lauraBills, lauraRules } from '@/lib/orchestrator';
+import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
 import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
 import { currentValues } from '@/lib/rules/store';
@@ -29,7 +29,12 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
       .getFxRate(LAURA_ID)
       .catch(() => null);
     return {
-      view: describeRules({ rules: lauraRules(LAURA_ID), bills: lauraBills(LAURA_ID), fx }),
+      // Pagos fijos del seed más los que Laura creó desde el chat ("recuérdame pagar…", D15)
+      view: describeRules({
+        rules: lauraRules(LAURA_ID),
+        bills: [...lauraBills(LAURA_ID), ...getOrchestrator().customBills(LAURA_ID)],
+        fx,
+      }),
       values: currentValues(LAURA_ID),
     };
   });
