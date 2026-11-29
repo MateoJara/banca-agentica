@@ -76,6 +76,7 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 |---|---|
 | `BELO_MODE` | `mock` (por defecto): la app llama al Belo simulado directo. `mcp`: lo usa por MCP con las herramientas de Belo (D14) |
 | `BELO_MCP_TOKEN` | Si está definido, `/api/belo-mcp` exige `Authorization: Bearer <token>` |
+| `DEMO_PER_SESSION` | `1`: cada navegador tiene su propia Laura (D16). Necesita la migración `003`. Sin Supabase (local) ya está activo |
 | `LLM_PROVIDER`, `GEMINI_API_KEY` | IA (Gemini) para interpretar frases libres. `none` usa regex y plantillas fijas. Groq queda pendiente |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor) |
 | `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp y el número vinculado de Laura |

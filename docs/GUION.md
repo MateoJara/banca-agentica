@@ -57,7 +57,7 @@ Con los datos de Laura y después de Reiniciar:
 Si alguien dice una cifra en voz, que sea una de esta tabla.
 
 ## Lista de clips a grabar (dom 8:00 a.m.)
-- [ ] Antes de grabar: volver a unir el teléfono al sandbox, pulsar Reiniciar en el panel y comprobar que abre. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
+- [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja la Laura del teléfono), pulsar Reiniciar y comprobar que abre. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
 - [ ] Comprobar que Twilio y Gemini estén en Vercel (P3). Si WhatsApp no responde, C1 a C3 se graban en el chat web `/chat`, que tiene la misma conversación.
 - [ ] C1 "saldo" (teléfono, 10 s).
 - [ ] C2 Saldo ocioso completo con aprobación (pantalla dividida: panel a la izquierda, teléfono o `/chat` a la derecha; luego la pantalla de aprobación; 45 s en total).

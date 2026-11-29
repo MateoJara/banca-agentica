@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 8:15 p.m. · Sprint actual: **S2 Día de Laura** (7:30 a 11:30 p.m.)
+**Última actualización:** sáb 28 nov, 8:35 p.m. · Sprint actual: **S2 Día de Laura** (7:30 a 11:30 p.m.)
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app (la URL sin "sandy" es de otro equipo).
 
@@ -88,6 +88,12 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
   **Ojo:** probar en local solo aísla si tu `.env.local` no tiene `SUPABASE_URL` ni
   `SUPABASE_SERVICE_ROLE_KEY`. Con esas llaves, `npm run dev` lee y escribe la misma fila
   `demo_state` que producción. Para probar en local, déjalas vacías.
+  **En camino (D16, P4, por confirmar con Mateo):** una Laura por sesión. Ya está el código (cookie
+  `demo_session`, una fila de `demo_state` por navegador) y probado en local con dos sesiones que no se
+  ven entre sí. Para activarlo en Vercel, Mateo corre la migración `003_demo_state_por_sesion.sql` en
+  Supabase y pone `DEMO_PER_SESSION=1`. WhatsApp sigue en la fila `laura`: quien graba abre
+  `/panel?modo=grabacion` y ese navegador (panel, chat y `/aprobar`) maneja la misma Laura que el
+  teléfono. `?modo=propia` lo devuelve a una Laura propia.
 - **Lo que el guion prometía de más (revisión de Mateo, 5:40 p.m.), al día a las 7:50 p.m.:**
   `BeloMcp` ya existe (D14). El guion ya no dice que la IA redacta: dice que solo entiende y que las
   respuestas salen de plantillas, y el bloque de Mateo habla de MCP. Sigue abierto: "deja siempre 300
