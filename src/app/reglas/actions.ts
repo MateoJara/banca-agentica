@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { LAURA_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 import { EDITABLE_FIELDS } from '@/lib/rules/edit';
-import { updateRules } from '@/lib/rules/store';
+import { undoLastChange, updateRules } from '@/lib/rules/store';
 
 export async function saveRulesAction(formData: FormData): Promise<void> {
   const input: Record<string, string> = {};
@@ -18,4 +18,12 @@ export async function saveRulesAction(formData: FormData): Promise<void> {
   revalidatePath('/reglas');
   if (!result.ok) redirect(`/reglas?error=${encodeURIComponent(result.errors.join(' '))}#cambiar`);
   redirect(`/reglas?ok=${result.changed.length}#cambiar`);
+}
+
+// "Deshacer": el último cambio guardado vuelve a como estaba (también si vino del chat)
+export async function undoRulesAction(): Promise<void> {
+  const result = await withDemoState(async () => undoLastChange(LAURA_ID));
+  revalidatePath('/reglas');
+  if (!result.ok) redirect(`/reglas?error=${encodeURIComponent(result.error)}#cambiar`);
+  redirect('/reglas?deshecho=1#cambiar');
 }

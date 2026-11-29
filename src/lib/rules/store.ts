@@ -4,12 +4,13 @@
 import type { Rule, RuleType } from '@/contratos';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import { lauraSeed } from '@/lib/db/seed-data';
+import { nowIso } from '@/lib/watcher/clock';
 import { crossCheck, EDITABLE, EDITABLE_FIELDS, RulesEditSchema, type EditableField } from './edit';
 
 // Lo que Laura cambió: tipo de regla → parámetros nuevos
 type Overrides = Partial<Record<RuleType, Record<string, string>>>;
 
-const globalForRules = globalThis as unknown as { rulesOverrides?: Overrides };
+const globalForRules = globalThis as unknown as { rulesOverrides?: Overrides; rulesHistory?: RuleChangeSet[] };
 
 function overrides(): Overrides {
   globalForRules.rulesOverrides ??= {};
@@ -61,20 +62,88 @@ export function updateRules(userId: string, input: Record<string, string | undef
 
   const o = overrides();
   const changed: EditableField[] = [];
+  const entries: RuleChange[] = [];
   for (const f of EDITABLE_FIELDS) {
     const value = changes[f];
     if (value === undefined) continue;
     const { rule, param } = EDITABLE[f];
+    entries.push({ field: f, from: current[f] ?? '', to: value });
     o[rule] = { ...o[rule], [param]: value };
     changed.push(f);
   }
+  if (entries.length > 0) record(entries);
   return { ok: true, changed };
 }
 
 // Vuelve todo al seed (Reiniciar del panel, vía resetOrchestrator)
 export function resetRules(): void {
   globalForRules.rulesOverrides = {};
+  globalForRules.rulesHistory = [];
 }
+
+// --- Historial de cambios y deshacer ---------------------------------------------------------------
+// Cada vez que se guardan reglas (desde /reglas o el chat) queda un registro: qué cambió, de qué valor
+// a cuál y a qué hora de la demo. Así nada cambia a escondidas, y el último cambio se puede deshacer.
+
+export type RuleChange = { field: EditableField; from: string; to: string };
+export type RuleChangeSet = { at: string; changes: RuleChange[] };
+
+export const HISTORY_LIMIT = 20;
+
+function history(): RuleChangeSet[] {
+  globalForRules.rulesHistory ??= [];
+  return globalForRules.rulesHistory;
+}
+
+function record(changes: RuleChange[]): void {
+  globalForRules.rulesHistory = [{ at: nowIso(), changes }, ...history()].slice(0, HISTORY_LIMIT);
+}
+
+/** Los cambios guardados, el más reciente primero. */
+export function rulesHistory(userId: string): RuleChangeSet[] {
+  return seedRules(userId).length === 0 ? [] : structuredClone(history());
+}
+
+export type UndoResult = { ok: true; undone: RuleChange[] } | { ok: false; error: string };
+
+/** Deshace el último cambio guardado: cada campo vuelve al valor que tenía antes. */
+export function undoLastChange(userId: string): UndoResult {
+  if (seedRules(userId).length === 0) return { ok: false, error: 'Usuario desconocido.' };
+  const [last, ...rest] = history();
+  if (!last) return { ok: false, error: 'No hay cambios para deshacer.' };
+  const o = overrides();
+  for (const { field, from } of last.changes) {
+    if (from === '') continue; // no había valor antes: no se inventa uno
+    const { rule, param } = EDITABLE[field];
+    o[rule] = { ...o[rule], [param]: from };
+  }
+  globalForRules.rulesHistory = rest;
+  return { ok: true, undone: last.changes };
+}
+
+// Al cargar: solo registros bien formados de campos que existen
+function sanitizeHistory(data: unknown): RuleChangeSet[] {
+  if (!Array.isArray(data)) return [];
+  const isText = (v: unknown): v is string => typeof v === 'string' && v.length <= 40;
+  const out: RuleChangeSet[] = [];
+  for (const item of data.slice(0, HISTORY_LIMIT)) {
+    const { at, changes } = (item ?? {}) as { at?: unknown; changes?: unknown };
+    if (!isText(at) || Number.isNaN(Date.parse(at)) || !Array.isArray(changes) || changes.length === 0) continue;
+    const ok = changes.every((c) => {
+      const { field, from, to } = (c ?? {}) as Record<string, unknown>;
+      return typeof field === 'string' && (EDITABLE_FIELDS as string[]).includes(field) && isText(from) && isText(to);
+    });
+    if (ok) out.push({ at, changes: changes as RuleChange[] });
+  }
+  return out;
+}
+
+registerDemoPart('rulesHistory', {
+  dump: () => structuredClone(history()),
+  load: (data) => {
+    globalForRules.rulesHistory = sanitizeHistory(data);
+  },
+});
 
 function labelOf(key: PropertyKey | undefined): string {
   return typeof key === 'string' && key in EDITABLE ? EDITABLE[key as EditableField].label : 'Dato';

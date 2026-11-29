@@ -14,7 +14,7 @@ import { getRules, updateRules } from '@/lib/rules/store';
 import { simulateTransaction } from '@/lib/watcher';
 
 // Lo que vive en memoria del proceso: se borra para simular otra instancia (y otra sesión)
-const GLOBALS = ['beloMock', 'beloMcp', 'demoClockMs', 'demoWatcher', 'orchestratorShared', 'notifier', 'rulesOverrides'];
+const GLOBALS = ['beloMock', 'beloMcp', 'demoClockMs', 'demoWatcher', 'orchestratorShared', 'notifier', 'rulesOverrides', 'rulesHistory'];
 function otraInstancia() {
   const g = globalThis as Record<string, unknown>;
   for (const k of GLOBALS) delete g[k];

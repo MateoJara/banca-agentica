@@ -7,6 +7,7 @@ import { currentValues, getRules, resetRules, updateRules } from './store';
 
 function wipeMemory() {
   delete (globalThis as Record<string, unknown>).rulesOverrides;
+  delete (globalThis as Record<string, unknown>).rulesHistory;
 }
 
 const param = (type: string, key: string) => getRules(LAURA_ID).find((r) => r.type === type)?.params[key];

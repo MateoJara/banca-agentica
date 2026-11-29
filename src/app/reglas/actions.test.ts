@@ -11,7 +11,7 @@ vi.mock('next/navigation', async () => {
 });
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 
-const { saveRulesAction } = await import('./actions');
+const { saveRulesAction, undoRulesAction } = await import('./actions');
 const param = (type: string, key: string) => getRules(LAURA_ID).find((r) => r.type === type)?.params[key];
 
 beforeEach(async () => {
@@ -38,5 +38,17 @@ describe('saveRulesAction', () => {
     expect(decodeURIComponent(url)).toContain('/reglas?error=El tope al día no puede ser mayor que el tope al mes.');
     expect(url.endsWith('#cambiar')).toBe(true);
     expect(param('idle_balance', 'cushion')).toBe('300000');
+  });
+});
+
+describe('undoRulesAction', () => {
+  it('deshace el último guardado y avisa', async () => {
+    await destino(() => saveRulesAction(form({ cushion: '500.000' })));
+    expect(await destino(() => undoRulesAction())).toBe('/reglas?deshecho=1#cambiar');
+    expect(param('idle_balance', 'cushion')).toBe('300000');
+  });
+
+  it('sin cambios para deshacer muestra el error', async () => {
+    expect(decodeURIComponent(await destino(() => undoRulesAction()))).toBe('/reglas?error=No hay cambios para deshacer.#cambiar');
   });
 });

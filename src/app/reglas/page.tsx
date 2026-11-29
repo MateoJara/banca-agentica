@@ -10,12 +10,12 @@ import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
 import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
-import { currentValues } from '@/lib/rules/store';
+import { currentValues, rulesHistory } from '@/lib/rules/store';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import type { Tx } from '@/lib/belo/types';
 import { nowIso } from '@/lib/watcher/clock';
-import { saveRulesAction } from './actions';
+import { saveRulesAction, undoRulesAction } from './actions';
 import { GoalEta, type GoalEtaProps } from './goal-eta';
 import { SaveButton } from './save-button';
 
@@ -39,9 +39,36 @@ const SECTIONS: { key: keyof RulesView; title: string; icon: 'search' | 'bot' | 
 // Los campos de saldo ocioso y redondeo van aparte: esas reglas están apagadas (D15)
 const ADVANCED: readonly EditableField[] = ['idleHours', 'idlePercent', 'roundMultiple', 'roundBatchAt'];
 
-export default async function ReglasPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const { ok, error } = await searchParams;
-  const { view, values, pending, eta } = await withDemoState(async () => {
+// Cuántos cambios recientes se muestran
+const HISTORY_SHOWN = 5;
+
+// Para mostrar: "1500000" → "$1.500.000", "22.5" → "22,5 %", horas y horario tal cual
+function formatValue(f: EditableField, v: string): string {
+  const kind = EDITABLE[f].kind;
+  return kind === 'money' ? v.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : kind === 'percent' ? v.replace('.', ',') : v;
+}
+function describeValue(f: EditableField, v: string): string {
+  const kind = EDITABLE[f].kind;
+  const text = formatValue(f, v);
+  return kind === 'money' ? `$${text}` : kind === 'percent' ? `${text} %` : kind === 'hours' ? `${text} h` : text;
+}
+// Hora de la demo, en hora de Colombia: "sáb 28 nov, 9:00 a. m."
+const when = new Intl.DateTimeFormat('es-CO', {
+  timeZone: 'America/Bogota',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+export default async function ReglasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string; error?: string; deshecho?: string }>;
+}) {
+  const { ok, error, deshecho } = await searchParams;
+  const { view, values, pending, eta, changes } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
     const belo = getBelo();
     // Si Belo no responde la tasa o los movimientos, la pantalla sigue sin esa parte
@@ -67,6 +94,7 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
         : null;
     return {
       eta,
+      changes: rulesHistory(LAURA_ID).slice(0, HISTORY_SHOWN),
       // Pagos fijos del seed más los que Laura creó desde el chat ("recuérdame pagar…", D15)
       view: describeRules({
         rules: lauraRules(LAURA_ID),
@@ -81,9 +109,7 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
   // "1500000" → "1.500.000" para mostrar; los porcentajes con coma; horas y horario tal cual
   const shown = (f: EditableField) => {
     const v = values[f];
-    if (v === undefined) return '';
-    const kind = EDITABLE[f].kind;
-    return kind === 'money' ? v.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : kind === 'percent' ? v.replace('.', ',') : v;
+    return v === undefined ? '' : formatValue(f, v);
   };
   const field = (f: EditableField) => (
     <label key={f} className="block text-sm">
@@ -154,11 +180,28 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
               </p>
             )}
             {ok !== undefined && !error && (
-              <p role="status" className="rounded-2xl bg-belo-mint-soft p-3 text-sm font-medium text-belo-mint-ink">
-                {ok === '0' ? 'No cambiaste nada.' : 'Listo, guardé tus reglas. Ya ves los números nuevos.'}
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-belo-mint-soft p-3 text-sm font-medium text-belo-mint-ink"
+              >
+                <span>{ok === '0' ? 'No cambiaste nada.' : 'Listo, guardé tus reglas. Ya ves los números nuevos.'}</span>
+                {ok !== '0' && changes.length > 0 && (
+                  <form action={undoRulesAction}>
+                    <button type="submit" className="font-semibold underline underline-offset-2">
+                      ¿Te equivocaste? Deshacer
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+            {deshecho !== undefined && !error && (
+              <p role="status" className="rounded-2xl bg-belo-violet-soft p-3 text-sm font-medium">
+                Listo, deshice tu último cambio. Tus reglas quedaron como estaban.
               </p>
             )}
-            <form action={saveRulesAction} className="space-y-4">
+            {/* key: si los valores guardados cambian (guardar o deshacer), el formulario se vuelve a armar con
+                ellos; si no, los campos conservan lo que se escribió antes */}
+            <form key={JSON.stringify(values)} action={saveRulesAction} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">{main.map(field)}</div>
               {eta && <GoalEta {...eta} />}
               {advanced.length > 0 && (
@@ -177,6 +220,44 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
             <Link href="/chat" className="block text-sm font-semibold text-belo-violet-text">
               Ir al chat →
             </Link>
+
+            <section aria-labelledby="sec-cambios" className="space-y-2 border-t pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 id="sec-cambios" className="text-base font-bold">
+                  Tus últimos cambios
+                </h3>
+                {changes.length > 0 && (
+                  <form action={undoRulesAction}>
+                    <button type="submit" className="text-sm font-semibold text-belo-violet-text underline-offset-2 hover:underline">
+                      Deshacer el último
+                    </button>
+                  </form>
+                )}
+              </div>
+              {changes.length === 0 ? (
+                <p className="text-sm text-belo-muted">No hay cambios guardados por ahora.</p>
+              ) : (
+                <ol className="space-y-2 text-sm">
+                  {changes.map((set, i) => (
+                    <li key={`${set.at}-${i}`} className="rounded-2xl border p-3">
+                      <p className="text-xs text-belo-muted">{when.format(new Date(set.at))}</p>
+                      <ul className="mt-1 space-y-0.5">
+                        {set.changes.map((c) => (
+                          <li key={c.field} className="break-words">
+                            {EDITABLE[c.field].label.replace(/ \(%\)$/, '')}:{' '}
+                            <span className="tabular-nums text-belo-muted line-through">{describeValue(c.field, c.from)}</span> →{' '}
+                            <span className="font-semibold tabular-nums">{describeValue(c.field, c.to)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <p className="text-xs text-belo-muted">
+                Aquí queda todo lo que cambias, desde esta página o desde el chat. El agente no cambia tus reglas por su cuenta.
+              </p>
+            </section>
           </section>
         </div>
         <SiteFooter />
