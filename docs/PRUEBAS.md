@@ -82,6 +82,46 @@ imagen página por página y el Excel se abrió con Quick Look de macOS. Eso enc
 4. En el Excel la tasa de ahorro salía como "6080,0%" en algunos visores. Ahora va como fracción con formato
    de porcentaje, y cada fórmula guarda su valor ya calculado para los visores que no calculan.
 
+## Facturas por foto (rama `feat/facturas-por-foto`, 40 pruebas)
+
+| Archivo | Qué cuida |
+|---|---|
+| `lib/invoices/photo.test.ts` | Tipo real por los bytes (un PDF renombrado no pasa), tamaño, que la foto vaya a la IA en base64 con más tiempo, `NO_ES_FACTURA` e `ILEGIBLE`, fallas de la IA, y que la transcripción pase por los mismos guardianes que el texto (subida, otro belotag, instrucción escondida en la foto) |
+| `lib/agent/gemini-image.test.ts` | La imagen viaja como `inlineData` en el mismo mensaje y la llave nunca va en la URL |
+| `lib/agent/invoice-photo.test.ts` | Propone el pago solo si todo coincide y pide comparar con la foto; con alertas solo avisa; un mensaje claro por cada problema |
+| `lib/channels/photo-inbound.test.ts` | En la conversación queda el aviso, no la foto |
+| `app/api/chat/foto/route.test.ts` | 400 sin foto, 415 si no es imagen, 413 si pesa de más (aunque el encabezado mienta), 500 sin detalles internos |
+| `app/chat/photo-resize.test.ts` y `chat-logic.test.ts` | Achicar sin deformar ni agrandar, mismo límite en chat y servidor, y botones en la tarjeta de factura solo si hay propuesta |
+
+Rompiendo a propósito: aceptar cualquier archivo (2 pruebas en rojo), proponer pago con alertas (2) y analizar una
+foto que no es factura (3). **No probado aquí:** la lectura real con Gemini (no hay llave en local).
+
+## Fotos reales de facturas (carpeta Sample_facturas, 20 imágenes)
+
+Las imágenes no se suben al repo (traen datos personales). Sus transcripciones, con nombres, documentos y correos
+cambiados por datos ficticios, están en `src/lib/invoices/fixtures/fotos-reales.ts` y las prueba
+`fotos-reales.test.ts`: cada una con el encabezado de la IA (foto) y sin él (pegada como texto).
+
+| Fotos | Qué son | Resultado |
+|---|---|---|
+| 01, 02, 04, 05, 06, 10, 12, 13, 14 | Comprobantes de pagos ya hechos: Bancolombia, PlacetoPay, consignación Davivienda, vouchers Redeban | Se reconocen como **pagados**: "Es un comprobante de un pago que ya se hizo… No hay nada que pagar". Montos de $25.200 a $2.560.000 bien leídos |
+| 07, 08, 09 | Tiquetes de caja con coma de miles ("TOTAL 14,500", "$19,000", "T O T A L") | Pagados, $14.500, $19.000 y $44.100; no confunde "Total Registros 0004" ni "12,184.87" |
+| 11 | Factura electrónica de Avianca con los valores borrados | $599.870 desde el "valor en letras" |
+| 15, 16 | Factura del acueducto y pantalla de pago de servicios | **Por pagar**, $81.900. Sin belotag: avisa y no propone pagar |
+| 17 | Compra por confirmar en Mercado Libre | Por pagar, $2.179.900 (no confunde la cuota de $242.211) |
+| 03, 18, 19, 20 | Orden médica, exámenes y hoja de fórmulas | No son documentos de pago. Si la IA los transcribe igual, un examen con "P=$20" no se vuelve una factura |
+
+En el navegador, las 20 fotos se subieron por el botón del chat: todas pasaron (HTTP 200). Las de 5 MB y 5712×4284 se
+achicaron a ~1,2 MB (lado mayor 3.072 px, para que el tiquete largo siga legible).
+
+**Lo que se corrigió con estas fotos:** montos con coma de miles y "T O T A L" espaciado, etiqueta y valor en líneas
+separadas, "valor en letras", comprobantes de algo ya pagado (antes se trataban como cuentas por cobrar), quién cobra
+(por etiqueta Comercio/Emisor, junto al NIT o en las primeras líneas, y "Sin nombre visible" en vez de inventarlo),
+montos menores a $100 que no son totales, y fotos subidas a 3.072 px en vez de 2.000.
+
+**Límite de esta prueba:** la lectura de la imagen la hizo una persona en lugar de Gemini (no hay llave en local). Lo
+que se probó es todo lo que pasa después de la lectura, con los textos que verían Gemini y el chat.
+
 ## Errores que encontraron las pruebas (y se corrigieron)
 
 1. **Firma de Twilio detrás de un túnel.** `/api/whatsapp` arma la URL pública con `x-forwarded-host`; si ese host no

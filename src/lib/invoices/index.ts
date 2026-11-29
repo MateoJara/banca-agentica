@@ -4,7 +4,7 @@
 import type { LlmClient } from '@/lib/agent/llm';
 import { LAURA_ID } from '@/lib/belo';
 import { describeAlert, isWarning, money } from './alerts';
-import { extractInvoice } from './extract';
+import { extractInvoice, ISSUER_UNKNOWN } from './extract';
 import { checkInvoice } from './guards';
 import { invoiceHistory } from './history';
 import type { InvoiceAlert, InvoiceFields } from './types';
@@ -23,12 +23,21 @@ export type InvoiceAnalysis =
       // true solo si coincide con una factura ya pagada (mismo belotag, sin subida). Con un emisor
       // nuevo es false: el agente no propone pagar sin que Laura confirme a quién le paga.
       safeToPay: boolean;
+      // Es un comprobante de algo que ya se pagó (voucher, recibo, pago exitoso): no hay nada que pagar
+      paid: boolean;
     }
   | { ok: false; reason: string };
 
+const named = (f: InvoiceFields) => f.issuer !== ISSUER_UNKNOWN;
+
+function paidMessage(f: InvoiceFields): string {
+  const a = named(f) ? ` a ${f.issuer}` : ' (no se ve el nombre del comercio)';
+  return `Es un comprobante de un pago que ya se hizo: ${money(f.amount)}${a}. No hay nada que pagar.`;
+}
+
 function messageFor(f: InvoiceFields, alerts: InvoiceAlert[]): string {
   const lines = [
-    `Leí la cuenta de cobro de ${f.issuer}: ${money(f.amount)}${f.belotag ? ` a ${f.belotag}` : ''}${f.dueDate ? `, vence ${f.dueDate}` : ''}.`,
+    `${named(f) ? `Leí la cuenta de cobro de ${f.issuer}` : 'Leí una cuenta de cobro (no se ve quién cobra)'}: ${money(f.amount)}${f.belotag ? ` a ${f.belotag}` : ''}${f.dueDate ? `, vence ${f.dueDate}` : ''}.`,
   ];
   const warnings = alerts.filter(isWarning);
   if (warnings.length > 0) {
@@ -49,6 +58,18 @@ export async function analyzeInvoice(
 ): Promise<InvoiceAnalysis> {
   const extracted = await extractInvoice(text, opts.llm ?? null);
   if (!extracted.ok) return extracted;
+  // Un comprobante no se compara con el historial ni se paga: solo se cuenta qué fue
+  if (extracted.status === 'pagado') {
+    return {
+      ok: true,
+      fields: extracted.fields,
+      alerts: [],
+      source: extracted.source,
+      message: paidMessage(extracted.fields),
+      safeToPay: false,
+      paid: true,
+    };
+  }
   const alerts = checkInvoice(extracted.fields, invoiceHistory(opts.userId ?? LAURA_ID), extracted.belotagsFound);
   return {
     ok: true,
@@ -57,5 +78,6 @@ export async function analyzeInvoice(
     source: extracted.source,
     message: messageFor(extracted.fields, alerts),
     safeToPay: alerts.length === 0,
+    paid: false,
   };
 }
