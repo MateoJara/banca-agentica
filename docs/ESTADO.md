@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** dom 29 nov, mañana (P3: en `main` quedaron `Alpha1.0` y `feat/resumen-plantilla`, 1.186 pruebas en verde, probado en localhost contra Supabase; las facturas en foto del chat y las del equipo en PDF o foto por WhatsApp y correo quedaron juntas: un solo botón en el chat con Tomar foto, Galería y Subir un PDF, y solo se propone pagar si safeToPay) · La entrega pasó a las **5:00 p.m.**
+**Última actualización:** dom 29 nov, mañana (P3: en `main` quedaron `Alpha1.0` y `feat/resumen-plantilla`, 1.189 pruebas en verde, probado en localhost contra Supabase; las facturas en foto del chat y las del equipo en PDF o foto por WhatsApp y correo quedaron juntas: un solo botón en el chat con Tomar foto, Galería y Subir un PDF, y solo se propone pagar si safeToPay) · La entrega pasó a las **5:00 p.m.**
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
