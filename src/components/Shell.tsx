@@ -1,5 +1,6 @@
 // Navegación y pie comunes (estilo de Mockups estilo/ con la barra en píldora de belo.app).
 import Link from 'next/link';
+import { BelitaAvatar } from './BelitaAvatar';
 import { bellLabel } from './bell-label';
 import { Icon } from './icons';
 import { OnboardingButton } from './Onboarding';
@@ -31,9 +32,7 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
         className="mx-auto flex max-w-[1280px] items-center gap-3 rounded-full border border-white/10 bg-belo-night px-4 py-2.5 text-white shadow-lg shadow-black/20"
       >
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-xl bg-belo-violet">
-            <Icon name="chat" size={16} />
-          </span>
+          <BelitaAvatar size={32} />
           <span className="leading-tight">
             <span className="block text-sm font-bold tracking-tight">Banca agéntica</span>
             <span className="belo-label block text-[9px] text-belo-mint">ahorro sobre Belo</span>
