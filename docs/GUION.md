@@ -1,24 +1,25 @@
 # Guion del video (pitch + demo) · máximo 3:00
 
 Formato pedido: video de 3 minutos o menos, con el problema, la solución, a quién sirve, speech de
-los integrantes y demostraciones cortas. Dirige P4. Guion cerrado el sábado a las 9:00 p.m.; clips
-de la demo el domingo a las 8:00 a.m.; edición a las 9:00 a.m.; envío a las 10:30 a.m.
+los integrantes y demostraciones cortas. Dirige P4. Clips de la demo el domingo a las 8:00 a.m.;
+edición a las 9:00 a.m.; envío a las 10:30 a.m.
 
 Reglas del texto (de `docs/GUIA-CLAUDE.md`): frases llanas, sin listas en el discurso, sin
 "no es X sino Y" y sin frases-eslogan de remate. Pasarlo por `humanizer` antes de grabar.
 
-**Versión 1 (sáb 28 nov, tarde).** Los textos de pantalla salen de correr el flujo completo en local
-con los datos de Laura. Cada bloque cabe en su tiempo leyendo a ritmo normal (unas 2,5 palabras
-por segundo).
+**Versión 2 (sáb 28 nov, noche, rediseño D15).** Laura trabaja remoto y le pagan en dólares. Las
+cifras de pantalla son las que comprueba `src/e2e/guion.test.ts` paso a paso; si esa prueba está en
+verde, la demo da exactamente estos números. Cada bloque cabe en su tiempo leyendo a ritmo normal
+(unas 2,5 palabras por segundo). La versión 1 (saldo ocioso cada 4 h) quedó reemplazada.
 
 ## Reparto
 
 | Rol | Quién | Bloques |
 |---|---|---|
-| P4 Panel y pitch | Juan Felipe | 0:00-0:40 (problema y Laura) |
-| P3 Conversación | Wilson | 0:40-1:10 (WhatsApp y saldo ocioso) |
-| P2 Motor y orquestador | Jose | 1:10-1:55 (aprobación, "¿me alcanza?" y "por qué") |
-| P1 Plataforma y Belo | Mateo | 1:55-2:40 (Belo real y arquitectura) |
+| P4 Panel y pitch | Juan Felipe | 0:00-0:35 (problema y Laura) |
+| P3 Conversación | Wilson | 0:35-1:05 y 1:55-2:15 (el pago que llega y la conversación) |
+| P2 Motor y orquestador | Jose | 1:05-1:55 (aprobación y alerta de tasa) |
+| P1 Plataforma y Belo | Mateo | 2:15-2:40 (Belo real y arquitectura) |
 | Todos | Equipo | 2:40-3:00 (cierre) |
 
 Daniel: [por confirmar] qué hace en cámara (puede ir en el cierre o grabar la pantalla).
@@ -27,47 +28,52 @@ Daniel: [por confirmar] qué hace en cámara (puede ir en el cierre o grabar la 
 
 | Tiempo | Quién | En pantalla | Lo que se dice | Criterio que suma |
 |---|---|---|---|---|
-| 0:00-0:15 | P4 | Cara a cámara; luego un teléfono con WhatsApp | "¿Cuánta plata tienes quieta en tu cuenta en este momento? Casi nadie lo sabe. Y aunque le sobre, casi nadie ahorra lo que quisiera." | Presentación |
-| 0:15-0:40 | P4 | Laura (ilustración o foto genérica) y su día | "Ella es Laura, diseñadora freelance en Bogotá. Le pagan por belotag, vive en WhatsApp y deja plata quieta porque ahorrar le exige acordarse, decidir y abrir otra app. Para ella hicimos un agente que hace esas tareas pequeñas por ella, con reglas que ella fija." | Impacto |
-| 0:40-0:50 | P3 | C1: Laura escribe "saldo" y recibe pesos $1.450.000 y 120,50 USDT | "Laura le escribe por WhatsApp, en el chat que ya usa, y el agente le responde con su saldo en un mensaje." | Innovación |
-| 0:50-1:10 | P3 | C2a: en el panel, tres gastos y adelantar 4 h. Llega el aviso: $1.071.400 sobre el colchón, propuesta de pasar $535.700 a USDT y te quedarían $835.700 en pesos | "Pasaron cuatro horas sin movimiento y le sobra más de un millón sobre su colchón. El agente le propone pasar la mitad a dólares digitales para ahorrar. Le dice qué regla lo activó, la cuenta y cuánto le queda en pesos." | Impacto, transparencia |
-| 1:10-1:35 | P2 | C2b: "sí, adelante" → link → pantalla de aprobación tipo Belo con el código del correo → "Hecho" en el chat → "metas": Viaje pasa de 31% a 48% | "Ella le dice "sí, adelante" y el agente le manda el link de Belo. Aprueba con el código que le llega al correo, nunca en el chat. Le confirman el resultado y su meta del viaje avanza. Nada se movió sin su permiso." | Control humano |
-| 1:35-1:55 | P2 | C3: "¿me alcanza para unos tenis de 280 mil?" → "Sí… te quedan $255.700 por encima de tu colchón"; luego "por qué" con la regla y la cuenta | "También puede preguntar si le alcanza para algo, o pedir el porqué de cualquier propuesta. La IA solo entiende lo que escribe. Los montos los calcula un motor con las reglas y los topes que ella fijó, y cada respuesta sale de plantillas fijas." | Innovación, transparencia |
-| 1:55-2:20 | P1 | C4: belotag real aprobado en Belo con el correo. **Plan B** si no hay clip: la pantalla de aprobación simulada | "Esto corre sobre lo que Belo ofrece hoy. Usamos su MCP para leer saldos y movimientos y para crear la operación, y la aprobación es la misma de Belo, con link y código. Esta transferencia es real." **Plan B:** "El MCP de Belo ya ofrece la cotización y la aprobación por link. En la demo la imitamos con los mismos pasos." | Viabilidad de implementación |
-| 2:20-2:40 | P1 | C5: diagrama de arquitectura y la URL | "La app está desplegada y habla con Belo por MCP, con sus mismas herramientas. Hoy del otro lado hay un simulador; pasar a Belo real es cambiar la conexión y el token. Los montos usan decimales exactos y cada operación tiene estados y no se puede duplicar." | Viabilidad técnica |
-| 2:40-3:00 | Todos | Equipo en cuadro; logo, URL de la demo y del repo | "Somos Piedra-hito. Laura ahorra sin abrir otra app y aprueba cada peso en Belo. El código y la demo están en los links. Gracias." | Presentación |
+| 0:00-0:15 | P4 | Cara a cámara; luego un teléfono con WhatsApp | "Si te pagan en dólares, cada mes tienes que decidir cuánto cambiar, cuánto guardar para impuestos y qué pagar primero. Casi todos lo resuelven cambiando todo de una vez." | Presentación |
+| 0:15-0:35 | P4 | Laura (ilustración o foto genérica) | "Ella es Laura. Trabaja remoto para una empresa de afuera y le pagan en dólares a su Belo. Vive en WhatsApp. Para ella hicimos un agente que le ayuda con esas decisiones desde el chat, con reglas que ella fija." | Impacto |
+| 0:35-1:05 | P3 | C1 "saldo" y C2a: en el panel llega el pago de USD 1.800. En el chat, el reparto (ver tabla de abajo) | "Le llega su pago y el agente le escribe solo. Le propone apartar una parte para impuestos y otra para ahorro, que se quedan en dólares, y cambiar a pesos solo lo que necesita para el mes. Lo demás queda libre para cambiarlo cuando convenga." | Impacto, innovación |
+| 1:05-1:30 | P2 | C2b: "sí, adelante" → link → pantalla tipo Belo con el código del correo → "Hecho" en el chat → "metas" | "Ella le responde «sí, adelante», como le respondería a un amigo. El agente le manda el link de Belo y ella aprueba con el código que le llega al correo. El código nunca pasa por el chat y nada se mueve sin su aprobación." | Control humano |
+| 1:30-1:55 | P2 | C3: en el panel el dólar sube a $4.200. Llega la alerta. "dale" → aprobación | "Más tarde el dólar sube por encima del promedio del mes. El agente le avisa una sola vez y le muestra cuánto más recibiría si cambia la mitad de lo que tiene libre. También le dice que no sabe si va a seguir subiendo." | Transparencia, innovación |
+| 1:55-2:15 | P3 | C4: "¿me alcanza para unos tenis de 280 mil?" (o la frase libre si Gemini está activo) y C5: el recordatorio del internet | "Puede escribirle como quiera. Si le cuenta que anda antojada de unos tenis, el agente le dice cuánto le queda sobre su colchón. Las cifras las pone siempre el motor y la IA solo conversa. Un día antes de que venza el internet, se lo recuerda." | Innovación, reglas claras |
+| 2:15-2:40 | P1 | C6: belotag real aprobado en Belo (clip de `docs/CLIP-BELO.md`) y el diagrama con la URL. **Plan B** si no hay clip: la pantalla de aprobación simulada | "Todo corre sobre lo que Belo ofrece hoy. La app habla con Belo por su MCP, con las mismas herramientas para consultar, cotizar y confirmar, y la aprobación es la de Belo. Esta transferencia es real. Los montos usan decimales exactos, hay topes diarios y mensuales y ninguna operación se duplica." **Plan B:** cambiar "Esta transferencia es real" por "En la demo la imitamos con los mismos pasos". | Viabilidad de implementación y técnica |
+| 2:40-3:00 | Todos | Equipo en cuadro; logo, URL de la demo y del repo | "Somos Piedra-hito. Laura decide qué hacer con cada dólar y aprueba cada movimiento en Belo. El código y la demo están en los links. Gracias." | Presentación |
 
-Si sobra tiempo en el ensayo, en 1:35-1:55 se puede sumar C6 ("mándale 50 mil a mamá" →
-propuesta de enviar $50.000 a @mama-laura con la misma aprobación). Si falta, se corta primero.
+Si sobra tiempo, en 1:55-2:15 se puede mostrar el **resumen** de la quincena (C7). Si falta, se corta
+primero el recordatorio del internet y después la frase de "metas" en 1:05-1:30.
 
 ## Lo que sale en pantalla (para quien graba y edita)
 
-Con los datos de Laura y después de Reiniciar:
+Con los datos de Laura y después de Reiniciar. Laura arranca con $1.450.000 y 120,50 USDT; el dólar
+está en $4.000 y el promedio del mes en $3.950.
 
 | Paso | Lo que se hace | Lo que debe verse |
 |---|---|---|
 | C1 | "saldo" | Pesos $1.450.000 · Dólares digitales 120,50 USDT |
-| C2a | Panel: gastos de 23.400, 8.200 y 47.000; Adelantar 4 h | Panel: saldo $1.371.400 y "Saldo quieto". Chat: "Tu saldo lleva 4 h quieto y tienes $1.071.400 sobre tu colchón de $300.000. Te propongo pasar $535.700 a dólares digitales (USDT)… Te quedarían $835.700 en pesos." |
+| C2a | Panel → Simular movimiento: **Ingreso**, **Dólares (USDT)**, 1800, "Pago Northwind" | "¡Te llegó tu pago de USD 1.800! Te propongo repartirlo así: • Impuestos: USD 270 (15%), se quedan en dólares • Ahorro: USD 360 (20%), también en dólares • Para el mes: USD 750 a pesos, son $3.000.000 con el dólar a $4.000 • Libres: USD 420 en dólares, te aviso cuando el dólar esté bueno para cambiarlos" |
 | C2b | "sí, adelante" | Link `/aprobar/op-…`, vence en 15 minutos |
-| C2b | Pantalla de aprobación: código del correo simulado → Aprobar | "Aprobada y completada". Chat: "Hecho: se completó pasar $535.700…" |
-| C2b | "metas" | Viaje: $1.465.700 de $3.000.000 (48%). Antes de aprobar estaba en 31% |
-| C3 | "¿me alcanza para unos tenis de 280 mil?" | "Sí. Después de gastar $280.000 te quedan $255.700 por encima de tu colchón de $300.000." |
-| C3 | "por qué" | Regla, datos, la cuenta 1.371.400 - 300.000 = 1.071.400 × 50% = 535.700 y "Nada se mueve sin tu aprobación en Belo." |
+| C2b | Pantalla de aprobación: código del correo simulado → Aprobar | "Hecho: cambié USD 750 y te llegaron $3.000.000 en pesos. Aparté USD 270 para impuestos y USD 360 para tu ahorro, en dólares." Saldo: $4.450.000 y 1.170,50 USDT |
+| C2b | "metas" | Ahorro: 460,00 USDT de 5.000,00 USDT (9%) |
+| C3 | Panel → Dólar → **$4.200** | "Ojo: el dólar está a $4.200, 6,3% por encima del promedio del mes ($3.950). Tienes USD 440,50 libres, sin contar impuestos ni ahorro. Te propongo cambiar USD 220,25 hoy: recibes $925.050, unos $55.062 más que al promedio. No sé si va a seguir subiendo, por eso solo una parte." |
+| C3 | "dale" → aprobar | Saldo: $5.375.050 y 950,25 USDT. **No mover el dólar entre la alerta y el "dale"**: Belo cotiza con la tasa del momento y la cifra cambiaría |
+| C4 | "¿me alcanza para unos tenis de 280 mil?" | "Sí. Después de gastar $280.000 te quedan $4.795.050 por encima de tu colchón de $300.000." Con Gemini activo, "ando antojada de unos tenis de 280 lucas" da una frase del agente y debajo esta misma línea |
+| C4 | "por qué" | "Regla: alerta de tasa" y la cuenta "USD 220,25 × $4.200 = $925.050", con "Es una comparación con el promedio, no una predicción." |
+| C5 | Panel → **Adelantar 24 h** | "Te recuerdo: Internet vence mañana (30 nov). Son $89.900 a @conexion-hogar. Te quedarían $5.285.150 en pesos." → "sí, adelante" → aprobar |
+| C7 | "resumen" | "Tu resumen de la quincena (16 al 30 nov): te entraron USD 1.800 y cambiaste USD 970,25 a pesos ($3.925.050), apartaste USD 270 para impuestos y USD 360 para ahorro, pagaste Internet ($89.900)…" |
 
 Si alguien dice una cifra en voz, que sea una de esta tabla.
 
 ## Lista de clips a grabar (dom 8:00 a.m.)
 - [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja la Laura del teléfono), pulsar Reiniciar y comprobar que abre. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
-- [ ] Comprobar que Twilio y Gemini estén en Vercel (P3). Si WhatsApp no responde, C1 a C3 se graban en el chat web `/chat`, que tiene la misma conversación.
-- [ ] C1 "saldo" (teléfono, 10 s).
-- [ ] C2 Saldo ocioso completo con aprobación (pantalla dividida: panel a la izquierda, teléfono o `/chat` a la derecha; luego la pantalla de aprobación; 45 s en total).
-- [ ] C3 "¿me alcanza…?" y "por qué" (teléfono, 20 s).
-- [ ] C4 Belotag real aprobado (grabado por Mateo el sábado antes de las 11:30 p.m.). Si no sale, plan B del bloque 1:55-2:20.
-- [ ] C5 Arquitectura (diagrama del README o del documento maestro) y URL https://banca-agentica-sandy.vercel.app.
-- [ ] Respaldo: los mismos clips C1 a C3 grabados en el chat web.
-- [ ] Extra si hubo tiempo: C6 "mándale 50 mil a mamá".
-- [ ] Extra si hubo tiempo: C7 factura con alerta. En `/panel` → "Probar una factura" → ejemplo "Sube 35%" → Leer factura: sale "Subió 35,03%: la vez pasada pagaste $89.900 y ahora piden $121.400". Puede reemplazar 1:35-1:55 si queda mejor.
+- [ ] Comprobar que Twilio y Gemini estén en Vercel (P3). Si WhatsApp no responde, C1 a C5 se graban en el chat web `/chat`, que tiene la misma conversación.
+- [ ] Correr antes `npm test -- src/e2e/guion.test.ts`: si está en verde, las cifras de la tabla salen iguales.
+- [ ] C1 y C2 (pantalla dividida: panel a la izquierda, teléfono o `/chat` a la derecha; luego la pantalla de aprobación; 40 s en total).
+- [ ] C3 alerta de tasa con su aprobación (20 s).
+- [ ] C4 "¿me alcanza…?" o la frase libre, y "por qué" (teléfono, 15 s).
+- [ ] C5 recordatorio del internet (10 s).
+- [ ] C6 belotag real aprobado (Mateo, `docs/CLIP-BELO.md`). Si no sale, plan B del bloque 2:15-2:40.
+- [ ] Diagrama de arquitectura (README) y URL https://banca-agentica-sandy.vercel.app.
+- [ ] Respaldo: los mismos clips grabados en el chat web.
+- [ ] Extra si hubo tiempo: C7 "resumen", "mándale 50 mil a mamá" o la factura con alerta (`/panel` → "Probar una factura" → "Sube 35%").
 
 ## Ensayo
-Dos pasadas cronometradas antes de editar. Si el corte pasa de 3:00, se recorta primero 2:20-2:40 y
-después la frase de "metas" en 1:10-1:35.
+Dos pasadas cronometradas antes de editar. Si el corte pasa de 3:00, se recorta primero el
+recordatorio del internet (C5) y después la frase de "metas".

@@ -106,7 +106,7 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
         <div className="space-y-3 rounded border p-4">
           <h2 className="font-semibold">Reloj y reinicio</h2>
           <div className="flex flex-wrap gap-2">
-            {[1, 4].map((h) => (
+            {[1, 4, 24].map((h) => (
               <form key={h} action={advanceAction}>
                 <input type="hidden" name="hours" value={h} />
                 <button type="submit" className={btn}>
