@@ -3,7 +3,9 @@
 // /reglas la usa en el navegador mientras Laura escribe, antes de guardar.
 // Supone un pago al mes del mismo tamaño que el último. Es una estimación, no una promesa.
 import Decimal from 'decimal.js';
+import type { Proposal } from '@/contratos';
 import { bogotaMonth } from './bogota';
+import { envelopeFor, type Envelope } from './goals';
 import { isDecimalText, toAmountText, toDecimal } from './money';
 
 export type GoalEtaInput = {
@@ -87,6 +89,37 @@ export function goalEtaFromPace(input: PaceInput): PaceEta | null {
     arrives: addMonths(bogotaMonth(input.now), months),
     windowDays,
   };
+}
+
+/**
+ * Los abonos que recibió un sobre, sacados de la bitácora: operaciones en success (o envelope_only, que
+ * no pasa por Belo) con la misma regla con la que el orquestador abona (`creditFor`): el reparto del pago
+ * abona a varios sobres; un envío por belotag y un cambio de moneda sin sobre no abonan; lo demás va al
+ * sobre de la propuesta o a la primera meta en su moneda (`envelopeFor`).
+ */
+export function goalDeposits(
+  envelopeId: string,
+  log: readonly { proposal: Proposal; operation?: { status: string; updatedAt: string } }[],
+  envelopes: readonly Envelope[],
+): Deposit[] {
+  const target = envelopes.find((e) => e.id === envelopeId);
+  if (!target) return [];
+  const out: Deposit[] = [];
+  for (const { proposal: p, operation } of log) {
+    if (operation?.status !== 'success') continue;
+    const at = operation.updatedAt;
+    if (p.envelopes?.length) {
+      for (const c of p.envelopes) {
+        if (c.envelopeId === envelopeId && c.amount.currency === target.currency) out.push({ amount: c.amount.amount, at });
+      }
+      continue;
+    }
+    if (p.action === 'transfer_belotag') continue;
+    if (p.action === 'convert' && !p.to?.envelopeId && (p.ruleType === 'manual_transfer' || p.ruleType === 'fx_alert')) continue;
+    const dest = envelopeFor(p, envelopes);
+    if (dest?.id === envelopeId && dest.currency === p.amount.currency) out.push({ amount: p.amount.amount, at });
+  }
+  return out;
 }
 
 // "2026-11" + 14 → "2028-01"

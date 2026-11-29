@@ -219,9 +219,12 @@ un túnel. Detalle, cómo correrlas y qué falta: `docs/PRUEBAS.md`.
   - `/privacidad`: "Descargar mis datos" (JSON de la sesión, sin códigos de aprobación) y "Borrar mis
     datos" (con confirmación), para ejercer los derechos de la Ley 1581 desde la app. Solo con la Laura
     propia de cada navegador: en modo grabación o sin sesión propia responde 403.
-  - Motor: `goalEtaFromPace` (`src/lib/engine/goal-eta.ts`) estima cuándo llega una meta que se llena a
-    mano (Viaje) según lo abonado en los últimos 30 días. Lista con pruebas; todavía no la usa ninguna
-    pantalla (sería para el chat o `/metas`).
+  - `/metas`: "A tu ritmo de los últimos 30 días ($200.000 al mes) llegas en 10 meses" en cada meta que
+    recibió abonos (`goalEtaFromPace` y `goalDeposits` en `src/lib/engine/goal-eta.ts`, que leen la
+    bitácora con la misma regla con la que el orquestador abona; prueba `src/e2e/metas-ritmo.test.ts`).
+    Además la meta Ahorro se muestra en dólares (antes salía "$100 / $5.000" como si fueran pesos).
+  - `/reglas`: Deshacer queda registrado en "Tus últimos cambios" ("Deshiciste") y el cambio deshecho se
+    marca; deshacer otra vez toma el cambio anterior.
 
 ## En curso
 | Quién | Qué |

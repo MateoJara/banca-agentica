@@ -6,6 +6,8 @@ import { SiteFooter, SiteNav } from '@/components/Shell';
 import { formatMoney } from '@/lib/agent/router';
 import { LAURA_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
+import type { Currency } from '@/contratos';
+import { goalDeposits, goalEtaFromPace } from '@/lib/engine/goal-eta';
 import { suggestedWeekly } from '@/lib/engine/goals';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { nowIso } from '@/lib/watcher/clock';
@@ -16,14 +18,29 @@ import { createGoalAction, moveToGoalAction } from '@/app/panel/actions';
 export const dynamic = 'force-dynamic';
 
 const cop = (amount: string) => formatMoney({ amount, currency: 'COLt' });
+// Cada meta en su moneda: el Ahorro va en dólares (D15), el Viaje en pesos
+const money = (amount: string, currency: Currency) => formatMoney({ amount, currency });
 const month = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', month: 'long', year: 'numeric' });
+// "2027-10" → "octubre de 2027"
+const monthName = (ym: string) => month.format(new Date(`${ym}-15T12:00:00-05:00`));
 
 export default async function MetasPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const { goals, roundUp, pending } = await withDemoState(async () => {
+  const { goals, roundUp, pending, pace } = await withDemoState(async () => {
     const orchestrator = getOrchestrator();
+    const envelopes = orchestrator.envelopes(LAURA_ID);
+    const log = getBitacora(LAURA_ID);
+    const goals = orchestrator.getGoals(LAURA_ID);
+    // "A tu ritmo": lo que cada meta recibió en los últimos 30 días (P2, engine/goal-eta)
+    const pace = Object.fromEntries(
+      goals.map((g) => [
+        g.id,
+        goalEtaFromPace({ target: g.target, balance: g.saved, deposits: goalDeposits(g.id, log, envelopes), now: nowIso() }),
+      ]),
+    );
     return {
-      goals: orchestrator.getGoals(LAURA_ID),
+      goals,
+      pace,
       roundUp: orchestrator.envelopes(LAURA_ID).find((e) => e.kind === 'round_up'),
       pending: countPending(getBitacora()),
     };
@@ -78,13 +95,23 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
                 </div>
                 <div className="mt-3 flex items-baseline justify-between gap-2">
                   <p className="text-2xl font-extrabold">
-                    {cop(g.saved)} <span className="text-sm font-medium text-belo-muted">/ {cop(g.target)}</span>
+                    {money(g.saved, g.currency)}{' '}
+                    <span className="text-sm font-medium text-belo-muted">/ {money(g.target, g.currency)}</span>
                   </p>
-                  <p className="text-sm font-semibold text-belo-mint-ink">Faltan {cop(remaining(g.target, g.saved))}</p>
+                  <p className="text-sm font-semibold text-belo-mint-ink">Faltan {money(remaining(g.target, g.saved), g.currency)}</p>
                 </div>
                 <div className="belo-bar mt-2">
                   <span style={{ width: `${Math.max(g.percent, g.percent > 0 ? 3 : 0)}%` }} />
                 </div>
+                {pace[g.id] && (
+                  <p className="mt-3 text-xs text-belo-muted">
+                    A tu ritmo de los últimos 30 días ({money(pace[g.id]!.perMonth, g.currency)} al mes) llegas en{' '}
+                    <span className="font-semibold text-belo-violet-text">
+                      {pace[g.id]!.months} {pace[g.id]!.months === 1 ? 'mes' : 'meses'}: {monthName(pace[g.id]!.arrives)}
+                    </span>
+                    .
+                  </p>
+                )}
                 {g.deadline && (
                   <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-belo-muted">
                     <span>Estimado: {month.format(new Date(`${g.deadline}T12:00:00-05:00`))}</span>
