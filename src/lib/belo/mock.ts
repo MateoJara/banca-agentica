@@ -35,7 +35,14 @@ type MockOperation = {
   code: string;
   credit?: Money; // lo que entra en la otra moneda si es conversión
   tx: Tx;
+  resends?: number; // veces que Laura pidió el código de nuevo
 };
+
+export const MAX_CODE_RESENDS = 3;
+
+export type ResendResult =
+  | { ok: true; code: string; left: number }
+  | { ok: false; reason: 'not_found' | 'already_done' | 'limit' };
 
 export type BeloMockDump = {
   states: [string, MockBeloState][];
@@ -246,6 +253,28 @@ export class BeloMock implements BeloClient {
   // El código que Belo mandaría al correo; el panel lo muestra como "correo simulado"
   getApprovalCode(ref: string): string | undefined {
     return this.ops.get(ref)?.code;
+  }
+
+  // "Reenviar código": Belo manda uno nuevo y el anterior deja de servir. Máximo MAX_CODE_RESENDS veces.
+  resendApprovalCode(ref: string): ResendResult {
+    const op = this.ops.get(ref);
+    if (!op) return { ok: false, reason: 'not_found' };
+    if (op.tx.status !== 'awaiting_approval') return { ok: false, reason: 'already_done' };
+    const used = op.resends ?? 0;
+    if (used >= MAX_CODE_RESENDS) return { ok: false, reason: 'limit' };
+    op.resends = used + 1;
+    op.code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    return { ok: true, code: op.code, left: MAX_CODE_RESENDS - op.resends };
+  }
+
+  // "Cancelar operación": la persona se arrepiente antes de poner el código. No mueve plata.
+  cancel(ref: string): { ok: boolean } {
+    const op = this.ops.get(ref);
+    if (!op || op.tx.status !== 'awaiting_approval') return { ok: false };
+    op.tx.status = 'failed';
+    op.tx.description = `${op.tx.description} (cancelada por la persona)`;
+    this.state(op.userId).transactions.push(structuredClone(op.tx));
+    return { ok: true };
   }
 
   async approve(ref: string, code: string): Promise<ApproveResult> {

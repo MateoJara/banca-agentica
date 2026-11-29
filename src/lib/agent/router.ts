@@ -3,10 +3,13 @@
 // No mueve plata: solo lee el saldo a través de las dependencias que recibe.
 import Decimal from 'decimal.js';
 import type { Command, InboundMessage, Money } from '@/contratos';
+import type { ChatCard } from './cards';
+import { formatMoney } from '@/lib/format';
 import { parseAmountCop } from './amount';
 import type { GoalProgress } from '@/lib/engine/goals';
 import type { ConverseResult } from './conversation';
 import type { Interpreted } from './interpreter';
+import { invoiceReply, looksLikeInvoice, type InvoiceDeps } from './invoice-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
   parseTransfer,
@@ -40,6 +43,12 @@ export type RouterDeps = {
   converse?(userId: string, text: string): Promise<ConverseResult | null>;
   /** Envíos y dividir la cuenta (H-36, orquestador de P2). Opcional mientras no exista. */
   proposeTransfer?(userId: string, cmd: TransferCommand): Promise<TransferResult>;
+  /** Lo que el agente propone con las reglas de hoy, en frases (describeRules), para el comando "reglas". Opcional. */
+  getRulesSummary?(userId: string): Promise<string[]>;
+  /** Deja una tarjeta junto a la respuesta (solo la dibuja el chat web; WhatsApp recibe el texto). */
+  card?(card: ChatCard): void;
+  /** Lee una cuenta de cobro pegada (H-40 y H-41, P4). Opcional: sin esto, el texto largo no se entiende. */
+  analyzeInvoice?: InvoiceDeps['analyzeInvoice'];
 };
 
 export const SIN_METAS = 'Todavía no tienes metas. Puedes crearlas desde el panel.';
@@ -60,6 +69,7 @@ export const MENU =
   'Esto es lo que puedo hacer:\n' +
   '• *saldo*: cuánto tienes disponible\n' +
   '• *metas*: cómo van tus ahorros\n' +
+  '• *reglas*: lo que el agente puede proponer, con tus límites\n' +
   '• *resumen*: cómo te fue en la quincena\n' +
   '• *recuérdame pagar Netflix el 4*: te aviso un día antes\n' +
   '• *por qué*: la cuenta de mi última propuesta\n' +
@@ -159,21 +169,17 @@ function canAffordText(balances: Money[], amount: Money, cushionText: string): s
   return `No te alcanza: tienes ${cop(available)} en pesos y te faltarían ${cop(spend.minus(available))}.`;
 }
 
-/** Pone puntos de miles a la parte entera de un string decimal, sin pasar por float. */
-function groupThousands(intPart: string): string {
-  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export { formatMoney };
+
+/** "Tus reglas": las frases de lo que el agente propone hoy, con los números de Laura, y dónde cambiarlas. */
+export function rulesText(lines: readonly string[]): string {
+  if (lines.length === 0) {
+    return 'Ninguna regla propone nada ahora mismo. Puedes revisarlas y cambiarlas en la sección *Reglas* de la web (/reglas).';
+  }
+  return `Esto es lo que te propongo hoy:\n${lines.map((l) => `• ${l}`).join('\n')}\nPuedes cambiar los números en la sección *Reglas* de la web (/reglas).`;
 }
 
-/** "1450000.00" COLt → "$1.450.000"; "12.5" USDT → "12,50 USDT". */
-export function formatMoney(m: Money): string {
-  const negative = m.amount.trim().startsWith('-');
-  const [rawInt, rawDec = ''] = m.amount.trim().replace(/^[-+]/, '').split('.');
-  const intPart = groupThousands(rawInt.replace(/^0+(?=\d)/, '') || '0');
-  const sign = negative ? '-' : '';
-  if (m.currency === 'COLt') return `${sign}$${intPart}`;
-  const dec = (rawDec + '00').slice(0, 2);
-  return `${sign}${intPart},${dec} USDT`;
-}
+const esReglas = (normalized: string) => /^(mis |ver )?reglas( activas)?$/.test(normalized);
 
 function balanceText(balances: Money[]): string {
   if (balances.length === 0) return 'No encontré saldos en tu cuenta.';
@@ -185,6 +191,13 @@ function balanceText(balances: Money[]): string {
 
 /** Punto de entrada común de los canales: recibe el mensaje y devuelve el texto a responder. */
 export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Promise<string> {
+  // Issue #20: una cuenta de cobro pegada (varias líneas con total y monto) va a los guardianes de facturas
+  if (deps.analyzeInvoice && looksLikeInvoice(msg.text)) {
+    return invoiceReply(msg.from, msg.text ?? '', { analyzeInvoice: deps.analyzeInvoice, proposeTransfer: deps.proposeTransfer });
+  }
+
+  if (deps.getRulesSummary && esReglas(normalize(msg.text ?? ''))) return rulesText(await deps.getRulesSummary(msg.from));
+
   const cmd = parseCommand(msg.text);
   // Lo que las regex entienden sale directo del motor: rápido y con las cifras exactas
   if (cmd.type !== 'unknown' || !msg.text) return run(cmd, msg, deps);
@@ -218,8 +231,20 @@ async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Pro
         `Entendí que quieres dejar siempre ${formatMoney(cmd.amount)} en tu cuenta. ` +
         'Por ahora ese colchón se cambia en Tus reglas; desde aquí todavía no lo puedo cambiar.'
       );
-    case 'balance':
-      return balanceText(await deps.getBalances(msg.from));
+    case 'balance': {
+      const balances = await deps.getBalances(msg.from);
+      if (deps.card && balances.length > 0) {
+        const [cushion, goals] = await Promise.all([deps.getCushion(msg.from), deps.getGoals?.(msg.from) ?? []]);
+        const goal = goals[0];
+        deps.card({
+          kind: 'balance',
+          balances,
+          ...(Number(cushion) > 0 ? { cushion } : {}),
+          ...(goal ? { goal: { name: goal.name, saved: goal.saved, target: goal.target, percent: goal.percent } } : {}),
+        });
+      }
+      return balanceText(balances);
+    }
     case 'menu':
       return MENU;
     case 'help':

@@ -75,7 +75,7 @@ describe('H-71 cambios inválidos no se guardan', () => {
   });
 
   it('un campo que no existe se rechaza', () => {
-    expect(updateRules(LAURA_ID, { idleHours: '1' }).ok).toBe(false);
+    expect(updateRules(LAURA_ID, { campoInventado: '1' }).ok).toBe(false);
   });
 });
 
@@ -118,5 +118,32 @@ describe('H-71 estado de la demo', () => {
     await withDemoState(async () => undefined, storage);
     expect(param('daily_cap', 'amount')).toBe('8000000');
     expect(param('fx_alert', 'convertPercent')).toBe('50');
+  });
+});
+
+describe('campos de saldo ocioso y redondeo (D18/D19)', () => {
+  it('se editan aunque esas reglas estén apagadas, sin prenderlas', () => {
+    const r = updateRules(LAURA_ID, { idleHours: '2', idlePercent: '40', roundMultiple: '5.000', roundBatchAt: '21:30' });
+    expect(r).toEqual({ ok: true, changed: ['idleHours', 'idlePercent', 'roundMultiple', 'roundBatchAt'] });
+    expect(param('idle_balance', 'idleHours')).toBe('2');
+    expect(param('idle_balance', 'percent')).toBe('40');
+    expect(param('round_up', 'multiple')).toBe('5000');
+    expect(param('round_up', 'batchAt')).toBe('21:30');
+    expect(getRules(LAURA_ID).find((x) => x.type === 'idle_balance')!.active).toBe(false);
+  });
+  it('valida horas, porcentaje, múltiplo y hora del lote', () => {
+    expect(updateRules(LAURA_ID, { idleHours: '0' }).ok).toBe(false);
+    expect(updateRules(LAURA_ID, { idleHours: '100' }).ok).toBe(false);
+    expect(updateRules(LAURA_ID, { idlePercent: '0' }).ok).toBe(false);
+    expect(updateRules(LAURA_ID, { idlePercent: '101' }).ok).toBe(false);
+    expect(updateRules(LAURA_ID, { roundMultiple: '500' }).ok).toBe(false);
+    expect(updateRules(LAURA_ID, { roundMultiple: '200000' }).ok).toBe(false);
+    expect(updateRules(LAURA_ID, { roundBatchAt: '25:00' }).ok).toBe(false);
+    expect(param('idle_balance', 'idleHours')).toBe('4');
+  });
+  it('el vigía usa las horas y el lote solo si la regla está activa', async () => {
+    const { watcherConfigFromRules } = await import('./store');
+    updateRules(LAURA_ID, { idleHours: '2' });
+    expect(watcherConfigFromRules(LAURA_ID)).toEqual({ idleHours: undefined, batchAt: undefined });
   });
 });

@@ -1,29 +1,35 @@
-// H-70 Tus reglas: qué revisa, qué propone, qué siempre pregunta y qué no hace el agente, con los
-// números reales de Laura. Solo lectura. Lee de lo que ya está en main (reglas, pagos fijos y tasa de
-// Belo) dentro de withDemoState, así cada sesión ve su propia Laura (D16).
+// Tus reglas (H-70, H-71, P2): qué revisa, qué propone, qué siempre pregunta y qué no hace el agente,
+// con los números reales de Laura, y el formulario para cambiarlos. Layout de Mockups estilo ("Reglas IA")
+// con la identidad de belo.app (D18). Lee de lo que ya está en main (reglas, pagos fijos y tasa de Belo)
+// dentro de withDemoState, así cada sesión ve su propia Laura (D16).
 import Link from 'next/link';
+import { Icon } from '@/components/icons';
+import { SiteFooter, SiteNav } from '@/components/Shell';
 import { getBelo, LAURA_ID } from '@/lib/belo';
 import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
 import { describeRules, type RulesView } from '@/lib/rules/describe';
 import { EDITABLE, EDITABLE_FIELDS, type EditableField } from '@/lib/rules/edit';
 import { currentValues } from '@/lib/rules/store';
+import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { saveRulesAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-const SECTIONS: { key: keyof RulesView; title: string; tone: string }[] = [
-  { key: 'revisa', title: 'Lo que revisa', tone: 'border-black/15 dark:border-white/20' },
-  { key: 'propone', title: 'Lo que te propone', tone: 'border-black/15 dark:border-white/20' },
-  { key: 'pregunta', title: 'Lo que siempre te pregunta', tone: 'border-blue-600/40 bg-blue-600/5' },
-  { key: 'noHace', title: 'Lo que el agente no hace', tone: 'border-red-600/40 bg-red-600/5' },
+const SECTIONS: { key: keyof RulesView; title: string; icon: 'search' | 'bot' | 'shield' | 'lock' }[] = [
+  { key: 'revisa', title: 'Lo que revisa', icon: 'search' },
+  { key: 'propone', title: 'Lo que te propone', icon: 'bot' },
+  { key: 'pregunta', title: 'Lo que siempre te pregunta', icon: 'shield' },
+  { key: 'noHace', title: 'Lo que el agente no hace', icon: 'lock' },
 ];
 
-const input = 'w-full rounded border bg-transparent px-3 py-2 text-sm';
+// Los campos de saldo ocioso y redondeo van aparte: esas reglas están apagadas (D15)
+const ADVANCED: readonly EditableField[] = ['idleHours', 'idlePercent', 'roundMultiple', 'roundBatchAt'];
 
 export default async function ReglasPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { ok, error } = await searchParams;
-  const { view, values } = await withDemoState(async () => {
+  const { view, values, pending } = await withDemoState(async () => {
+    const orchestrator = getOrchestrator();
     // Si Belo no responde la tasa, la pantalla sigue sin esa línea
     const fx = await getBelo()
       .getFxRate(LAURA_ID)
@@ -32,86 +38,118 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
       // Pagos fijos del seed más los que Laura creó desde el chat ("recuérdame pagar…", D15)
       view: describeRules({
         rules: lauraRules(LAURA_ID),
-        bills: [...lauraBills(LAURA_ID), ...getOrchestrator().customBills(LAURA_ID)],
+        bills: [...lauraBills(LAURA_ID), ...orchestrator.customBills(LAURA_ID)],
         fx,
       }),
       values: currentValues(LAURA_ID),
+      pending: countPending(getBitacora()),
     };
   });
-  // "1500000" → "1.500.000" para mostrar; los porcentajes con coma
+
+  // "1500000" → "1.500.000" para mostrar; los porcentajes con coma; horas y horario tal cual
   const shown = (f: EditableField) => {
     const v = values[f];
     if (v === undefined) return '';
-    return EDITABLE[f].kind === 'money' ? v.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : v.replace('.', ',');
+    const kind = EDITABLE[f].kind;
+    return kind === 'money' ? v.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : kind === 'percent' ? v.replace('.', ',') : v;
   };
+  const field = (f: EditableField) => (
+    <label key={f} className="block text-sm">
+      <span className="font-semibold">{EDITABLE[f].label}</span>
+      <input
+        name={f}
+        defaultValue={shown(f)}
+        inputMode={EDITABLE[f].kind === 'money' ? 'numeric' : EDITABLE[f].kind === 'time' ? 'text' : 'decimal'}
+        autoComplete="off"
+        className="belo-input mt-1"
+      />
+    </label>
+  );
+  const main = EDITABLE_FIELDS.filter((f) => values[f] !== undefined && !ADVANCED.includes(f));
+  const advanced = EDITABLE_FIELDS.filter((f) => values[f] !== undefined && ADVANCED.includes(f));
 
   return (
-    <main className="mx-auto max-w-md space-y-5 p-5 font-sans">
-      <header className="space-y-1">
-        <p className="text-xs uppercase tracking-wide opacity-60">Laura · agente de ahorro</p>
-        <h1 className="text-2xl font-semibold">Tus reglas</h1>
-        <p className="text-sm opacity-80">
-          Esto es lo que tu agente hace con tu plata, con tus números de hoy. Nada se mueve sin que lo apruebes en Belo.
-        </p>
+    <div className="min-h-dvh bg-belo-canvas font-sans">
+      <header className="belo-band rounded-b-[2.5rem] px-5 pb-16 pt-4">
+        <SiteNav active="reglas" pending={pending} />
+        <div className="mx-auto mt-8 max-w-[1280px]">
+          <p className="belo-label text-belo-mint">Laura · tú fijas las reglas</p>
+          <h1 className="belo-display mt-2 text-5xl text-white sm:text-6xl">
+            Tus <span className="text-belo-mint">reglas</span>
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-white/70">
+            Esto es lo que tu agente hace con tu plata, con tus números de hoy. Nada se mueve sin que lo apruebes en Belo.
+          </p>
+        </div>
       </header>
 
-      {SECTIONS.map(({ key, title, tone }) =>
-        view[key].length === 0 ? null : (
-          <section key={key} className={`space-y-2 rounded-lg border p-4 ${tone}`} aria-labelledby={`sec-${key}`}>
-            <h2 id={`sec-${key}`} className="font-semibold">
-              {title}
+      <main className="belo-sky -mt-8 px-5 pb-4 pt-12">
+        <div className="mx-auto grid max-w-[1280px] items-start gap-6 lg:grid-cols-2">
+          <div className="space-y-4">
+            {SECTIONS.map(({ key, title, icon }) =>
+              view[key].length === 0 ? null : (
+                <section
+                  key={key}
+                  className={`belo-card p-6 ${key === 'pregunta' ? '!border-belo-violet/40' : key === 'noHace' ? '!border-belo-error/30' : ''}`}
+                  aria-labelledby={`sec-${key}`}
+                >
+                  <h2 id={`sec-${key}`} className="flex items-center gap-2 text-lg font-bold">
+                    <span className="grid size-8 place-items-center rounded-full bg-belo-violet-soft text-belo-violet">
+                      <Icon name={icon} size={16} />
+                    </span>
+                    {title}
+                  </h2>
+                  <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
+                    {view[key].map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </section>
+              ),
+            )}
+          </div>
+
+          <section id="cambiar" className="belo-card scroll-mt-6 space-y-4 p-6" aria-labelledby="sec-cambiar">
+            <h2 id="sec-cambiar" className="text-xl font-bold">
+              Cambiar mis reglas
             </h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
-              {view[key].map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
+            <p className="text-sm text-belo-muted">
+              Cambia solo lo que quieras; lo que dejes igual no se toca. Aplica desde la próxima propuesta.
+            </p>
+            {error && (
+              <p role="alert" className="rounded-2xl border border-belo-error/40 bg-belo-error/10 p-3 text-sm text-belo-error">
+                {error}
+              </p>
+            )}
+            {ok !== undefined && !error && (
+              <p role="status" className="rounded-2xl bg-belo-mint-soft p-3 text-sm font-medium text-belo-mint-ink">
+                {ok === '0' ? 'No cambiaste nada.' : 'Listo, guardé tus reglas. Ya ves los números nuevos.'}
+              </p>
+            )}
+            <form action={saveRulesAction} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">{main.map(field)}</div>
+              {advanced.length > 0 && (
+                <details className="rounded-2xl border p-4">
+                  <summary className="cursor-pointer text-sm font-semibold">
+                    Saldo ocioso y redondeo <span className="font-normal text-belo-muted">(apagados por ahora)</span>
+                  </summary>
+                  <p className="mt-2 text-xs text-belo-muted">
+                    Estas dos reglas no proponen nada mientras estén apagadas. Puedes dejar listos sus valores.
+                  </p>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2">{advanced.map(field)}</div>
+                </details>
+              )}
+              <button type="submit" className="belo-btn belo-btn-primary">
+                Guardar cambios
+              </button>
+            </form>
+            <Link href="/chat" className="block text-sm font-semibold text-belo-violet">
+              Ir al chat →
+            </Link>
           </section>
-        ),
-      )}
-
-      <section id="cambiar" className="space-y-3 rounded-lg border p-4" aria-labelledby="sec-cambiar">
-        <h2 id="sec-cambiar" className="font-semibold">
-          Cambiar mis reglas
-        </h2>
-        <p className="text-sm opacity-80">
-          Cambia solo lo que quieras; lo que dejes igual no se toca. Aplica desde la próxima propuesta.
-        </p>
-        {error && (
-          <p role="alert" className="rounded border border-red-500 bg-red-500/10 p-3 text-sm">
-            {error}
-          </p>
-        )}
-        {ok !== undefined && !error && (
-          <p role="status" className="rounded border border-green-600 bg-green-600/10 p-3 text-sm">
-            {ok === '0' ? 'No cambiaste nada.' : 'Listo, guardé tus reglas. Arriba ya ves los números nuevos.'}
-          </p>
-        )}
-        <form action={saveRulesAction} className="space-y-3">
-          {EDITABLE_FIELDS.filter((f) => values[f] !== undefined).map((f) => (
-            <label key={f} className="block space-y-1 text-sm">
-              <span className="font-medium">{EDITABLE[f].label}</span>
-              <input
-                name={f}
-                defaultValue={shown(f)}
-                inputMode={EDITABLE[f].kind === 'money' ? 'numeric' : 'decimal'}
-                autoComplete="off"
-                className={input}
-              />
-            </label>
-          ))}
-          <button
-            type="submit"
-            className="w-full rounded bg-black px-4 py-3 text-sm font-semibold text-white hover:opacity-90 dark:bg-white dark:text-black"
-          >
-            Guardar
-          </button>
-        </form>
-      </section>
-
-      <Link href="/chat" className="block text-center text-sm underline">
-        Ir al chat
-      </Link>
-    </main>
+        </div>
+        <SiteFooter />
+      </main>
+    </div>
   );
 }

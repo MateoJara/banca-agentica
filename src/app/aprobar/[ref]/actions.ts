@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { explainResult, getNotifier } from '@/lib/agent';
+import { explainResult, formatMoney, getNotifier } from '@/lib/agent';
 import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 
@@ -39,4 +39,44 @@ export async function approveAction(ref: string, formData: FormData): Promise<vo
   revalidatePath(path);
   if (!result.ok) redirect(`${path}?error=${encodeURIComponent(REASONS[result.reason] ?? 'No se pudo aprobar')}`);
   redirect(`${path}?ok=1`);
+}
+
+// "Reenviar código": Belo manda uno nuevo (el anterior deja de servir). Máximo 3 veces por operación.
+export async function resendCodeAction(ref: string): Promise<void> {
+  const safeRef = refSchema.safeParse(ref);
+  if (!safeRef.success) redirect('/aprobar/no-existe');
+  const path = `/aprobar/${safeRef.data}`;
+  const res = await withDemoState(async () => getOrchestrator().resendCode(safeRef.data));
+  revalidatePath(path);
+  if (res.ok) redirect(`${path}?resent=${res.left}`);
+  const text =
+    res.reason === 'limit'
+      ? 'Ya reenviamos el código 3 veces. Usa el último que te llegó o cancela y vuelve a empezar.'
+      : 'Esta operación ya no espera un código.';
+  redirect(`${path}?error=${encodeURIComponent(text)}`);
+}
+
+// "Cancelar operación": Laura se arrepiente antes de poner el código. No se mueve plata y el chat lo cuenta.
+export async function cancelAction(ref: string): Promise<void> {
+  const safeRef = refSchema.safeParse(ref);
+  if (!safeRef.success) redirect('/aprobar/no-existe');
+  const path = `/aprobar/${safeRef.data}`;
+  const res = await withDemoState(async () => {
+    const r = getOrchestrator().cancelOperation(safeRef.data);
+    if (r.ok) {
+      await getNotifier()
+        .notify(
+          r.proposal.userId,
+          `Cancelaste la operación de ${formatMoney(r.proposal.amount)}. No se movió nada de tu plata.`,
+        )
+        .catch(() => undefined);
+    }
+    return r;
+  });
+  revalidatePath(path);
+  if (!res.ok) {
+    const text = res.reason === 'expired' ? REASONS.expired : REASONS.already_done;
+    redirect(`${path}?error=${encodeURIComponent(text)}`);
+  }
+  redirect(path);
 }

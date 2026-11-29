@@ -56,7 +56,8 @@ export type OpStatus =
 // Transiciones permitidas. Cualquier otra se ignora.
 export const ALLOWED_TRANSITIONS: Record<OpStatus, readonly OpStatus[]> = {
   proposed: ['awaiting_approval', 'rejected', 'expired', 'blocked'],
-  awaiting_approval: ['pending', 'expired'],
+  // 'rejected' desde aquí = Laura cancela la operación antes de poner el código (/aprobar)
+  awaiting_approval: ['pending', 'expired', 'rejected'],
   pending: ['success', 'failed'],
   success: [],
   failed: [],

@@ -2,13 +2,17 @@
 // Conecta el router con los módulos reales; el router en sí no conoce a Belo.
 import Decimal from 'decimal.js';
 import type { InboundMessage, Proposal } from '@/contratos';
+import { approvalCard, proposalCard } from './card-builders';
+import { setReplyCard } from './card-slot';
 import { explainProposal, type YieldRates } from './explainer';
 import { getNotifier, type NotifyResult } from './notifier';
 import { AGENT_OP_PREFIX, getBelo } from '@/lib/belo';
 import { buildSummary } from '@/lib/engine/summary';
 import { nowIso } from '@/lib/watcher/clock';
 import { lauraSeed } from '@/lib/db/seed-data';
-import { getOrchestrator } from '@/lib/orchestrator';
+import { analyzeInvoice } from '@/lib/invoices';
+import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
+import { describeRules } from '@/lib/rules/describe';
 import { getRules, updateRules } from '@/lib/rules/store';
 import { explainAnswer, explainWhy, reminderSavedText, summaryText } from './explainer';
 import { converse } from './conversation';
@@ -51,7 +55,9 @@ function realDeps(): RouterDeps {
     },
     // Orquestador compartido (issue #7, P2)
     async answerProposal(userId, option) {
-      return explainAnswer(await getOrchestrator().answerProposal(userId, option));
+      const res = await getOrchestrator().answerProposal(userId, option);
+      if (res.kind === 'awaiting_approval') setReplyCard(approvalCard(res.proposal, res.operation));
+      return explainAnswer(res);
     },
     async explainLatest(userId) {
       const p = getOrchestrator().latestProposal(userId);
@@ -72,8 +78,25 @@ function realDeps(): RouterDeps {
     // H-36 (#15): "mándale…" y "divide…". La propuesta va en la respuesta misma del chat, por eso no se
     // llama a announceProposal: si no, Laura la recibiría dos veces por WhatsApp.
     async proposeTransfer(userId, cmd) {
-      return getOrchestrator().proposeTransfer(userId, cmd);
+      const res = await getOrchestrator().proposeTransfer(userId, cmd);
+      if (res.kind === 'proposed') setReplyCard(proposalCard(res.proposal));
+      return res;
     },
+    // "reglas": lo que el agente propone hoy con los números de Laura (la misma lógica de /reglas)
+    async getRulesSummary(userId) {
+      const fx = await getBelo()
+        .getFxRate(userId)
+        .catch(() => null);
+      const orchestrator = getOrchestrator();
+      return describeRules({
+        rules: lauraRules(userId),
+        bills: [...lauraBills(userId), ...orchestrator.customBills(userId)],
+        fx,
+      }).propone;
+    },
+    card: setReplyCard,
+    // Cuentas de cobro pegadas (issue #20): reglas fijas, con IA solo si las reglas no alcanzan
+    analyzeInvoice: (text: string) => analyzeInvoice(text, { llm }),
     ...(llm
       ? {
           interpret: (text: string) => interpret(text, llm),
@@ -146,7 +169,7 @@ export async function announceProposal(p: Proposal): Promise<NotifyResult> {
   } catch {
     rates = undefined; // sin tasas, la plantilla omite esa línea
   }
-  return getNotifier().notify(p.userId, explainProposal(p, rates).short);
+  return getNotifier().notify(p.userId, explainProposal(p, rates).short, proposalCard(p, rates));
 }
 
 /** Responde un mensaje ya normalizado. `msg.from` debe ser el id de usuario (p. ej. LAURA_ID). */

@@ -34,10 +34,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Falta el texto del mensaje.' }, { status: 400 });
   }
   try {
-    const { reply, ids } = await withDemoState(() =>
+    const { reply, ids, card } = await withDemoState(() =>
       processInbound({ channel: 'web', from: LAURA_ID, text: parsed.data.text, at: new Date().toISOString() }),
     );
-    return NextResponse.json({ reply, ids });
+    return NextResponse.json({ reply, ids, ...(card ? { card } : {}) });
   } catch (err) {
     console.error('[api/chat]', err);
     return NextResponse.json({ error: 'No pude responder ahora. Intenta de nuevo.' }, { status: 500 });

@@ -1,0 +1,69 @@
+// Datos del panel que no estaban listos: cuánto de los topes ya se usó, a qué porcentaje va cada meta
+// y cómo se leen las reglas. Solo lectura; no mueve nada. Los topes se calculan igual que el
+// orquestador (lo aprobado y lo que está en camino cuenta; los sobres virtuales no).
+import Decimal from 'decimal.js';
+import type { OpStatus, Rule } from '@/contratos';
+import { capLimitsFromRules, sumMoved, type MovedItem } from '@/lib/engine/caps';
+import { toDecimal } from '@/lib/engine/money';
+import type { LogEntry } from './bitacora';
+
+const COUNTS_AGAINST_CAPS: readonly OpStatus[] = ['awaiting_approval', 'pending', 'success'];
+
+export type CapUsage = { limit: string; used: string; percent: number };
+
+export function capsUsage(rules: readonly Rule[], log: readonly LogEntry[], now: string): { daily: CapUsage; monthly: CapUsage } {
+  const limits = capLimitsFromRules(rules);
+  const items: MovedItem[] = log
+    .filter(({ proposal, operation }) => operation && COUNTS_AGAINST_CAPS.includes(operation.status) && proposal.action !== 'envelope_only')
+    .map(({ proposal, operation }) => ({ amount: proposal.amount, at: operation!.updatedAt }));
+  const moved = sumMoved(items, now);
+  const usage = (limit: string, used: string): CapUsage => {
+    const l = toDecimal(limit);
+    const percent = l.lte(0) ? 0 : Decimal.min(100, toDecimal(used).div(l).times(100)).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
+    return { limit, used, percent };
+  };
+  return { daily: usage(limits.daily, moved.today), monthly: usage(limits.monthly, moved.month) };
+}
+
+/** Cuánto falta para la meta, en pesos, nunca negativo. */
+export function remaining(target: string, saved: string): string {
+  return Decimal.max(0, toDecimal(target).minus(toDecimal(saved))).toFixed(2);
+}
+
+/** "0.14" → "14% E.A." (tasa anual efectiva que muestra Belo). */
+export function annualRate(rate: string): string {
+  return `${new Decimal(rate).times(100).toDecimalPlaces(2).toString().replace('.', ',')}% E.A.`;
+}
+
+export type RuleView = { id: string; title: string; detail: string; chips: string[] };
+
+/** Texto de cada regla activa que se puede leer en el panel (los topes salen en su propia tarjeta). */
+export function ruleViews(rules: readonly Rule[], cop: (amount: string) => string): RuleView[] {
+  const views: RuleView[] = [];
+  for (const r of rules) {
+    if (!r.active) continue;
+    if (r.type === 'idle_balance') {
+      views.push({
+        id: r.id,
+        title: `Saldo ocioso: ${r.params.percent}% tras ${r.params.idleHours} h sin movimiento`,
+        detail: `Si el saldo queda quieto ${r.params.idleHours} horas, el agente propone apartar el ${r.params.percent}% de lo que sobra sobre tu colchón. Tú lo apruebas en Belo.`,
+        chips: [`Colchón ${cop(r.params.cushion)}`],
+      });
+    } else if (r.type === 'round_up') {
+      views.push({
+        id: r.id,
+        title: `Redondeo a ${cop(r.params.multiple)}`,
+        detail: `Cada pago se redondea al siguiente múltiplo y la diferencia va a un sobre virtual. Se propone en un lote al día, a las ${r.params.batchAt}.`,
+        chips: ['Sobre virtual'],
+      });
+    } else if (r.type === 'payday') {
+      views.push({
+        id: r.id,
+        title: `Quincena: apartar el ${r.params.percent}% de cada ingreso`,
+        detail: 'Cuando llega un ingreso, el agente propone apartar ese porcentaje.',
+        chips: [],
+      });
+    }
+  }
+  return views;
+}

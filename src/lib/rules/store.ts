@@ -106,3 +106,13 @@ registerDemoPart('rules', {
     globalForRules.rulesOverrides = sanitize(data);
   },
 });
+
+// Configuración del vigía que sale de las reglas activas (horas quieto del saldo ocioso y hora del lote
+// de redondeo). Si la regla está apagada (D15) o no existe, el vigía usa su valor por defecto.
+export function watcherConfigFromRules(userId: string): { idleHours?: string; batchAt?: string } {
+  const rules = getRules(userId).filter((r) => r.active);
+  return {
+    idleHours: rules.find((r) => r.type === 'idle_balance')?.params.idleHours,
+    batchAt: rules.find((r) => r.type === 'round_up')?.params.batchAt,
+  };
+}

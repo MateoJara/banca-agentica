@@ -1,37 +1,54 @@
 // H-20 Pantalla que imita la aprobación de Belo (link + código por correo) para el mock.
-// En Belo real esta pantalla es de Belo; aquí solo existe para la demo.
+// En Belo real esta pantalla es de Belo; aquí solo existe para la demo. Layout de
+// Mockups estilo/aprobar_operaci_n_seguridad_belo.
 import Decimal from 'decimal.js';
 import Link from 'next/link';
+import { RULE_LABEL } from '@/app/panel/bitacora';
+import { Icon } from '@/components/icons';
+import { SiteFooter, SiteNav } from '@/components/Shell';
 import { formatMoney } from '@/lib/agent';
 import { getBelo, getBeloMock } from '@/lib/belo';
 import { compareYields } from '@/lib/engine/yield';
 import { withDemoState } from '@/lib/db/demo-state';
-import { getOrchestrator } from '@/lib/orchestrator';
+import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
 import { nowIso } from '@/lib/watcher/clock';
-import { approveAction } from './actions';
+import { envelopeFor } from '@/lib/engine/goals';
+import { approveAction, cancelAction, resendCodeAction } from './actions';
+import { ApproveForm } from './ApproveForm';
 import { Countdown } from './countdown';
 
 export const dynamic = 'force-dynamic';
 
 const STATUS_TEXT: Record<string, string> = {
-  awaiting_approval: 'Esperando tu aprobación',
+  awaiting_approval: 'En espera',
   pending: 'Procesando',
   success: 'Aprobada y completada',
   failed: 'No se pudo completar',
   expired: 'Vencida',
+  rejected: 'Cancelada',
 };
 
-const btn = 'w-full rounded bg-black px-4 py-3 text-sm font-semibold text-white hover:opacity-90 dark:bg-white dark:text-black';
+function Frame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="belo-sky min-h-dvh font-sans">
+      <div className="px-5 pt-4">
+        <SiteNav />
+      </div>
+      <main className="mx-auto max-w-md px-5 py-10">{children}</main>
+      <SiteFooter />
+    </div>
+  );
+}
 
 export default async function AprobarPage({
   params,
   searchParams,
 }: {
   params: Promise<{ ref: string }>;
-  searchParams: Promise<{ error?: string; ok?: string }>;
+  searchParams: Promise<{ error?: string; ok?: string; resent?: string }>;
 }) {
   const { ref } = await params;
-  const { error } = await searchParams;
+  const { error, resent } = await searchParams;
 
   const view = await withDemoState(async () => {
     const found = getOrchestrator().findByRef(ref);
@@ -46,131 +63,196 @@ export default async function AprobarPage({
       yields: found.proposal.to?.currency === 'USDT' ? compareYields(found.proposal.amount, rates) : null,
       code: found.operation.status === 'awaiting_approval' ? getBeloMock().getApprovalCode(ref) : undefined,
       secondsLeft: Math.max(0, Math.floor((Date.parse(found.proposal.expiresAt) - Date.parse(nowIso())) / 1000)),
+      // Sobre o meta al que va lo apartado (D12), si la propuesta lo tiene
+      envelope:
+        found.proposal.action === 'transfer_belotag'
+          ? undefined
+          : envelopeFor(found.proposal, getOrchestrator().envelopes(found.proposal.userId))?.name,
     };
   });
 
   if (!view) {
     return (
-      <main className="mx-auto max-w-md space-y-4 p-6 font-sans">
-        <h1 className="text-xl font-semibold">Aprobación no encontrada</h1>
-        <p className="text-sm opacity-80">El link no existe o ya se reinició la demo. No se movió nada.</p>
-        <Link href="/chat" className="text-sm underline">
-          Volver al chat
-        </Link>
-      </main>
+      <Frame>
+        <div className="belo-card space-y-4 p-8 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-belo-violet-soft text-belo-violet">
+            <Icon name="lock" size={26} />
+          </span>
+          <h1 className="belo-display text-4xl">Aprobación no encontrada</h1>
+          <p className="text-sm text-belo-muted">El link no existe o ya se reinició la demo. No se movió nada.</p>
+          <Link href="/chat" className="belo-btn belo-btn-primary">
+            Volver al chat
+          </Link>
+        </div>
+      </Frame>
     );
   }
 
-  const { operation, proposal, code, secondsLeft, yields } = view;
+  const { operation, proposal, code, secondsLeft, yields, envelope } = view;
   const pct = (rate: string) => `${new Decimal(rate).times(100).toFixed().replace('.', ',')}%`;
   const waiting = operation.status === 'awaiting_approval' && secondsLeft > 0;
   const destino =
     proposal.action === 'transfer_belotag'
       ? `a ${proposal.to?.belotag ?? 'otro belotag'}`
       : `a ${proposal.to?.currency === 'USDT' ? 'dólares digitales (USDT)' : 'pesos digitales (COLt)'}`;
+  const cushion = lauraRules(proposal.userId).find((r) => r.type === 'idle_balance' && r.active)?.params.cushion;
+  const done = operation.status === 'success';
+  const cancelled = operation.status === 'rejected';
 
   return (
-    <main className="mx-auto max-w-md space-y-5 p-6 font-sans">
-      <header>
-        <p className="text-xs uppercase tracking-wide opacity-60">Belo · simulado para la demo</p>
-        <h1 className="text-2xl font-semibold">Aprobar operación</h1>
-      </header>
+    <Frame>
+      <div className="belo-card p-7">
+        <div className="text-center">
+          <span className="relative mx-auto grid size-16 place-items-center rounded-2xl bg-belo-violet text-white">
+            <Icon name="lock" size={28} />
+            <span className="absolute -bottom-1.5 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-white bg-belo-mint text-belo-ink">
+              <Icon name="check" size={12} />
+            </span>
+          </span>
+          <p className="belo-label mt-4 text-belo-muted">Belo · simulado para la demo</p>
+          <h1 className="belo-display mt-1 text-5xl">Aprobar operación</h1>
+          <p className="mt-1 text-sm text-belo-muted">
+            Confirmación de seguridad <span className="font-mono">#{operation.beloRef}</span>
+          </p>
+          {waiting && (
+            <span className="belo-chip belo-chip-warn mt-3 !px-3 !py-1.5 !text-xs">
+              <Icon name="clock" size={14} /> Expira en <Countdown secondsLeft={secondsLeft} />
+            </span>
+          )}
+        </div>
 
-      <section className="space-y-2 rounded border p-4" aria-label="Detalle de la operación">
-        <p className="text-3xl font-semibold">{formatMoney(proposal.amount)}</p>
-        <p className="text-sm">Pasar {destino}</p>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-          <dt className="opacity-60">Te quedarían</dt>
-          {/* D15: en una conversión desde dólares lo que queda es en USDT */}
-          <dd>
-            {formatMoney(proposal.balanceAfter)}
-            {proposal.balanceAfter.currency === 'COLt' ? ' en pesos' : ''}
-          </dd>
-          <dt className="opacity-60">Cuenta</dt>
-          <dd className="break-words">{proposal.calculation}</dd>
-          <dt className="opacity-60">Estado</dt>
-          <dd data-testid="status">{STATUS_TEXT[operation.status] ?? operation.status}</dd>
-          <dt className="opacity-60">Referencia</dt>
-          <dd className="font-mono">{operation.beloRef}</dd>
-        </dl>
-      </section>
-
-      {yields && (
-        <section className="space-y-2 rounded border p-4 text-sm" aria-label="Pesos o dólares">
-          <h2 className="font-semibold">Pesos o dólares: cuánto rendiría en un año</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded border p-2">
-              <p className="opacity-60">Si se queda en pesos (COLt, {pct(yields.colt.rate)})</p>
-              <p className="text-lg font-semibold">{formatMoney({ amount: yields.colt.yearly, currency: 'COLt' })}</p>
-            </div>
-            <div className="rounded border p-2">
-              <p className="opacity-60">Si pasa a dólares (USDT, {pct(yields.usdt.rate)})</p>
-              <p className="text-lg font-semibold">{formatMoney({ amount: yields.usdt.yearly, currency: 'COLt' })}</p>
-            </div>
+        <section className="mt-6 rounded-2xl border bg-belo-canvas p-5" aria-label="Detalle de la operación">
+          <div className="flex items-center justify-between gap-2">
+            <span className="belo-chip">
+              {proposal.action === 'transfer_belotag' ? 'Envío por belotag' : 'Apartado de ahorro · conversión'}
+            </span>
+            <span
+              className={`belo-chip ${done ? 'belo-chip-mint' : operation.status === 'failed' || operation.status === 'expired' || cancelled ? 'belo-chip-error' : 'belo-chip-warn'}`}
+              data-testid="status"
+            >
+              {STATUS_TEXT[operation.status] ?? operation.status}
+            </span>
           </div>
-          <p className="opacity-80">
-            {yields.higher === 'COLt'
-              ? `En pesos rinde ${formatMoney({ amount: yields.difference, currency: 'COLt' })} más al año. En dólares rinde menos, pero ese ahorro no pierde valor si el peso baja.`
-              : 'Con las tasas de hoy, en dólares rinde igual o más, y además no pierde valor si el peso baja.'}{' '}
-            Cuenta con la tasa de hoy; las tasas cambian.
+          <p className="mt-4 text-center text-5xl font-extrabold tracking-tight">{formatMoney(proposal.amount)}</p>
+          <p className="mt-1 text-center text-sm text-belo-muted">Pasar {destino}</p>
+
+          <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 border-t pt-4 text-sm">
+            <dt className="text-belo-muted">Regla activada</dt>
+            <dd className="text-right font-semibold">{RULE_LABEL[proposal.ruleType]}</dd>
+            {envelope && (
+              <>
+                <dt className="text-belo-muted">Sobre</dt>
+                <dd className="text-right font-semibold">{envelope}</dd>
+              </>
+            )}
+            <dt className="text-belo-muted">Cuenta</dt>
+            <dd className="break-words text-right font-mono text-xs">{proposal.calculation}</dd>
+            {cushion && proposal.ruleType === 'idle_balance' && (
+              <>
+                <dt className="text-belo-muted">Colchón protegido</dt>
+                <dd className="text-right font-semibold text-belo-mint-ink">
+                  {formatMoney({ amount: cushion, currency: 'COLt' })} intacto
+                </dd>
+              </>
+            )}
+            <dt className="text-belo-muted">Referencia</dt>
+            <dd className="text-right font-mono">{operation.beloRef}</dd>
+          </dl>
+          <p className="mt-4 flex items-baseline justify-between gap-3 border-t pt-4">
+            <span className="text-sm font-semibold">Saldo final tras la operación</span>
+            <span className="text-2xl font-extrabold">{formatMoney(proposal.balanceAfter)}</span>
           </p>
         </section>
-      )}
 
-      {error && (
-        <p role="alert" className="rounded border border-red-500 bg-red-500/10 p-3 text-sm">
-          {error}
-        </p>
-      )}
-
-      {operation.status === 'success' && (
-        <p role="status" className="rounded border border-green-600 bg-green-600/10 p-3 text-sm">
-          Listo. La operación se completó y te avisamos en el chat con tu saldo final.
-        </p>
-      )}
-
-      {waiting && (
-        <>
-          <form action={approveAction.bind(null, operation.beloRef)} className="space-y-3">
-            <label htmlFor="code" className="block text-sm font-medium">
-              Código de 6 dígitos que te llegó al correo
-            </label>
-            <input
-              id="code"
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="\d{6}"
-              maxLength={6}
-              required
-              className="w-full rounded border bg-transparent px-3 py-3 font-mono text-lg tracking-widest"
-            />
-            <button type="submit" className={btn}>
-              Aprobar
-            </button>
-            <p className="text-xs opacity-70">
-              Vence en <Countdown secondsLeft={secondsLeft} />. Escribe el código solo aquí, nunca en el chat.
+        {yields && (
+          <section className="mt-4 space-y-3 rounded-2xl border p-4 text-sm" aria-label="Pesos o dólares">
+            <h2 className="font-bold">Pesos o dólares: cuánto rendiría en un año</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border p-3">
+                <p className="text-xs text-belo-muted">Si se queda en pesos (COLt, {pct(yields.colt.rate)})</p>
+                <p className="mt-1 text-lg font-extrabold">
+                  {formatMoney({ amount: yields.colt.yearly, currency: 'COLt' })}
+                </p>
+              </div>
+              <div className="rounded-xl border p-3">
+                <p className="text-xs text-belo-muted">Si pasa a dólares (USDT, {pct(yields.usdt.rate)})</p>
+                <p className="mt-1 text-lg font-extrabold">
+                  {formatMoney({ amount: yields.usdt.yearly, currency: 'COLt' })}
+                </p>
+              </div>
+            </div>
+            <p className="text-belo-muted">
+              {yields.higher === 'COLt'
+                ? `En pesos rinde ${formatMoney({ amount: yields.difference, currency: 'COLt' })} más al año. En dólares rinde menos, pero ese ahorro no pierde valor si el peso baja.`
+                : 'Con las tasas de hoy, en dólares rinde igual o más, y además no pierde valor si el peso baja.'}{' '}
+              Cuenta con la tasa de hoy; las tasas cambian.
             </p>
-          </form>
+          </section>
+        )}
 
-          {code && (
-            <aside className="rounded border border-dashed p-3 text-sm" aria-label="Correo simulado">
-              <p className="text-xs uppercase tracking-wide opacity-60">Correo de Belo (simulado)</p>
-              <p>
-                Tu código de aprobación es <span className="font-mono font-semibold">{code}</span>
-              </p>
-            </aside>
-          )}
-        </>
-      )}
+        {error && (
+          <p role="alert" className="mt-4 rounded-2xl border border-belo-error/40 bg-belo-error/10 p-3 text-sm text-belo-error">
+            {error}
+          </p>
+        )}
 
-      {!waiting && operation.status === 'awaiting_approval' && (
-        <p className="text-sm">Esta aprobación venció. No se movió nada.</p>
-      )}
+        {resent !== undefined && waiting && (
+          <p role="status" className="mt-4 rounded-2xl bg-belo-violet-soft p-3 text-sm">
+            Te enviamos un código nuevo; el anterior ya no sirve.{' '}
+            {Number(resent) > 0 ? `Te quedan ${resent} reenvíos.` : 'Ya no te quedan reenvíos.'}
+          </p>
+        )}
 
-      <Link href="/chat" className="block text-center text-sm underline">
-        Volver al chat
-      </Link>
-    </main>
+        {cancelled && (
+          <p role="status" className="mt-4 rounded-2xl bg-belo-error/10 p-4 text-sm font-medium text-belo-error">
+            Cancelaste esta operación. No se movió nada de tu plata.
+          </p>
+        )}
+
+        {done && (
+          <p role="status" className="mt-4 rounded-2xl bg-belo-mint-soft p-4 text-sm font-medium text-belo-mint-ink">
+            Listo. La operación se completó y te avisamos en el chat con tu saldo final.
+          </p>
+        )}
+
+        {waiting && (
+          <div className="mt-6 space-y-4">
+            <ApproveForm action={approveAction.bind(null, operation.beloRef)} />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <form action={resendCodeAction.bind(null, operation.beloRef)}>
+                <button type="submit" className="font-semibold text-belo-violet underline-offset-2 hover:underline">
+                  ¿No te llegó? Reenviar código
+                </button>
+              </form>
+              <form action={cancelAction.bind(null, operation.beloRef)}>
+                <button type="submit" className="font-semibold text-belo-error underline-offset-2 hover:underline">
+                  Cancelar operación
+                </button>
+              </form>
+            </div>
+            {code && (
+              <aside className="rounded-2xl border border-dashed p-3 text-sm" aria-label="Correo simulado">
+                <p className="belo-label text-belo-muted">Correo de Belo (simulado)</p>
+                <p className="mt-1">
+                  Tu código de aprobación es <span className="font-mono font-bold">{code}</span>
+                </p>
+              </aside>
+            )}
+            <p className="flex gap-2 rounded-2xl bg-belo-violet-soft p-3 text-xs text-belo-muted">
+              <Icon name="shield" size={16} className="shrink-0 text-belo-violet" />
+              El asistente nunca ve este código: escríbelo solo aquí, nunca en el chat. Solo tú autorizas movimientos.
+            </p>
+          </div>
+        )}
+
+        {!waiting && operation.status === 'awaiting_approval' && (
+          <p className="mt-4 text-sm">Esta aprobación venció. No se movió nada.</p>
+        )}
+
+        <Link href="/chat" className="belo-btn belo-btn-ghost mt-5 w-full">
+          Volver al chat
+        </Link>
+      </div>
+    </Frame>
   );
 }

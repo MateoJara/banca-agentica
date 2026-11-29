@@ -5,6 +5,8 @@
 import type { Proposal, Rule, WatchEvent } from '@/contratos';
 import { getBelo, type BeloClient, type Tx } from '@/lib/belo';
 import { announceProposal, billNoticeText, explainResult, formatMoney, getNotifier, summaryFor } from '@/lib/agent';
+import type { ChatCard } from '@/lib/agent/cards';
+import { reminderCard } from '@/lib/agent/card-builders';
 import { evaluateIdleBalance, type ProposalDraft } from '@/lib/engine/idle-balance';
 import Decimal from 'decimal.js';
 import { dueNotices, evaluateBillReminders, type Bill } from '@/lib/engine/bills';
@@ -23,7 +25,7 @@ export type PipelineDeps = {
   rules: (userId: string) => Rule[];
   now: () => string;
   announce: (p: Proposal) => Promise<unknown>;
-  notify: (userId: string, text: string) => Promise<unknown>;
+  notify: (userId: string, text: string, card?: ChatCard) => Promise<unknown>;
   bills?: (userId: string) => Bill[]; // pagos fijos (D15); sin ellos no hay recordatorios
   summary?: (userId: string) => Promise<string>; // resumen de la quincena (D15)
 };
@@ -193,7 +195,7 @@ export async function processWatchEvents(
   const due = orchestrator.tick(userId);
   for (const { proposal, minutesLeft } of due.reminders) {
     result.reminded.push(proposal);
-    await deps.notify(userId, reminderText(proposal, minutesLeft)).catch((e) => result.errors.push(`aviso: ${messageOf(e)}`));
+    await deps.notify(userId, reminderText(proposal, minutesLeft), reminderCard(proposal, minutesLeft)).catch((e) => result.errors.push(`aviso: ${messageOf(e)}`));
   }
   for (const proposal of due.expired) {
     result.expired.push(proposal);
@@ -213,7 +215,7 @@ export function runPipeline(userId: string, events: readonly WatchEvent[]): Prom
     rules: lauraRules,
     now: nowIso,
     announce: announceProposal,
-    notify: (uid, text) => getNotifier().notify(uid, text),
+    notify: (uid, text, card) => getNotifier().notify(uid, text, card),
     bills: (uid) => [...lauraBills(uid), ...getOrchestrator().customBills(uid)],
     summary: summaryFor,
   });

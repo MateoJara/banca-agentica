@@ -14,7 +14,11 @@ export type {
   AnswerResult,
   ApprovalResult,
   ApproveResult,
+  CancelResult,
+  GoalResult,
   MockApprover,
+  MoveResult,
+  ResendResult,
   TransferCommand,
   TransferResult,
 } from './orchestrator';
@@ -23,6 +27,8 @@ export type {
 // pasa dentro de Belo y el orquestador solo consulta el estado con getTransaction.
 const mockApprover: MockApprover = {
   approve: (ref: string, code: string): Promise<ApproveResult> => getBeloMock().approve(ref, code),
+  resend: (ref: string) => getBeloMock().resendApprovalCode(ref),
+  cancel: (ref: string) => getBeloMock().cancel(ref),
 };
 
 type Shared = { orchestrator?: Orchestrator; store?: MemoryStore };

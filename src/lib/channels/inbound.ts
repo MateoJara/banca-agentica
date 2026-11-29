@@ -7,6 +7,8 @@
 // Debe llamarse dentro de withDemoState.
 import type { InboundMessage, WatchEvent } from '@/contratos';
 import { getNotifier, replyTo } from '@/lib/agent';
+import type { ChatCard } from '@/lib/agent/cards';
+import { withReplyCard } from '@/lib/agent/card-slot';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
 import { runWatcher } from '@/lib/watcher';
 
@@ -15,18 +17,18 @@ export type InboundDeps = {
   pipeline: (userId: string, events: readonly WatchEvent[]) => Promise<unknown>;
   reply: (msg: InboundMessage) => Promise<string>;
   /** Guarda un mensaje en la conversación; devuelve su id. */
-  record: (userId: string, from: 'laura' | 'agente', text: string) => number;
+  record: (userId: string, from: 'laura' | 'agente', text: string, card?: ChatCard) => number;
 };
 
 const realDeps: InboundDeps = {
   watch: runWatcher,
   pipeline: runPipeline,
   reply: replyTo,
-  record: (userId, from, text) => getNotifier().record(userId, from, text),
+  record: (userId, from, text, card) => getNotifier().record(userId, from, text, card),
 };
 
 /** La respuesta y los ids de la conversación (mensaje de Laura, respuesta) para que el chat no los repita. */
-export type InboundResult = { reply: string; ids: number[] };
+export type InboundResult = { reply: string; ids: number[]; card?: ChatCard };
 
 export async function processInbound(msg: InboundMessage, deps: InboundDeps = realDeps): Promise<InboundResult> {
   const ids: number[] = [];
@@ -39,7 +41,8 @@ export async function processInbound(msg: InboundMessage, deps: InboundDeps = re
   } catch (err) {
     console.error('[inbound] el vigía o el pipeline fallaron; se responde igual', err);
   }
-  const reply = await deps.reply(msg);
-  ids.push(deps.record(msg.from, 'agente', reply));
-  return { reply, ids };
+  // Si la respuesta lleva tarjeta (propuesta, aprobación, resumen), el chat web la dibuja; WhatsApp solo recibe el texto
+  const { result: reply, card } = await withReplyCard(() => deps.reply(msg));
+  ids.push(deps.record(msg.from, 'agente', reply, card));
+  return { reply, ids, ...(card ? { card } : {}) };
 }

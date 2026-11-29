@@ -5,9 +5,17 @@ import type { Balance, BeloClient, Contact, Tx } from '@/lib/belo';
 import { parseNewBill, type Bill } from '@/lib/engine/bills';
 import { buildSendDraft, buildSplitDraft, resolveContact } from '@/lib/engine/transfers';
 import { applyCaps, capLimitsFromRules, capRoom, copValue, sumMoved, type MovedItem } from '@/lib/engine/caps';
-import { creditEnvelope, envelopeFor, goalsProgress, type Envelope, type GoalProgress } from '@/lib/engine/goals';
+import {
+  creditEnvelope,
+  envelopeFor,
+  goalInputSchema,
+  goalsProgress,
+  isPositiveAmount,
+  type Envelope,
+  type GoalProgress,
+} from '@/lib/engine/goals';
 import type { ProposalDraft } from '@/lib/engine/idle-balance';
-import { toDecimal } from '@/lib/engine/money';
+import { toAmountText, toDecimal } from '@/lib/engine/money';
 import { canTransition, transition } from './state-machine';
 import type { OrchestratorStore } from './store';
 
@@ -25,8 +33,13 @@ export type TickResult = {
 export type ApproveResult =
   | { ok: true; tx: Tx }
   | { ok: false; reason: 'bad_code' | 'expired' | 'not_found' | 'already_done' };
+export type ResendResult =
+  | { ok: true; code: string; left: number }
+  | { ok: false; reason: 'not_found' | 'already_done' | 'limit' };
 export interface MockApprover {
   approve(ref: string, code: string): Promise<ApproveResult>;
+  resend?(ref: string): ResendResult; // "Reenviar código"
+  cancel?(ref: string): { ok: boolean }; // "Cancelar operación"
 }
 
 export type OrchestratorDeps = {
@@ -61,6 +74,13 @@ export type TransferResult =
   | { kind: 'duplicate' } // mismo pedido en el mismo minuto
   | { kind: 'capped'; room: string } // los topes no dejan espacio
   | { kind: 'invalid'; reason: string }; // p. ej. "divide entre 1" o un total en cero
+
+export type CancelResult =
+  | { ok: true; operation: Operation; proposal: Proposal }
+  | { ok: false; reason: 'not_found' | 'already_done' | 'expired' };
+
+export type GoalResult = { ok: true; goal: Envelope } | { ok: false; error: string };
+export type MoveResult = { ok: true; envelopes: Envelope[] } | { ok: false; error: string };
 
 export type ApprovalResult =
   | { ok: true; operation: Operation; proposal: Proposal; balances: Balance[] }
@@ -192,6 +212,135 @@ export class Orchestrator {
   // Para el comando "metas": nombre, ahorrado, objetivo y porcentaje de cada meta
   getGoals(userId: string): GoalProgress[] {
     return goalsProgress(this.envelopes(userId));
+  }
+
+  // Panel: "Rechazar" en una fila de la bitácora. A diferencia de answerProposal(3), rechaza la
+  // propuesta que se eligió, no la más reciente.
+  rejectProposal(userId: string, proposalId: string): { ok: true; proposal: Proposal } | { ok: false; reason: string } {
+    const { store } = this.deps;
+    const p = store.getProposal(proposalId);
+    if (!p || p.userId !== userId) return { ok: false, reason: 'No encontré esa propuesta' };
+    if (p.status !== 'proposed') return { ok: false, reason: 'Esa propuesta ya no está esperando respuesta' };
+    if (this.isExpired(p)) {
+      store.updateProposal(advance(p, 'expired'));
+      return { ok: false, reason: 'Esa propuesta ya venció' };
+    }
+    const rejected = advance(p, 'rejected');
+    store.updateProposal(rejected);
+    return { ok: true, proposal: rejected };
+  }
+
+  // Panel: "Nueva meta". Un sobre de tipo meta con objetivo y fecha estimada opcional.
+  createGoal(userId: string, input: unknown): GoalResult {
+    const parsed = goalInputSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
+    const { name, target, deadline } = parsed.data;
+    const list = this.envelopes(userId);
+    if (list.some((e) => e.name.toLowerCase() === name.toLowerCase())) {
+      return { ok: false, error: `Ya tienes un sobre que se llama ${name}` };
+    }
+    if (deadline && Date.parse(`${deadline}T23:59:59-05:00`) <= this.nowMs()) {
+      return { ok: false, error: 'La fecha estimada ya pasó' };
+    }
+    const goal: Envelope = {
+      id: this.deps.store.nextId('env'),
+      name,
+      kind: 'goal',
+      target: toAmountText(toDecimal(target)),
+      balance: '0.00',
+      currency: 'COLt',
+      ...(deadline ? { deadline } : {}),
+    };
+    this.deps.store.setEnvelopes(userId, [...list, goal]);
+    return { ok: true, goal };
+  }
+
+  // Panel: "Transferir al viaje". Mueve plata virtual entre sobres (D12): no toca Belo, no pasa por
+  // /aprobar ni cuenta contra los topes. Queda en la bitácora como un pedido de Laura ya hecho.
+  async moveBetweenEnvelopes(
+    userId: string,
+    move: { fromId: string; toId: string; amount?: string },
+  ): Promise<MoveResult> {
+    const { store, belo } = this.deps;
+    const list = this.envelopes(userId);
+    const from = list.find((e) => e.id === move.fromId);
+    const to = list.find((e) => e.id === move.toId);
+    if (!from || !to) return { ok: false, error: 'No encontré ese sobre' };
+    if (from.id === to.id) return { ok: false, error: 'Elige dos sobres distintos' };
+    if (from.currency !== to.currency) return { ok: false, error: 'Los sobres están en monedas distintas' };
+    if (move.amount !== undefined && !isPositiveAmount(move.amount)) {
+      return { ok: false, error: 'El monto debe ser mayor que cero, con máximo 2 decimales' };
+    }
+    const amount = move.amount === undefined ? toDecimal(from.balance) : toDecimal(move.amount);
+    if (amount.lte(0)) return { ok: false, error: `El sobre ${from.name} no tiene plata para mover` };
+    if (amount.gt(toDecimal(from.balance))) {
+      return { ok: false, error: `El sobre ${from.name} no tiene tanto: solo hay ${from.balance}` };
+    }
+
+    const balances = await belo.getBalances(userId).catch(() => []);
+    const account = balances.find((b) => b.currency === from.currency)?.available ?? '0.00';
+    const text = toAmountText(amount);
+    const proposalId = store.nextId('prop');
+    const now = this.deps.now();
+    const proposal: Proposal = {
+      id: proposalId,
+      userId,
+      ruleType: 'manual_transfer',
+      action: 'envelope_only',
+      amount: { amount: text, currency: from.currency },
+      to: { envelopeId: to.id },
+      inputs: { desde: from.name, hacia: to.name },
+      calculation: `Sobre ${from.name} → sobre ${to.name}: ${text}`,
+      balanceAfter: { amount: account, currency: from.currency }, // la cuenta no cambia: es un movimiento virtual
+      idemKey: `${userId}:envelope_move:${proposalId}`,
+      status: 'success',
+      expiresAt: now,
+    };
+    if (!store.insertProposal(proposal)) return { ok: false, error: 'No se pudo registrar el movimiento' };
+    store.insertOperation({
+      id: store.nextId('op'),
+      proposalId,
+      beloRef: `sobre-${proposalId}`,
+      approvalUrl: '',
+      status: 'success',
+      updatedAt: now,
+    });
+    const updated = list.map((e) =>
+      e.id === from.id
+        ? { ...e, balance: toAmountText(toDecimal(e.balance).minus(amount)) }
+        : e.id === to.id
+          ? { ...e, balance: toAmountText(toDecimal(e.balance).plus(amount)) }
+          : e,
+    );
+    store.setEnvelopes(userId, updated);
+    return { ok: true, envelopes: updated };
+  }
+
+  // /aprobar: "Reenviar código". Belo manda uno nuevo al correo y el anterior deja de servir.
+  resendCode(beloRef: string): ResendResult {
+    const op = this.deps.store.getOperationByRef(beloRef);
+    if (!op) return { ok: false, reason: 'not_found' };
+    if (op.status !== 'awaiting_approval') return { ok: false, reason: 'already_done' };
+    const proposal = this.deps.store.getProposal(op.proposalId);
+    if (!proposal || this.isExpired(proposal)) return { ok: false, reason: 'already_done' };
+    return this.deps.approver.resend?.(beloRef) ?? { ok: false, reason: 'not_found' };
+  }
+
+  // /aprobar: "Cancelar operación". Antes del código: no se movió plata, queda como rechazada.
+  cancelOperation(beloRef: string): CancelResult {
+    const { store, approver } = this.deps;
+    const op = store.getOperationByRef(beloRef);
+    if (!op) return { ok: false, reason: 'not_found' };
+    if (op.status !== 'awaiting_approval') return { ok: false, reason: 'already_done' };
+    const proposal = store.getProposal(op.proposalId);
+    if (!proposal) return { ok: false, reason: 'not_found' };
+    if (this.isExpired(proposal)) {
+      this.applyStatus(op, 'expired');
+      return { ok: false, reason: 'expired' };
+    }
+    approver.cancel?.(beloRef);
+    const operation = this.applyStatus(op, 'rejected');
+    return { ok: true, operation, proposal: store.getProposal(op.proposalId)! };
   }
 
   // Cuando una operación termina en success, lo apartado se suma a su sobre

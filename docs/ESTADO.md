@@ -4,7 +4,7 @@ Lo lleva P4 (Scrum Master). Se actualiza en cada punto de control y en el mismo 
 cambio que altere lo que hace la demo. El estado de cada historia vive en `docs/BACKLOG.md`; aquí va
 solo lo que se puede mostrar hoy.
 
-**Última actualización:** sáb 28 nov, 8:35 p.m. · Sprint actual: **S2 Día de Laura** (7:30 a 11:30 p.m.)
+**Última actualización:** sáb 28 nov, 11:00 p.m. (P3 integró su rama con `main` a las 42e6e07) · Sprint actual: **S2 Día de Laura** (7:30 a 11:30 p.m.)
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
@@ -17,6 +17,33 @@ aprobación en `/aprobar` con código, resultado y meta avanzando. WhatsApp sin 
 
 **S0 cumplido.** En Vercel, "saldo" en `/api/chat` responde $1.450.000 y 120,50 USDT, y `/`, `/chat`
 y `/panel` cargan (probado sáb 3:00 p.m.).
+
+## Rama `integracion-diseno` (P3, todavía sin unir a `main`)
+Une el rediseño visual y los extras de interfaz de P3 con `main` hasta el commit 42e6e07 (D15 a D17).
+**590 pruebas en verde, lint y tipos limpios**, y recorrido en local el guion nuevo: Reiniciar → ingreso de
+USD 1.800 → propuesta en el chat con tarjeta → "sí, adelante" → `/aprobar` en dólares con código →
+aprobada. Respaldos antes de unir: etiquetas `respaldo/*`. Para volver atrás: `git switch main`.
+- Estilo de `Mockups estilo/` con la identidad de belo.app/co (D18) en inicio, panel, chat, `/aprobar`,
+  `/reglas` e `/historial`, sobre la lógica de D15 a D17 sin cambiarla. `/perfiles` (P2) sigue con su estilo simple.
+- Metas nuevas con fecha y aporte semanal sugerido, y mover de un sobre a una meta (virtual, sin Belo).
+- `/historial` con filtros y exportar CSV; Rechazar en la bitácora; campana con las propuestas pendientes.
+- `/aprobar`: Reenviar código (máximo 3, el anterior deja de servir) y Cancelar operación. **Cambia el
+  contrato** (`awaiting_approval → rejected`): falta el issue con etiqueta `contrato` para P1.
+- Chat web con tarjetas (saldo, propuesta, aprobación, aviso de vencimiento); el texto de WhatsApp no
+  cambia. Comando "reglas" con las frases de `describeRules`. Facturas pegadas en el chat (#20).
+- Voz en el chat web (Web Speech API, gratis): dictar sin enviar solo y leer en voz alta con la mejor voz
+  en español, cifras dichas en palabras y velocidad ajustable. El código de aprobación nunca va por voz.
+  En el equipo de Daniel no hay voz de es-CO instalada; con una voz colombiana del sistema o en Edge se usa sola.
+- `/reglas` (P2) conserva su lógica y textos; se le suman los campos de saldo ocioso y redondeo (apagados) y el
+  estilo Belo. No hay interruptor de pausa de reglas (D17).
+- Ajustes de diseño del 28 nov, 11:30 p.m.: Metas pasa a su propia página (`/metas`) y el panel deja un resumen;
+  se quitó el rótulo "Modo demostración"; los controles del panel quedan en tres tarjetas (reloj, simular un
+  movimiento, dólar); el chat tiene botón propio en la barra y un botón flotante "Hablar con el agente" en todas
+  las pantallas menos `/chat` y `/aprobar`.
+- Animaciones suaves solo con CSS (entrada de títulos y tarjetas, barras que se llenan, brillo del encabezado, mensajes del chat, botón flotante); se apagan si el sistema pide menos movimiento.
+- Se quitaron la proyección de saldo ocioso y el texto de esa historia del panel (regla apagada por D15).
+- Pendiente antes de unir a `main`: avisar a P1 (contratos), P2 (`orchestrator`, `/reglas`, `lib/rules`) y P4
+  (`/panel`, `/aprobar`, `docs/ESTADO.md`); probar con Supabase real y `DEMO_PER_SESSION=1`.
 
 ## Qué funciona hoy (en `main`, 379 pruebas en verde)
 - Esqueleto Next.js desplegado en Vercel (H-01, P1).
@@ -95,7 +122,7 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 |---|---|
 | P1 Mateo | H-04 clip real en Belo; `BELO_MCP_TOKEN` en Vercel |
 | P2 Motor (Jose) | Mejoras aprobadas fuera del alcance (D17): H-70 `/reglas`, H-71 reglas editables, H-72 `/perfiles`, H-73 pruebas de propiedades. Carpetas nuevas, sin tocar el núcleo de D15; ver `docs/MEJORAS-P2.md` |
-| P3 Conversación | Variables de Twilio y Gemini en Vercel, probar WhatsApp en el teléfono; H-34 intérprete IA; #5 |
+| P3 Conversación | Variables de Twilio y Gemini en Vercel, probar WhatsApp en el teléfono; H-34 intérprete IA; #5; **integrar la rama `integracion-diseno` (rediseño, tarjetas y voz del chat) a `main`** |
 | P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
 ## Roto o bloqueado

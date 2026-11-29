@@ -39,3 +39,40 @@ export const STATUS_LABEL: Record<OpStatus, string> = {
   rejected: 'Rechazada',
   blocked: 'Bloqueada por tope',
 };
+
+// Exportar a CSV (/historial). Una fila por propuesta. Las celdas que empiezan con = + - @ se
+// prefijan con comilla para que Excel no las lea como fórmulas.
+const csvCell = (value: string): string => {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
+export function toCsv(log: readonly LogEntry[]): string {
+  const rows = [['fecha', 'regla', 'monto', 'moneda', 'estado', 'destino', 'referencia_belo', 'calculo']];
+  for (const { proposal: p, operation: op } of log) {
+    const status = op?.status ?? p.status;
+    rows.push([
+      op?.updatedAt ?? p.expiresAt,
+      RULE_LABEL[p.ruleType],
+      p.amount.amount,
+      p.amount.currency,
+      status === 'rejected' && op ? 'Cancelada' : STATUS_LABEL[status],
+      p.to?.belotag ?? p.to?.currency ?? (p.to?.envelopeId ? 'sobre' : ''),
+      op?.beloRef ?? '',
+      p.calculation,
+    ]);
+  }
+  return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+/** Etiqueta de estado: una propuesta rechazada que ya tenía operación en Belo fue cancelada por Laura. */
+export function statusLabel(status: OpStatus, hasOperation: boolean): string {
+  return status === 'rejected' && hasOperation ? 'Cancelada' : STATUS_LABEL[status];
+}
+
+/** Estados que esperan a Laura o a Belo: lo que cuenta la campana y el filtro "Pendientes". */
+export const PENDING_STATUSES: readonly OpStatus[] = ['proposed', 'awaiting_approval', 'pending'];
+
+export function countPending(log: readonly LogEntry[]): number {
+  return log.filter(({ proposal: p, operation: op }) => PENDING_STATUSES.includes(op?.status ?? p.status)).length;
+}
