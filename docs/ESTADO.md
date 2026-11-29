@@ -37,6 +37,19 @@ tarea, y después revisa "Avisos pendientes para el equipo" (más abajo) por si 
    teléfono, grabar, enviar) y los avisos sin marcar de abajo. Lo más importante: `BELO_MCP_TOKEN` en Vercel
    y decidir si los avisos de WhatsApp salen por Meta o por Twilio.
 
+## Resumen del año en `/resumen` (dom 29 nov, madrugada; P3, rama `feat/dashboard-resumen`)
+Nueva pestaña **Resumen** en la barra (D23), como `Resumen.xlsx`: balance del año y tasa de ahorro, ingresos,
+gastos, lo apartado por el agente y meses sobre el presupuesto (las cifras cuentan hacia arriba al abrir).
+Pestañas Mensual (barras por categoría con la línea del presupuesto y una dona del año), Semanal (las 48
+semanas), Ingresos (por fuente) y Presupuesto (cuánto queda este mes y por día), cada una con su tabla y fila
+de totales, más los últimos movimientos. Hasta el 27 nov es un historial de ejemplo marcado como tal; lo del
+Belo simulado lleva la etiqueta Demo y aparece al momento (por ejemplo, un gasto simulado en el panel).
+**Descargar Excel** trae 6 hojas (Indicadores, Resumen Mensual, Semanal, Ingresos, Presupuesto y Movimientos)
+con fórmulas SUM; **Descargar PDF** trae portada con gráficas y las tablas en 6 páginas. Sin dependencias
+nuevas. Probado en el navegador en escritorio y a 375 px. Ojo: el mock trae "Arriendo habitación" por
+$350.000 (`lib/belo/laura.ts`) además del arriendo del seed por $1.100.000, así que noviembre suma los dos.
+
+
 ## Pulido de interfaz para la demo (dom 29 nov, madrugada; para Daniel)
 Solo presentación, sin cambiar textos del agente ni la lógica. En el chat, la lista baja sola al último
 mensaje sin mover la página, en el celular ocupa la pantalla, el campo no se corta (Enviar queda como

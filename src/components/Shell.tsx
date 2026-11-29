@@ -4,10 +4,11 @@ import { Icon } from './icons';
 
 const REPO_URL = 'https://github.com/MateoJara/banca-agentica';
 
-export type NavKey = 'inicio' | 'panel' | 'metas' | 'reglas' | 'historial' | 'chat';
+export type NavKey = 'inicio' | 'panel' | 'resumen' | 'metas' | 'reglas' | 'historial' | 'chat';
 
 const TABS: { href: string; label: string; key?: NavKey }[] = [
   { href: '/panel', label: 'Panel', key: 'panel' },
+  { href: '/resumen', label: 'Resumen', key: 'resumen' },
   { href: '/metas', label: 'Metas', key: 'metas' },
   { href: '/reglas', label: 'Reglas', key: 'reglas' },
   { href: '/historial', label: 'Historial', key: 'historial' },

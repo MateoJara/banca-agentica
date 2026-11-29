@@ -322,6 +322,34 @@ a.belo-card:hover { transform: translateY(-3px); border-color: rgba(169, 139, 25
 .belo-pop { animation: belo-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .belo-fab { animation: belo-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s backwards, belo-ring 2.6s ease-out 1.6s infinite; }
 
+/* Resumen (/resumen): las barras crecen desde abajo, los arcos de la dona se dibujan y la leyenda entra */
+@keyframes dash-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes dash-draw {
+  from { stroke-dasharray: 0 var(--c); }
+}
+@keyframes dash-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes dash-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash-sheen {
+  0%, 100% { background-position: 100% 100%, 0 0; }
+  50% { background-position: 80% 70%, 0 0; }
+}
+.dash-bar { transform-origin: bottom; animation: dash-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.dash-arc { animation: dash-draw 1s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+.dash-fill { transform-origin: left; animation: dash-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s backwards; }
+.dash-legend { animation: dash-in 0.45s ease-out backwards; }
+.dash-panel { animation: belo-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.dash-line { animation: belo-fade-down 0.5s ease-out 0.6s backwards; }
+.dash-glow { background-size: 160% 160%, 100% 100%; animation: dash-sheen 9s ease-in-out infinite; }
+
 /* Puntos de "escribiendo…" del agente */
 @keyframes belo-typing {
   0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
@@ -334,7 +362,8 @@ a.belo-card:hover { transform: translateY(-3px); border-color: rgba(169, 139, 25
 @media (prefers-reduced-motion: reduce) {
   .belo-typing > span,
   .belo-band, header .belo-display, header .belo-display + p, header .belo-label, nav[aria-label='Principal'],
-  main > div > *, main > .belo-card, .belo-bar > span, .belo-pop, .belo-fab {
+  main > div > *, main > .belo-card, .belo-bar > span, .belo-pop, .belo-fab,
+  .dash-bar, .dash-arc, .dash-fill, .dash-legend, .dash-panel, .dash-line, .dash-glow {
     animation: none !important;
   }
   .belo-card, .belo-feature, .belo-btn { transition: none !important; }
