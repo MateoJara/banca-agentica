@@ -1,4 +1,4 @@
-// Historial de pagos, operaciones del agente y metas en tablas propias (migración 007, D26 y D27). Con Supabase
+// Historial de pagos, operaciones del agente y metas en tablas propias (migración 007, D26 y D28). Con Supabase
 // van a las tablas movimientos, operaciones_agente y metas; sin llaves (local, pruebas) a la memoria del
 // proceso, con la misma interfaz. Montos siempre como string decimal: al leer se piden como texto (::text).
 import type { SupabaseClient } from '@supabase/supabase-js';

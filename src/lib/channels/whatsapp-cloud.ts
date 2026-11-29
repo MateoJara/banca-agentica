@@ -2,7 +2,7 @@
 // - Firma: X-Hub-Signature-256 = "sha256=" + HMAC-SHA256(cuerpo crudo, App Secret).
 // - Entrada: entry[].changes[].value.messages[] (las actualizaciones de estado traen statuses[] y se ignoran).
 // - Salida: POST https://graph.facebook.com/<versión>/<PHONE_NUMBER_ID>/messages con token Bearer.
-// Solo el número vinculado de Laura da órdenes, igual que con Twilio.
+// Solo el número vinculado de Francisco da órdenes, igual que con Twilio.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Channel, InboundMessage } from '@/contratos';
 import { fetchLimited, FileTooBigError, MAX_FILE_BYTES } from '@/lib/agent/invoice-file';
@@ -57,7 +57,7 @@ type CloudMessage = {
   image?: CloudMedia;
 };
 
-/** Archivo que mandó Laura (factura en PDF o foto). Se descarga aparte con downloadMetaMedia. */
+/** Archivo que mandó Francisco (factura en PDF o foto). Se descarga aparte con downloadMetaMedia. */
 export type CloudMediaRef = { mediaId: string; mimeType: string; filename?: string };
 type CloudPayload = {
   object?: string;

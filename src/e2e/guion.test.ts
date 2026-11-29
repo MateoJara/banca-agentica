@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resetDemo } from '@/app/panel/demo';
 import { getNotifier } from '@/lib/agent';
-import { getBelo, getBeloMock, LAURA_ID } from '@/lib/belo';
+import { getBelo, getBeloMock, FRANCISCO_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { memoryStorage, withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
@@ -27,15 +27,15 @@ async function paso<T>(fn: () => Promise<T>): Promise<T> {
   return withDemoState(fn, storage);
 }
 
-// Lo que Laura escribe en el chat web
+// Lo que Francisco escribe en el chat web
 const escribe = (text: string) =>
-  paso(async () => (await processInbound({ channel: 'web', from: LAURA_ID, text, at: new Date().toISOString() })).reply);
+  paso(async () => (await processInbound({ channel: 'web', from: FRANCISCO_ID, text, at: new Date().toISOString() })).reply);
 
-// Todo lo que el agente le ha dicho a Laura (avisos y respuestas)
+// Todo lo que el agente le ha dicho a Francisco (avisos y respuestas)
 const conversacion = () =>
   paso(async () =>
     getNotifier()
-      .list(LAURA_ID)
+      .list(FRANCISCO_ID)
       .filter((m) => m.from === 'agente')
       .map((m) => m.text)
       .join('\n---\n'),
@@ -58,7 +58,7 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
     expect(nombre).toBe(mode === 'mcp' ? 'BeloMcpClient' : 'BeloMock');
   });
 
-  it('C1: "saldo" muestra los saldos iniciales de Laura', async () => {
+  it('C1: "saldo" muestra los saldos iniciales de Francisco', async () => {
     const r = await escribe('saldo');
     expect(r).toContain('$1.450.000');
     expect(r).toContain('120,50');
@@ -79,7 +79,7 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
 
   it('C2a: le llega su pago de USD 1.800 y el agente propone repartirlo', async () => {
     await paso(async () =>
-      runPipeline(LAURA_ID, await simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT', description: 'Pago Northwind' })),
+      runPipeline(FRANCISCO_ID, await simulateTransaction({ kind: 'income', amount: '1800', currency: 'USDT', description: 'Pago Northwind' })),
     );
 
     const chat = await conversacion();
@@ -112,12 +112,12 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
   });
 
   it('C3a: con el dólar apenas sobre el promedio el agente no molesta', async () => {
-    await paso(async () => runPipeline(LAURA_ID, await setDollarRate('4050'))); // 2,5%: menos del 3% de la regla
+    await paso(async () => runPipeline(FRANCISCO_ID, await setDollarRate('4050'))); // 2,5%: menos del 3% de la regla
     expect(await conversacion()).not.toContain('Ojo: el dólar');
   });
 
   it('C3b: el dólar sube a $4.200 y el agente propone cambiar la mitad de lo libre', async () => {
-    await paso(async () => runPipeline(LAURA_ID, await setDollarRate('4200')));
+    await paso(async () => runPipeline(FRANCISCO_ID, await setDollarRate('4200')));
     const chat = await conversacion();
     expect(chat).toContain('Ojo: el dólar está a $4.200, 6,3% por encima del promedio del mes ($3.950).');
     // Libres = 1.170,50 - 270 de impuestos - 460 de ahorro = 440,50
@@ -131,7 +131,7 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
     expect(saldo).toContain('$5.375.050'); // 4.450.000 + 925.050
     expect(saldo).toContain('950,25 USDT'); // 1.170,50 - 220,25
     // Una alerta al día: si el dólar se vuelve a mover hoy, no manda otra
-    await paso(async () => runPipeline(LAURA_ID, await setDollarRate('4250')));
+    await paso(async () => runPipeline(FRANCISCO_ID, await setDollarRate('4250')));
     expect((await conversacion()).match(/Ojo: el dólar/g)).toHaveLength(1);
   });
 
@@ -149,7 +149,7 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
   });
 
   it('C5: al día siguiente le recuerda el internet, que vence mañana, y lo paga con "sí, adelante"', async () => {
-    await paso(async () => runPipeline(LAURA_ID, await advanceClock(24))); // sáb 28 → dom 29 nov
+    await paso(async () => runPipeline(FRANCISCO_ID, await advanceClock(24))); // sáb 28 → dom 29 nov
     const chat = await conversacion();
     expect(chat).toContain('Te recuerdo: Internet vence mañana (30 nov).');
     expect(chat).toContain('Son $89.900 a @conexion-hogar. Te quedarían $5.285.150 en pesos.');
@@ -173,11 +173,11 @@ describe.each(['mock', 'mcp'])('guion del video, de punta a punta (BELO_MODE=%s)
   });
 
   it('C6: el último día del mes el resumen sale solo, una vez, y llega el recordatorio del arriendo', async () => {
-    await paso(async () => runPipeline(LAURA_ID, await advanceClock(24))); // dom 29 → lun 30 nov
+    await paso(async () => runPipeline(FRANCISCO_ID, await advanceClock(24))); // dom 29 → lun 30 nov
     await escribe('hola'); // otro mensaje ese día no lo repite
     const chat = await conversacion();
     expect(chat.match(/Tu resumen de la quincena \(16 al 30 nov\)/g)).toHaveLength(2); // el pedido en C6 y el automático
-    expect(chat).toContain('Te recuerdo: Arriendo (parte de Laura) vence mañana (1 dic).');
+    expect(chat).toContain('Te recuerdo: Arriendo (parte de Francisco) vence mañana (1 dic).');
   });
 
   it('Reiniciar deja todo listo para grabar otra vez', async () => {

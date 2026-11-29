@@ -2,11 +2,11 @@
 
 Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
 
-**Última corrida:** dom 29 nov 2026, con los datos de ejemplo de Laura y los topes por categoría en `/reglas` (D27): 1.196 pruebas en 110 archivos, todas en verde.
+**Última corrida:** dom 29 nov 2026, con los datos de ejemplo de Francisco y los topes por categoría en `/reglas` (D28): 1.197 pruebas en 111 archivos, todas en verde.
 
 | Resultado | Valor |
 |---|---|
-| Pruebas | **1.196 pasan, 0 fallan** (`main` del equipo, resumen del año con la plantilla y categorías, facturas por foto, historial de pagos en Supabase y ejemplo de Laura) |
+| Pruebas | **1.197 pasan, 0 fallan** (`main` del equipo, resumen del año con la plantilla y categorías, facturas por foto, historial de pagos en Supabase y ejemplo de Francisco) |
 | Archivos de prueba | 110 |
 | Tiempo | unos 2 s en total (fuera de iCloud) |
 | Lint (`npm run lint`) | sin errores ni avisos |
@@ -43,7 +43,7 @@ quedar colgadas leyendo `node_modules`. Fuera de iCloud corren en unos 2 segundo
 | `e2e` | 1 | 30 | El guion del video de punta a punta, con las cifras de pantalla |
 | `app/api` | 4 | 28 | Webhooks de WhatsApp, `/api/chat` y `/api/historial` |
 | `lib/belo` | 4 | 26 | El Belo simulado y su servidor MCP |
-| `lib/db` | 4 | 20 | Estado compartido, una Laura por sesión y el cliente de Supabase |
+| `lib/db` | 4 | 20 | Estado compartido, un Francisco por sesión y el cliente de Supabase |
 | `lib/invoices` | 2 | 20 | Lectura de facturas y sus alertas |
 | `app/aprobar` | 3 | 19 | Código de 6 dígitos, reenviar, cancelar, cuenta regresiva y textos de la pantalla |
 | `lib/watcher` | 2 | 13 | Vigía y reloj simulado |

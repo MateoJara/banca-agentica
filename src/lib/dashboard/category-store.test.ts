@@ -1,4 +1,4 @@
-// Categorías editables de Laura (D24): crear, cambiar, borrar, mover movimientos y guardarlas en la demo.
+// Categorías editables de Francisco (D24): crear, cambiar, borrar, mover movimientos y guardarlas en la demo.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryStorage, withDemoState } from '@/lib/db/demo-state';
 import { DEFAULT_CATEGORIES, MAX_CATEGORIES } from './categories';
@@ -89,7 +89,7 @@ describe('categorías editables', () => {
     }, storage);
     // Estado viejo o raro: vuelve a las de fábrica
     const bad = memoryStorage();
-    await bad.save('laura', { categories: { categories: [{ id: 'X Y', label: '' }], assignments: { a: 'no-existe' } } }, null);
+    await bad.save('francisco', { categories: { categories: [{ id: 'X Y', label: '' }], assignments: { a: 'no-existe' } } }, null);
     await withDemoState(async () => {
       expect(getCategories()).toHaveLength(DEFAULT_CATEGORIES.length);
       expect(getAssignments()).toEqual({});

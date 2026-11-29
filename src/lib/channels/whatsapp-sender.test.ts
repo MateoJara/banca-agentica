@@ -17,7 +17,7 @@ describe('twilioConfigFromEnv', () => {
 describe('WhatsAppSender', () => {
   it('llama a la API de Twilio con autenticación básica y el formulario correcto', async () => {
     const fetchFn = vi.fn(async () => new Response('{}', { status: 201 }));
-    await new WhatsAppSender(config, fetchFn as unknown as typeof fetch).send('whatsapp:+573001112233', 'Hola, Laura');
+    await new WhatsAppSender(config, fetchFn as unknown as typeof fetch).send('whatsapp:+573001112233', 'Hola, Francisco');
 
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.twilio.com/2010-04-01/Accounts/AC_prueba/Messages.json');
@@ -28,7 +28,7 @@ describe('WhatsAppSender', () => {
     const body = new URLSearchParams(init.body as string);
     expect(body.get('From')).toBe('whatsapp:+14155238886');
     expect(body.get('To')).toBe('whatsapp:+573001112233');
-    expect(body.get('Body')).toBe('Hola, Laura');
+    expect(body.get('Body')).toBe('Hola, Francisco');
   });
 
   it('si Twilio rechaza, lanza un error con el código y sin el token', async () => {

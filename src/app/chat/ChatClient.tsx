@@ -14,16 +14,16 @@ import { looksLikeImage, prepareInvoicePhoto } from './photo-resize';
 import { FOTO_RECIBIDA } from '@/lib/invoices/photo-shared';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
-// imageUrl: vista previa local de la foto que Laura mandó (solo en este navegador; la foto no se guarda)
-type Msg = { from: 'laura' | 'agente'; text: string; at?: string; error?: boolean; card?: ChatCard; imageUrl?: string };
+// imageUrl: vista previa local de la foto que Francisco mandó (solo en este navegador; la foto no se guarda)
+type Msg = { from: 'francisco' | 'agente'; text: string; at?: string; error?: boolean; card?: ChatCard; imageUrl?: string };
 type ServerMsg = Msg & { id: number };
 
 const BIENVENIDA: Msg = {
   from: 'agente',
-  text: 'Hola, Laura. Escribe *saldo*, *menú* o *ayuda* para empezar.',
+  text: 'Hola, Francisco. Escribe *saldo*, *menú* o *ayuda* para empezar.',
 };
 
-// Sugerencias: cada una envía su texto tal cual, como si Laura lo escribiera
+// Sugerencias: cada una envía su texto tal cual, como si Francisco lo escribiera
 const CHIPS = [
   'Saldo',
   '¿Cómo está el dólar?',
@@ -145,7 +145,7 @@ export function ChatClient() {
   useEffect(() => stopSpeaking, []);
 
   // La conversación vive en el servidor (issue #16): al abrir o recargar se trae completa, y cada 3 s
-  // llega lo nuevo (avisos del agente y lo que Laura escriba por WhatsApp). Si el panel se reinicia,
+  // llega lo nuevo (avisos del agente y lo que Francisco escriba por WhatsApp). Si el panel se reinicia,
   // el chat vuelve a empezar.
   const lastIdRef = useRef(0);
   const seenRef = useRef(new Set<number>()); // ids que este chat ya pintó al enviar
@@ -201,7 +201,7 @@ export function ChatClient() {
     if (!t || sending) return;
     dictation.stop();
     stopSpeaking();
-    setMsgs((m) => [...m, { from: 'laura', text: t, at: new Date().toISOString() }]);
+    setMsgs((m) => [...m, { from: 'francisco', text: t, at: new Date().toISOString() }]);
     setText('');
     setSending(true);
     sendingRef.current = true;
@@ -264,7 +264,7 @@ export function ChatClient() {
     try {
       const blob = await prepareInvoicePhoto(file);
       const imageUrl = URL.createObjectURL(blob);
-      setMsgs((m) => [...m, { from: 'laura', text: FOTO_RECIBIDA, at: new Date().toISOString(), imageUrl }]);
+      setMsgs((m) => [...m, { from: 'francisco', text: FOTO_RECIBIDA, at: new Date().toISOString(), imageUrl }]);
       const body = new FormData();
       body.set('photo', blob, file.name || 'factura.jpg');
       const res = await fetch('/api/chat/foto', { method: 'POST', body });
@@ -288,7 +288,7 @@ export function ChatClient() {
     if (!file || sending) return;
     dictation.stop();
     stopSpeaking();
-    setMsgs((m) => [...m, { from: 'laura', text: `[archivo: ${file.name}]`, at: new Date().toISOString() }]);
+    setMsgs((m) => [...m, { from: 'francisco', text: `[archivo: ${file.name}]`, at: new Date().toISOString() }]);
     setSending(true);
     sendingRef.current = true;
     const reply = (text: string, error = false, card?: ChatCard) =>
@@ -311,7 +311,7 @@ export function ChatClient() {
   }
 
   // Los botones de una propuesta solo se ven en la última tarjeta que espera respuesta y mientras
-  // Laura no haya escrito nada después
+  // Francisco no haya escrito nada después
   const openCard = openCardIndex(msgs);
 
   // Paso del recorrido guiado: corre en el servidor y luego se trae la conversación de una vez, sin
@@ -415,7 +415,7 @@ export function ChatClient() {
             Hoy
           </p>
           {msgs.map((m, i) =>
-            m.from === 'laura' ? (
+            m.from === 'francisco' ? (
               <div key={i} className="belo-pop flex flex-col items-end gap-1">
                 {m.imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element -- vista previa local (blob:), no pasa por next/image

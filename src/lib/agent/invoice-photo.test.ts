@@ -12,7 +12,7 @@ import type { TransferCommand, TransferResult } from './transfers';
 const photo: Photo = { mimeType: 'image/jpeg', bytes: fakeJpeg() };
 const proposal = {
   id: 'prop-007',
-  userId: 'laura',
+  userId: 'francisco',
   ruleType: 'manual_transfer',
   action: 'transfer_belotag',
   amount: { amount: '89900.00', currency: 'COLt' },
@@ -38,17 +38,17 @@ function deps(read: InvoiceDeps['readPhoto']) {
 describe('invoicePhotoReply', () => {
   it('factura que coincide: propone el pago, pide revisar contra la foto y la tarjeta trae la propuesta', async () => {
     const { d, proposeTransfer, card } = deps(readAs(SAMPLE_INVOICES.normal));
-    const text = await invoicePhotoReply('laura', photo, d);
+    const text = await invoicePhotoReply('francisco', photo, d);
     expect(text.startsWith('📷 Leí la cuenta de cobro de Conexión Hogar: $89.900 a @conexion-hogar')).toBe(true);
     expect(text).toContain('Te propongo enviar $89.900 a @conexion-hogar');
     expect(text.endsWith(REVISA_FOTO)).toBe(true);
-    expect(proposeTransfer).toHaveBeenCalledWith('laura', { type: 'send', amount: { amount: '89900.00', currency: 'COLt' }, contact: '@conexion-hogar' });
+    expect(proposeTransfer).toHaveBeenCalledWith('francisco', { type: 'send', amount: { amount: '89900.00', currency: 'COLt' }, contact: '@conexion-hogar' });
     expect(card()).toMatchObject({ kind: 'invoice', source: 'photo', issuer: 'Conexión Hogar', warnings: [], proposal: { id: 'prop-007' } });
   });
 
   it('si subió más de 20%: avisa, no propone y la tarjeta trae la alerta', async () => {
     const { d, proposeTransfer, card } = deps(readAs(SAMPLE_INVOICES.subida));
-    const text = await invoicePhotoReply('laura', photo, d);
+    const text = await invoicePhotoReply('francisco', photo, d);
     expect(text).toContain('Subió 35');
     expect(text).toContain('No la pago sin que la revises.');
     expect(proposeTransfer).not.toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe('invoicePhotoReply', () => {
   it('cada problema de la foto tiene su mensaje y siempre deja la salida de pegar el texto', async () => {
     for (const reason of ['no_llm', 'not_invoice', 'unreadable', 'failed'] as const) {
       const { d, proposeTransfer } = deps(async () => ({ ok: false, reason }));
-      expect(await invoicePhotoReply('laura', photo, d)).toBe(FOTO[reason]);
+      expect(await invoicePhotoReply('francisco', photo, d)).toBe(FOTO[reason]);
       expect(proposeTransfer).not.toHaveBeenCalled();
     }
     for (const msg of Object.values(FOTO)) expect(msg).toMatch(/pega|Pega|Toma/);
@@ -68,19 +68,19 @@ describe('invoicePhotoReply', () => {
 
   it('sin lector de fotos (sin IA) lo dice', async () => {
     const { d } = deps(undefined);
-    expect(await invoicePhotoReply('laura', photo, { ...d, readPhoto: undefined })).toBe(FOTO.no_llm);
+    expect(await invoicePhotoReply('francisco', photo, { ...d, readPhoto: undefined })).toBe(FOTO.no_llm);
   });
 
   it('si la foto se leyó pero no trae total, pide otra foto', async () => {
     const { d } = deps(readAs('Conexión Hogar\nGracias por su pago\nVuelva pronto'));
-    expect(await invoicePhotoReply('laura', photo, d)).toBe(FOTO.cannot_parse);
+    expect(await invoicePhotoReply('francisco', photo, d)).toBe(FOTO.cannot_parse);
   });
 });
 
 describe('invoiceReply (texto pegado) también deja la tarjeta', () => {
   it('con alertas, tarjeta de factura de texto sin propuesta', async () => {
     const { d, card, proposeTransfer } = deps(undefined);
-    await invoiceReply('laura', SAMPLE_INVOICES.otroBelotag, d);
+    await invoiceReply('francisco', SAMPLE_INVOICES.otroBelotag, d);
     expect(proposeTransfer).not.toHaveBeenCalled();
     expect(card()).toMatchObject({ kind: 'invoice', source: 'text' });
     const c = card();
@@ -88,7 +88,7 @@ describe('invoiceReply (texto pegado) también deja la tarjeta', () => {
   });
   it('sin alertas, la tarjeta trae la propuesta y el texto no pide revisar la foto', async () => {
     const { d, card } = deps(undefined);
-    const text = await invoiceReply('laura', SAMPLE_INVOICES.normal, d);
+    const text = await invoiceReply('francisco', SAMPLE_INVOICES.normal, d);
     expect(text).not.toContain(REVISA_FOTO);
     expect(card()).toMatchObject({ kind: 'invoice', source: 'text', proposal: { id: 'prop-007' } });
   });

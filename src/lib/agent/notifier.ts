@@ -1,14 +1,15 @@
 // Notificador y conversación. Dos cosas:
 // - notify(): lo que el agente dice por iniciativa propia (propuesta nueva, resultado). Queda en la
 //   conversación y, si hay WhatsApp configurado (Twilio o Meta), también sale por ahí. Un fallo de WhatsApp no tumba el aviso.
-// - record(): guarda un mensaje de Laura o una respuesta del agente (web o WhatsApp) sin enviar nada,
+// - record(): guarda un mensaje de Francisco o una respuesta del agente (web o WhatsApp) sin enviar nada,
 //   para que el chat web muestre la conversación completa aunque se recargue (issue #16).
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import type { Channel } from '@/contratos';
 import { metaConfigFromEnv, WhatsAppCloudSender } from '@/lib/channels/whatsapp-cloud';
 import { twilioConfigFromEnv, WhatsAppSender } from '@/lib/channels/whatsapp-sender';
 import { registerDemoPart } from '@/lib/db/demo-state';
 import type { ChatCard } from './cards';
+import { linkedPhone } from '@/lib/channels/linked';
 
 /** Canal de salida según WHATSAPP_PROVIDER: "meta" (Cloud API) o Twilio por defecto. null = sin WhatsApp. */
 export function whatsappFromEnv(env: Record<string, string | undefined> = process.env): Channel | null {
@@ -20,7 +21,7 @@ export function whatsappFromEnv(env: Record<string, string | undefined> = proces
   return twilio ? new WhatsAppSender(twilio) : null;
 }
 
-export type OutboxMessage = { id: number; text: string; at: string; from: 'laura' | 'agente'; card?: ChatCard };
+export type OutboxMessage = { id: number; text: string; at: string; from: 'francisco' | 'agente'; card?: ChatCard };
 
 // Se guardan los últimos mensajes por persona (el estado de la demo viaja a Supabase en cada petición)
 export const MAX_MESSAGES = 100;
@@ -109,8 +110,8 @@ export function getNotifier(): Notifier {
   globalForNotifier.notifier ??= (() => {
     return new Notifier({
       whatsapp: whatsappFromEnv(),
-      // Demo de una sola persona: Laura es el número vinculado
-      phoneFor: (userId) => (userId === LAURA_ID ? process.env.LAURA_PHONE : undefined),
+      // Demo de una sola persona: Francisco es el número vinculado
+      phoneFor: (userId) => (userId === FRANCISCO_ID ? linkedPhone() : undefined),
     });
   })();
   return globalForNotifier.notifier;

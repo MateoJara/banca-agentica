@@ -9,7 +9,7 @@ Al cambiar el estado, actualiza esta tabla en el mismo commit.
 | Orden | ID | Historia | Est. | Dueño | Sprint | Estado |
 |---|---|---|---|---|---|---|
 | 1 | H-01 | Esqueleto Next.js desplegado en Vercel con Supabase y `.env.example` | 1 h | P1 | S0 | hecha |
-| 2 | H-51 | `npm run seed` con los datos de Laura (saldos, movimientos, contactos, metas) | 0,5 h | P1 | S0 | hecha |
+| 2 | H-51 | `npm run seed` con los datos de Francisco (saldos, movimientos, contactos, metas) | 0,5 h | P1 | S0 | hecha |
 | 3 | H-02 | `BeloClient` + `BeloMock` con las formas de respuesta de `docs/belo-mcp.md` | 1,5 h | P1 | S0-S1 | hecha |
 | 4 | H-30 | Chat web con el mismo router que WhatsApp | 1,5 h | P3 | S0-S1 | hecha |
 | 5 | H-32 | Comandos "saldo", "menú", "ayuda", "1/2/3" y mensaje no entendido | 1 h | P3 | S0-S2 | hecha |
@@ -47,7 +47,7 @@ Reemplaza el saldo ocioso cada 4 h (apagado en el seed) como historia de la demo
 
 | ID | Historia | Dueño | Estado |
 |---|---|---|---|
-| H-60 | Laura aprueba con palabras ("sí, adelante", "después", "no, gracias") | Mateo | hecha |
+| H-60 | Francisco aprueba con palabras ("sí, adelante", "después", "no, gracias") | Mateo | hecha |
 | H-61 | Dólar que se mueve en el mock y en el panel (`getFxRate`) | Mateo | hecha |
 | H-62 | Reparto del pago en dólares: impuestos y ahorro en USDT, lo del mes a pesos, el resto libre | Mateo | hecha |
 | H-63 | Alerta de tasa: dólar 3% sobre el promedio → cambiar la mitad de lo libre, una vez al día | Mateo | hecha |
@@ -88,7 +88,7 @@ Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y 
 | H-90 | Categorías editables en `/resumen` y por el chat (D24) | 2 h | P3 | hecha en la rama `feat/resumen-plantilla` |
 | H-91 | Pase de diseño con las guías Anti UI Slop, ThinkUI, Taste, Emil y Vercel (D25) | 2 h | P3 | hecha en la rama `feat/resumen-plantilla` |
 | H-92 | Historial de pagos, bitácora y metas en tablas de Supabase (migración 007); `/resumen` y `/historial` leen de ahí, con CSV de pagos (D26) | 2 h | P3 | hecha en `Alpha1.0` (H-89 a H-91 son de la rama `feat/resumen-plantilla`) |
-| H-93 | Datos de ejemplo con la historia de Laura en `/resumen` y `/historial`, historial completo por mes y tipo, y presupuesto, topes por categoría y categorías editables desde `/reglas` (D27) | 2 h | P3 | hecha |
+| H-93 | Datos de ejemplo con la historia de Francisco en `/resumen` y `/historial`, historial completo por mes y tipo, y presupuesto, topes por categoría y categorías editables desde `/reglas` (D28) | 2 h | P3 | hecha |
 
 ## Could
 

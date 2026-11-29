@@ -1,9 +1,9 @@
-// Lleva el historial de pagos, la bitácora del agente y las metas de la demo a sus tablas (D26, D27). Corre después
+// Lleva el historial de pagos, la bitácora del agente y las metas de la demo a sus tablas (D26, D28). Corre después
 // de guardar el estado en Supabase (registerAfterSave) y antes de leer /resumen y /historial. Debe correr
 // dentro de withDemoState: lee el Belo simulado y el orquestador de la demo que está cargada.
 import Decimal from 'decimal.js';
 import type { Proposal } from '@/contratos';
-import { getBelo, LAURA_ID, type Tx } from '@/lib/belo';
+import { getBelo, FRANCISCO_ID, type Tx } from '@/lib/belo';
 import { AGENT_OP_PREFIX } from '@/lib/belo/mock';
 import { registerAfterSave } from '@/lib/db/demo-state';
 import { historyStore, type GoalRow, type HistoryStore, type MovementRow, type OperationRow } from '@/lib/db/history-store';
@@ -11,7 +11,7 @@ import { getOrchestrator } from '@/lib/orchestrator';
 import { DEMO_START } from '@/lib/watcher/clock';
 import { categorize, type Category, incomeSource } from './categories';
 import { getAssignments, getCategories } from './category-store';
-import { EXAMPLE_ID_PREFIX, lauraExampleYear } from './history';
+import { EXAMPLE_ID_PREFIX, franciscoExampleYear } from './history';
 
 // El historial de ejemplo llega hasta el día antes de que empiece la demo
 export const EXAMPLE_UNTIL = `${DEMO_START.slice(0, 10)}T00:00:00-05:00`;
@@ -44,7 +44,7 @@ export function movementFromTx(key: string, t: Tx, copPerUsdt: string): Movement
 /** El historial de ejemplo de 2026 como filas, en su moneda y en pesos (siempre las mismas: el generador tiene semilla). */
 export function exampleMovements(key: string, categories: readonly Category[] = getCategories()): MovementRow[] {
   const assignments = getAssignments();
-  return lauraExampleYear(EXAMPLE_UNTIL).map((t) => {
+  return franciscoExampleYear(EXAMPLE_UNTIL).map((t) => {
     const isSpend = t.kind === 'gasto' && t.operation === 'transfer';
     return {
       demo_key: key,
@@ -72,12 +72,12 @@ function destination(p: Proposal): string | null {
 /** Lo que cambia en cada petición: movimientos de Belo y del agente, bitácora y metas. */
 export async function syncLive(key: string, store: HistoryStore): Promise<void> {
   const belo = getBelo();
-  const [txs, fx] = await Promise.all([belo.listTransactions(LAURA_ID), belo.getFxRate(LAURA_ID).catch(() => null)]);
+  const [txs, fx] = await Promise.all([belo.listTransactions(FRANCISCO_ID), belo.getFxRate(FRANCISCO_ID).catch(() => null)]);
   const rate = fx?.copPerUsdt ?? FALLBACK_RATE;
   await store.replaceLiveMovements(key, txs.map((t) => movementFromTx(key, t, rate)));
 
   const orchestrator = getOrchestrator();
-  const operations: OperationRow[] = orchestrator.listLog(LAURA_ID).map(({ proposal: p, operation: op }) => ({
+  const operations: OperationRow[] = orchestrator.listLog(FRANCISCO_ID).map(({ proposal: p, operation: op }) => ({
     demo_key: key,
     propuesta_id: p.id,
     regla: p.ruleType,
@@ -92,7 +92,7 @@ export async function syncLive(key: string, store: HistoryStore): Promise<void> 
   }));
   await store.replaceOperations(key, operations);
 
-  const goals: GoalRow[] = orchestrator.envelopes(LAURA_ID).map((e) => ({
+  const goals: GoalRow[] = orchestrator.envelopes(FRANCISCO_ID).map((e) => ({
     demo_key: key,
     id: e.id,
     nombre: e.name,
@@ -105,7 +105,7 @@ export async function syncLive(key: string, store: HistoryStore): Promise<void> 
   await store.replaceGoals(key, goals);
 }
 
-/** La categoría que le toca a una fila con las categorías de Laura (las que movió a mano ganan). */
+/** La categoría que le toca a una fila con las categorías de Francisco (las que movió a mano ganan). */
 function expectedCategory(r: MovementRow, categories: readonly Category[], assignments: Record<string, string>): string | null {
   if (r.categoria === null) return null; // ingresos, cambios de moneda y envíos a su otra cuenta
   const manual = assignments[r.id];
@@ -114,7 +114,7 @@ function expectedCategory(r: MovementRow, categories: readonly Category[], assig
 
 /**
  * Todo el historial: lo que cambia más el ejemplo del año, que se siembra una vez por demo (y otra vez si el
- * ejemplo cambió de versión). Devuelve las filas, lo más nuevo primero, con la categoría al día: si Laura
+ * ejemplo cambió de versión). Devuelve las filas, lo más nuevo primero, con la categoría al día: si Francisco
  * cambió sus categorías, las filas afectadas se guardan de nuevo.
  */
 export async function syncHistory(key: string, store: HistoryStore = historyStore()): Promise<MovementRow[]> {

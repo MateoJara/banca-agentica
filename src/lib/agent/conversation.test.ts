@@ -17,7 +17,7 @@ const fakeLlm = (reply: string | Error): LlmClient & { calls: { user: string }[]
   };
 };
 const ctx = { context: 'Saldo: $4.450.000 y 1.170,50 USDT.', history: [] };
-const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'laura', text, at: '2026-11-28T15:00:00Z' });
+const msg = (text: string): InboundMessage => ({ channel: 'whatsapp', from: 'francisco', text, at: '2026-11-28T15:00:00Z' });
 const balances: Money[] = [
   { amount: '1450000.00', currency: 'COLt' },
   { amount: '120.50', currency: 'USDT' },
@@ -43,7 +43,7 @@ describe('safeReply: la IA no dice cifras, links ni pide datos sensibles', () =>
 describe('converse', () => {
   it('manda el contexto y la conversación reciente, y devuelve la frase y la acción', async () => {
     const llm = fakeLlm('{"reply":"¡Uy, qué antojo! Déjame ver 👟","action":{"type":"can_afford","amount":"280000"}}');
-    const r = await converse('ando antojada de unos tenis de 280 lucas', {
+    const r = await converse('ando antojado de unos tenis de 280 lucas', {
       llm,
       ...ctx,
       history: [{ from: 'agente', text: 'Hecho: cambié USD 750' }],
@@ -87,7 +87,7 @@ describe('router con conversación', () => {
   });
 
   it('frase de la IA + respuesta exacta del motor debajo', async () => {
-    const r = await handleMessage(msg('ando antojada de unos tenis de 280 lucas'), {
+    const r = await handleMessage(msg('ando antojado de unos tenis de 280 lucas'), {
       ...deps,
       converse: async () => ({ reply: '¡Uy, qué antojo! 👟', command: { type: 'can_afford', amount: { amount: '280000.00', currency: 'COLt' } } }),
     });
@@ -95,7 +95,7 @@ describe('router con conversación', () => {
   });
 
   it('solo conversación: responde la frase de la IA', async () => {
-    const r = await handleMessage(msg('estoy estresada con la plata'), {
+    const r = await handleMessage(msg('estoy estresado con la plata'), {
       ...deps,
       converse: async () => ({ reply: 'Te entiendo. Vamos paso a paso, ¿quieres ver cómo van tus metas?', command: null }),
     });
@@ -114,7 +114,7 @@ describe('router con conversación', () => {
       proposeTransfer,
       converse: async () => ({ reply: '¡Qué lindo! 🎂', command: { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' } }),
     });
-    expect(proposeTransfer).toHaveBeenCalledWith('laura', { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' });
+    expect(proposeTransfer).toHaveBeenCalledWith('francisco', { type: 'send', amount: { amount: '50000.00', currency: 'COLt' }, contact: 'mamá' });
   });
 });
 
@@ -135,7 +135,7 @@ describe('la IA no aprueba ni rechaza (revisión)', () => {
   });
 });
 
-describe('la IA solo guarda lo que Laura pidió (recordatorios, metas, reglas)', () => {
+describe('la IA solo guarda lo que Francisco pidió (recordatorios, metas, reglas)', () => {
   const factura = 'Administración Edificio Los Cerezos, cuota de diciembre, se paga antes del cinco';
   const con = (reply: string, action: object) => fakeLlm(JSON.stringify({ reply, action }));
   const recordatorio = { type: 'add_reminder', name: 'Administración', dueDay: 5 };
@@ -151,14 +151,14 @@ describe('la IA solo guarda lo que Laura pidió (recordatorios, metas, reglas)',
     expect(r?.command).toMatchObject({ type: 'add_reminder', dueDay: 5 });
   });
 
-  it('si en el mismo mensaje pregunta si lo quiere, espera el "sí" aunque Laura lo haya mencionado', async () => {
+  it('si en el mismo mensaje pregunta si lo quiere, espera el "sí" aunque Francisco lo haya mencionado', async () => {
     const r = await converse('recuérdame lo de la administración', { llm: con('¿Quieres que te lo recuerde cada mes?', recordatorio), ...ctx });
     expect(r?.command).toBeNull();
   });
 
   it('el "sí" después de la pregunta del agente cuenta como intención; sin pregunta, no', async () => {
     const history = [
-      { from: 'laura' as const, text: factura },
+      { from: 'francisco' as const, text: factura },
       { from: 'agente' as const, text: pregunta },
     ];
     expect((await converse('sí', { llm: con('¡Perfecto! 🙌', recordatorio), context: ctx.context, history }))?.command).toMatchObject({ type: 'add_reminder' });

@@ -24,7 +24,7 @@ export type GoalProgress = {
   percent: number;
   currency: Currency;
   deadline?: string;
-  // #21: lo que el sobre dice tener pero ya no está en el saldo (Laura gastó de ahí). Solo si es > 0.
+  // #21: lo que el sobre dice tener pero ya no está en el saldo (Francisco gastó de ahí). Solo si es > 0.
   short?: string;
 };
 
@@ -129,7 +129,7 @@ export function suggestedWeekly(goal: Pick<Envelope, 'target' | 'balance' | 'dea
   return toAmountText(missing.div(Decimal.max(weeks, 1)).toDecimalPlaces(0, Decimal.ROUND_UP));
 }
 
-// Lo que Laura escribe al crear una meta en el panel. Los montos van como pesos enteros, sin puntos.
+// Lo que Francisco escribe al crear una meta en el panel. Los montos van como pesos enteros, sin puntos.
 export const goalInputSchema = z.object({
   name: z.string().trim().min(1, 'Ponle un nombre a la meta').max(40, 'El nombre es muy largo (máximo 40 letras)'),
   target: z

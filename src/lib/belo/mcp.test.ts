@@ -4,7 +4,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { POST } from '@/app/api/belo-mcp/route';
-import { LAURA_ID } from './laura';
+import { FRANCISCO_ID } from './francisco';
 import { BeloMcpClient } from './mcp-client';
 import { createBeloMcpServer } from './mcp-server';
 import { BeloMock } from './mock';
@@ -19,40 +19,40 @@ beforeEach(() => {
 
 describe('BeloMcpClient (en el mismo proceso)', () => {
   it('lee saldos, movimientos y contactos igual que el mock', async () => {
-    expect(await belo.getBalances(LAURA_ID)).toEqual(await mock.getBalances(LAURA_ID));
-    expect(await belo.listTransactions(LAURA_ID)).toEqual(await mock.listTransactions(LAURA_ID));
-    expect((await belo.listContacts(LAURA_ID)).map((c) => c.belotag)).toContain('@sofi');
+    expect(await belo.getBalances(FRANCISCO_ID)).toEqual(await mock.getBalances(FRANCISCO_ID));
+    expect(await belo.listTransactions(FRANCISCO_ID)).toEqual(await mock.listTransactions(FRANCISCO_ID));
+    expect((await belo.listContacts(FRANCISCO_ID)).map((c) => c.belotag)).toContain('@sofi');
   });
 
   it('lee la tasa del dólar del momento', async () => {
-    mock.setFxRate(LAURA_ID, '4150');
-    expect(await belo.getFxRate(LAURA_ID)).toMatchObject({ copPerUsdt: '4150.00', avg30d: '3950.00' });
+    mock.setFxRate(FRANCISCO_ID, '4150');
+    expect(await belo.getFxRate(FRANCISCO_ID)).toMatchObject({ copPerUsdt: '4150.00', avg30d: '3950.00' });
   });
 
   it('cotiza y confirma una conversión, y queda esperando aprobación', async () => {
     const p = await belo.previewTransfer({
-      userId: LAURA_ID,
+      userId: FRANCISCO_ID,
       kind: 'convert',
       amount: { amount: '450000.00', currency: 'COLt' },
       to: { currency: 'USDT' },
-      idemKey: 'laura:idle_balance:2026-11-28',
+      idemKey: 'francisco:idle_balance:2026-11-28',
     });
     expect(p.rate).toBe('4000.00');
     expect((await belo.getTransaction(p.beloRef)).status).toBe('awaiting_approval');
 
-    // Laura aprueba en la pantalla tipo Belo (fuera del MCP, como en Belo real)
+    // Francisco aprueba en la pantalla tipo Belo (fuera del MCP, como en Belo real)
     await mock.approve(p.beloRef, mock.getApprovalCode(p.beloRef)!);
     expect((await belo.getTransaction(p.beloRef)).status).toBe('success');
-    expect((await belo.getBalances(LAURA_ID)).find((b) => b.currency === 'COLt')!.available).toBe('1000000.00');
+    expect((await belo.getBalances(FRANCISCO_ID)).find((b) => b.currency === 'COLt')!.available).toBe('1000000.00');
   });
 
   it('un envío por belotag usa belo_preview_transfer', async () => {
     const p = await belo.previewTransfer({
-      userId: LAURA_ID,
+      userId: FRANCISCO_ID,
       kind: 'transfer_belotag',
       amount: { amount: '50000.00', currency: 'COLt' },
-      to: { belotag: '@mama-laura' },
-      idemKey: 'laura:send:1',
+      to: { belotag: '@mama-francisco' },
+      idemKey: 'francisco:send:1',
     });
     expect(p.debits).toEqual([{ amount: '50000.00', currency: 'COLt' }]);
   });
@@ -60,7 +60,7 @@ describe('BeloMcpClient (en el mismo proceso)', () => {
   it('los errores de Belo llegan como error', async () => {
     await expect(
       belo.previewTransfer({
-        userId: LAURA_ID,
+        userId: FRANCISCO_ID,
         kind: 'convert',
         amount: { amount: '99999999.00', currency: 'COLt' },
         to: { currency: 'USDT' },

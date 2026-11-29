@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { normalizePhone, parseTwilioMessage, twiml } from './whatsapp';
 
-const LAURA = 'whatsapp:+573001112233';
-const opts = { linkedPhone: LAURA, userId: 'laura', now: new Date('2026-11-28T20:00:00Z') };
+const FRANCISCO = 'whatsapp:+573001112233';
+const opts = { linkedPhone: FRANCISCO, userId: 'francisco', now: new Date('2026-11-28T20:00:00Z') };
 
 describe('parseTwilioMessage', () => {
-  it('mensaje de Laura → InboundMessage con su id de usuario', () => {
-    const r = parseTwilioMessage({ From: LAURA, Body: ' saldo ', NumMedia: '0' }, opts);
+  it('mensaje de Francisco → InboundMessage con su id de usuario', () => {
+    const r = parseTwilioMessage({ From: FRANCISCO, Body: ' saldo ', NumMedia: '0' }, opts);
     expect(r).toEqual({
       linked: true,
-      msg: { channel: 'whatsapp', from: 'laura', text: 'saldo', mediaUrl: undefined, at: '2026-11-28T20:00:00.000Z' },
+      msg: { channel: 'whatsapp', from: 'francisco', text: 'saldo', mediaUrl: undefined, at: '2026-11-28T20:00:00.000Z' },
     });
   });
 
@@ -18,18 +18,18 @@ describe('parseTwilioMessage', () => {
   });
 
   it('sin número configurado nadie queda vinculado', () => {
-    expect(parseTwilioMessage({ From: LAURA, Body: 'saldo' }, { ...opts, linkedPhone: undefined })).toEqual({
+    expect(parseTwilioMessage({ From: FRANCISCO, Body: 'saldo' }, { ...opts, linkedPhone: undefined })).toEqual({
       linked: false,
     });
   });
 
   it('ignora espacios en el número configurado', () => {
-    const r = parseTwilioMessage({ From: LAURA, Body: 'hola' }, { ...opts, linkedPhone: 'whatsapp:+57 300 111 2233' });
+    const r = parseTwilioMessage({ From: FRANCISCO, Body: 'hola' }, { ...opts, linkedPhone: 'whatsapp:+57 300 111 2233' });
     expect(r.linked).toBe(true);
   });
 
   it('guarda la URL de la imagen si viene adjunta', () => {
-    const r = parseTwilioMessage({ From: LAURA, Body: '', NumMedia: '1', MediaUrl0: 'https://api.twilio.com/m/1' }, opts);
+    const r = parseTwilioMessage({ From: FRANCISCO, Body: '', NumMedia: '1', MediaUrl0: 'https://api.twilio.com/m/1' }, opts);
     expect(r.linked && r.msg).toMatchObject({ text: undefined, mediaUrl: 'https://api.twilio.com/m/1' });
   });
 });

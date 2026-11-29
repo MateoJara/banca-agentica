@@ -21,14 +21,14 @@ archivos que dicen "integración", lee este documento antes y avisa a P2.
 |---|---|---|---|---|
 | H-70 | Pantalla **Tus reglas** (`/reglas`), solo lectura | Impacto (reglas claras, transparencia), Presentación | 1,5 h | `src/app/reglas/` |
 | H-71 | Reglas editables: colchón, porcentajes y topes desde `/reglas` | Impacto, Viabilidad técnica | 2 h | `src/lib/rules/` |
-| H-72 | **Comparador de perfiles** (`/perfiles`): un mismo mes de Laura con tres perfiles de reglas | Innovación, Presentación | 2,5 h | `src/lib/profiles/`, `src/app/perfiles/` |
+| H-72 | **Comparador de perfiles** (`/perfiles`): un mismo mes de Francisco con tres perfiles de reglas | Innovación, Presentación | 2,5 h | `src/lib/profiles/`, `src/app/perfiles/` |
 | H-73 | Pruebas de propiedades del dinero (`fast-check`) | Viabilidad técnica | 1,5 h | `src/lib/engine/*.property.test.ts` |
 
 Orden: H-70 → H-71 → H-72 → H-73. Lo que no esté listo a la **1:00 a.m.** se corta (queda `cortada`
 en el backlog). Después del congelamiento de las 2:00 a.m. solo arreglos.
 
 ### H-70 Tus reglas (solo lectura)
-Una pantalla para el teléfono que le dice a Laura, en frases cortas y con sus números reales, qué hace
+Una pantalla para el teléfono que le dice a Francisco, en frases cortas y con sus números reales, qué hace
 su agente con la plata. Lee las mismas reglas y topes que usa el motor, así que no se desalinea.
 
 - Secciones: **Lo que revisa** (saldos, movimientos, tasa del dólar), **Lo que te propone** (reparto
@@ -43,14 +43,14 @@ su agente con la plata. Lee las mismas reglas y topes que usa el motor, así que
   compara con el seed) y se lee bien a 375 px de ancho.
 
 ### H-71 Reglas editables
-Laura cambia colchón, porcentajes y topes desde `/reglas`. Cierra lo que ESTADO marca abierto: "deja
+Francisco cambia colchón, porcentajes y topes desde `/reglas`. Cierra lo que ESTADO marca abierto: "deja
 siempre 300 mil" responde que se cambia desde el panel, pero no había dónde.
 
-- `src/lib/rules/`: guarda las reglas de cada Laura en el estado de la demo con `registerDemoPart`
-  (respeta D16: cada sesión tiene las suyas; WhatsApp usa la fila `laura`). Valida con Zod: montos sin
+- `src/lib/rules/`: guarda las reglas de cada Francisco en el estado de la demo con `registerDemoPart`
+  (respeta D16: cada sesión tiene las suyas; WhatsApp usa la fila `francisco`). Valida con Zod: montos sin
   puntos de miles, porcentajes entre 0 y 100, topes mayores que cero. Reiniciar las vuelve al seed.
 - Integración (un commit aparte cada una, con aviso):
-  - `src/lib/orchestrator/index.ts` (P2): `lauraRules` lee de `src/lib/rules/` en vez del seed. Se
+  - `src/lib/orchestrator/index.ts` (P2): `franciscoRules` lee de `src/lib/rules/` en vez del seed. Se
     acuerda con Mateo porque está cambiando ese módulo (D15).
   - `src/lib/agent/index.ts` (P3): `getCushion` lee de `src/lib/rules/`. Lo pide un issue
     `para:agente`; lo conecta P3.
@@ -58,14 +58,14 @@ siempre 300 mil" responde que se cambia desde el panel, pero no había dónde.
   de "¿me alcanza?", con pruebas; dos sesiones no ven las reglas de la otra.
 
 ### H-72 Comparador de perfiles
-Una vista para el jurado: el mismo mes de Laura con las cifras del guion v2 (el pago de USD 1.800, su
+Una vista para el jurado: el mismo mes de Francisco con las cifras del guion v2 (el pago de USD 1.800, su
 reparto y el dólar que sube a $4.200) pasado por tres perfiles de reglas, **Cuidadosa**, **Equilibrada** y **Ahorradora**, lado a lado. Muestra qué
 propondría el agente en cada uno, cuánto iría a cada sobre y dónde un tope recorta o frena.
 
 - Corre las funciones puras del motor que ya están en `main` (reparto del pago, alerta de tasa, topes)
   sobre una copia en memoria: **no guarda nada**, no crea propuestas ni toca la demo de nadie. Los
   perfiles solo cambian parámetros de reglas que ya existen; no hay lógica de plata nueva.
-- No es el "simulador ¿y si?" del Won't: Laura no simula sus decisiones. Es una vista fija que explica
+- No es el "simulador ¿y si?" del Won't: Francisco no simula sus decisiones. Es una vista fija que explica
   cómo las reglas cambian lo que hace el agente (ver D17).
 - Lista cuando: los tres perfiles dan resultados distintos, cada número coincide con lo que haría el
   motor real (prueba) y cabe en una pantalla.
@@ -99,7 +99,7 @@ commits). Todo en `main` y desplegado; las primeras cuatro filas, `/api/salud` y
 | "Tu próximo pago" y aviso de topes | `src/lib/rules/preview.ts`, `src/app/reglas/split-preview.tsx` | Usa `evaluateIncomeSplit` y `applyCaps`; coincide con `/perfiles` (Cuidadosa frenada) |
 | "Usar este perfil" | `src/lib/profiles/apply.ts`, `src/app/perfiles/actions.ts` | Pasa por `updateRules`: misma validación, historial y deshacer; no prende ni apaga reglas |
 | Diagnóstico `/api/salud` | `src/lib/health.ts`, `src/app/api/salud/route.ts` | Probado en producción; nunca muestra llaves ni si `/api/belo-mcp` tiene token |
-| Descargar y borrar mis datos (Ley 1581) | `src/lib/privacy/my-data.ts`, `src/app/api/mis-datos/route.ts`, `/privacidad` | Solo la Laura propia (403 en modo grabación); la descarga nunca trae el código de aprobación |
+| Descargar y borrar mis datos (Ley 1581) | `src/lib/privacy/my-data.ts`, `src/app/api/mis-datos/route.ts`, `/privacidad` | Solo el Francisco propio (403 en modo grabación); la descarga nunca trae el código de aprobación |
 | "A tu ritmo llegas en…" en `/metas` | `goalEtaFromPace` y `goalDeposits` en `src/lib/engine/goal-eta.ts`, `src/app/metas/page.tsx` | Abonos de los últimos 30 días leídos de la bitácora con la regla del orquestador (`src/e2e/metas-ritmo.test.ts`); el Ahorro se muestra en dólares |
 | Deshacer queda en el historial | `src/lib/rules/store.ts` | "Deshiciste" arriba, el cambio deshecho marcado; deshacer otra vez toma el anterior |
 | Barra de topes del panel (arreglo) | `src/app/panel/overview.ts` (de Daniel, con permiso) | Cuenta el reparto del pago por su equivalente en pesos (`src/e2e/topes-panel.test.ts`) |

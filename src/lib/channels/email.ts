@@ -2,8 +2,8 @@
 // dirección propia y lo reenvía como JSON a /api/correo. Aquí se valida, se lee y se responde.
 // - Autenticación: la clave CORREO_WEBHOOK_SECRET como contraseña de Basic Auth (Postmark la manda si
 //   la URL del webhook es https://correo:CLAVE@…) o en el encabezado x-correo-token.
-// - Solo los correos de LAURA_EMAIL dan pie a una respuesta: cualquiera puede escribir a esa dirección.
-// - La respuesta va a la conversación de Laura y a su WhatsApp (notifier), no se contesta el correo.
+// - Solo los correos de FRANCISCO_EMAIL dan pie a una respuesta: cualquiera puede escribir a esa dirección.
+// - La respuesta va a la conversación de Francisco y a su WhatsApp (notifier), no se contesta el correo.
 import { timingSafeEqual } from 'node:crypto';
 import { attachmentLabel, isSupportedFile, MAX_FILE_BYTES, FileTooBigError, type Attachment } from '@/lib/agent/invoice-file';
 import { looksLikeInvoice } from '@/lib/agent/invoice-chat';
@@ -18,7 +18,7 @@ export type InboundEmail = {
   attachments: EmailAttachment[];
 };
 
-/** "Laura Gómez <Laura@Correo.com>" → "laura@correo.com". */
+/** "Francisco Gómez <Francisco@Correo.com>" → "francisco@correo.com". */
 export function emailAddress(from: string | undefined | null): string {
   const raw = (from ?? '').trim();
   const inAngles = /<([^>]+)>/.exec(raw)?.[1] ?? raw;
@@ -102,7 +102,7 @@ export function invoiceAttachment(email: InboundEmail): Attachment | undefined {
 }
 
 export type EmailDeps = {
-  record(userId: string, from: 'laura' | 'agente', text: string): number;
+  record(userId: string, from: 'francisco' | 'agente', text: string): number;
   replyFile(userId: string, file: Attachment): Promise<string>;
   replyText(userId: string, text: string): Promise<string>;
   /** Guarda la respuesta en la conversación y la manda por WhatsApp. */
@@ -118,7 +118,7 @@ export async function processEmailInvoice(userId: string, email: InboundEmail, d
   if (!file && !looksLikeInvoice(body)) return 'no_invoice';
 
   const asunto = email.subject ? ` «${email.subject}»` : '';
-  deps.record(userId, 'laura', `[correo${asunto}] ${file ? attachmentLabel(file) : 'cuenta de cobro en el texto'}`);
+  deps.record(userId, 'francisco', `[correo${asunto}] ${file ? attachmentLabel(file) : 'cuenta de cobro en el texto'}`);
   const reply = file ? await deps.replyFile(userId, file) : await deps.replyText(userId, body);
   await deps.notify(userId, `Me llegó tu correo${asunto}.\n${reply}`);
   return 'answered';

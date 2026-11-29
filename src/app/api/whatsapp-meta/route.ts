@@ -2,10 +2,10 @@
 // GET: verificación del panel de Meta (hub.challenge).
 // POST: firma X-Hub-Signature-256 inválida → 403. Válida → 200 de inmediato, y el mensaje se procesa
 // después (after) con el mismo flujo que el chat web: vigía + pipeline + router, dentro de withDemoState.
-// La respuesta sale por la Graph API. Solo el número vinculado de Laura da órdenes.
+// La respuesta sale por la Graph API. Solo el número vinculado de Francisco da órdenes.
 // Un documento o una foto (factura) se descarga de Meta y se lee con IA (lib/agent/invoice-file).
 import { after } from 'next/server';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { isSupportedFile, type Attachment } from '@/lib/agent/invoice-file';
 import {
@@ -17,6 +17,7 @@ import {
   WhatsAppCloudSender,
 } from '@/lib/channels/whatsapp-cloud';
 import { withDemoState } from '@/lib/db/demo-state';
+import { linkedPhone } from '@/lib/channels/linked';
 
 // Meta reintenta si no respondemos 200: no procesar dos veces el mismo mensaje (por instancia)
 const globalForMeta = globalThis as unknown as { metaSeen?: Set<string> };
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
     return new Response('ok', { status: 200 }); // nada que procesar; 200 para que no reintente
   }
 
-  const { linked, unlinked } = parseCloudWebhook(payload, { linkedPhone: process.env.LAURA_PHONE, userId: LAURA_ID });
+  const { linked, unlinked } = parseCloudWebhook(payload, { linkedPhone: linkedPhone(), userId: FRANCISCO_ID });
   if (unlinked.length) console.warn('[api/whatsapp-meta] mensajes de números no vinculados ignorados:', unlinked.length);
 
   const nuevos = linked.filter(({ id }) => !seen.has(id));
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
 
   if (nuevos.length) {
     const sender = new WhatsAppCloudSender(config);
-    const to = process.env.LAURA_PHONE ?? '';
+    const to = linkedPhone() ?? '';
     after(async () => {
       for (const { msg, media } of nuevos) {
         try {

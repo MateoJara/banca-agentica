@@ -1,6 +1,6 @@
 'use server';
 // "Borrar mis datos" (/privacidad, Ley 1581): borra la conversación, los cambios de reglas, las propuestas
-// y las operaciones de TU sesión; tu Laura vuelve al inicio. Nunca toca la fila compartida de WhatsApp.
+// y las operaciones de TU sesión; tu Francisco vuelve al inicio. Nunca toca la fila compartida de WhatsApp.
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { resetDemo } from '@/app/panel/demo';

@@ -1,14 +1,14 @@
-// H-70: cada número de "Tus reglas" sale de las reglas reales de main (seed de Laura), no de copias.
+// H-70: cada número de "Tus reglas" sale de las reglas reales de main (seed de Francisco), no de copias.
 import { describe, expect, it } from 'vitest';
 import type { Rule } from '@/contratos';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { franciscoSeed } from '@/lib/db/seed-data';
 import { describeRules } from './describe';
 
-const seed = lauraSeed();
+const seed = franciscoSeed();
 const rules: Rule[] = seed.rules.map((r, i) => ({ ...r, id: `r${i}` }));
 const fx = { copPerUsdt: '4200', avg30d: '4050', at: '2026-11-28T09:00:00-05:00' };
 
-describe('H-70 Tus reglas con los datos de Laura', () => {
+describe('H-70 Tus reglas con los datos de Francisco', () => {
   const view = describeRules({ rules, bills: seed.bills, fx });
 
   it('lo que revisa: saldos, tasa de hoy contra el promedio y el colchón', () => {
@@ -22,7 +22,7 @@ describe('H-70 Tus reglas con los datos de Laura', () => {
     expect(text).toContain('cambiar $3.000.000 a pesos para el mes');
     expect(text).toContain('3% o más sobre el promedio del mes: cambiar el 50% de tus dólares libres');
     expect(text).toContain('si tienes al menos USD 50 libres');
-    expect(text).toContain('un día antes: Arriendo (parte de Laura) ($1.100.000, día 1) y Internet ($89.900, día 30)');
+    expect(text).toContain('un día antes: Arriendo (parte de Francisco) ($1.100.000, día 1) y Internet ($89.900, día 30)');
   });
 
   it('lo que no hace: los topes del seed (D15)', () => {
@@ -54,7 +54,7 @@ describe('H-70 sigue a las reglas cuando cambian', () => {
   it('un recordatorio creado en el chat sin monto ni belotag solo avisa', () => {
     const bills = [...seed.bills, { id: 'bill-1', name: 'Netflix', currency: 'COLt' as const, dueDay: 4 }];
     const text = describeRules({ rules, bills, fx }).propone.join('\n');
-    expect(text).toContain('Arriendo (parte de Laura) ($1.100.000, día 1)');
+    expect(text).toContain('Arriendo (parte de Francisco) ($1.100.000, día 1)');
     expect(text).toContain('Avisarte un día antes de: Netflix (día 4). Esos los pagas tú.');
   });
 

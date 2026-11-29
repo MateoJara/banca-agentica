@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { lauraHistory2026 } from '@/lib/dashboard/history';
+import { franciscoHistory2026 } from '@/lib/dashboard/history';
 import { buildDashboard } from '@/lib/dashboard/summary';
 import { greetingFor, monthLine } from './greeting';
 
 const UNTIL = '2026-11-28T00:00:00-05:00';
 const d = (budget: string) =>
-  buildDashboard(lauraHistory2026(UNTIL), { year: 2026, now: '2026-11-29T10:00:00-05:00', budget, savedByAgent: '0', exampleUntil: UNTIL });
+  buildDashboard(franciscoHistory2026(UNTIL), { year: 2026, now: '2026-11-29T10:00:00-05:00', budget, savedByAgent: '0', exampleUntil: UNTIL });
 
 describe('saludo del resumen', () => {
   it('según la hora de Bogotá, no la del servidor', () => {

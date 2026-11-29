@@ -13,8 +13,8 @@ import {
 import { downloadMetaMedia, parseCloudWebhook } from './whatsapp-cloud';
 import { parseTwilioMessage } from './whatsapp';
 
-const LAURA = 'whatsapp:+573001112233';
-const opts = { linkedPhone: LAURA, userId: 'laura', now: new Date('2026-11-28T20:00:00Z') };
+const FRANCISCO = 'whatsapp:+573001112233';
+const opts = { linkedPhone: FRANCISCO, userId: 'francisco', now: new Date('2026-11-28T20:00:00Z') };
 
 const metaMessage = (m: object) => ({
   object: 'whatsapp_business_account',
@@ -69,7 +69,7 @@ describe('Meta: documentos y fotos', () => {
 describe('Twilio: adjuntos', () => {
   it('guarda la URL y el tipo del adjunto', () => {
     const r = parseTwilioMessage(
-      { From: LAURA, Body: '', NumMedia: '1', MediaUrl0: 'https://api.twilio.com/m/1', MediaContentType0: 'application/pdf' },
+      { From: FRANCISCO, Body: '', NumMedia: '1', MediaUrl0: 'https://api.twilio.com/m/1', MediaContentType0: 'application/pdf' },
       opts,
     );
     expect(r.linked && r.media).toEqual({ url: 'https://api.twilio.com/m/1', mimeType: 'application/pdf' });
@@ -82,19 +82,19 @@ describe('correo: lectura del JSON', () => {
   it('formato de Postmark', () => {
     const email = parseInboundEmail({
       MessageID: 'm-1',
-      From: 'Laura <LAURA@correo.test>',
-      FromFull: { Email: 'Laura@Correo.test' },
+      From: 'Francisco <FRANCISCO@correo.test>',
+      FromFull: { Email: 'Francisco@Correo.test' },
       Subject: 'Factura internet',
       TextBody: 'Adjunto la factura',
       Attachments: [{ Name: 'factura.pdf', Content: b64('%PDF'), ContentType: 'application/pdf', ContentLength: 4 }],
     });
-    expect(email).toMatchObject({ id: 'm-1', from: 'laura@correo.test', subject: 'Factura internet' });
+    expect(email).toMatchObject({ id: 'm-1', from: 'francisco@correo.test', subject: 'Factura internet' });
     expect(email?.attachments).toEqual([{ filename: 'factura.pdf', mimeType: 'application/pdf', contentBase64: b64('%PDF') }]);
   });
 
   it('formato genérico', () => {
-    const email = parseInboundEmail({ from: 'laura@correo.test', subject: 's', text: 't', attachments: [] });
-    expect(email).toMatchObject({ from: 'laura@correo.test', text: 't', attachments: [] });
+    const email = parseInboundEmail({ from: 'francisco@correo.test', subject: 's', text: 't', attachments: [] });
+    expect(email).toMatchObject({ from: 'francisco@correo.test', text: 't', attachments: [] });
   });
 
   it('sin remitente no es un correo', () => {
@@ -103,7 +103,7 @@ describe('correo: lectura del JSON', () => {
   });
 
   it('dirección limpia', () => {
-    expect(emailAddress('Laura Gómez <Laura@Correo.test>')).toBe('laura@correo.test');
+    expect(emailAddress('Francisco Gómez <Francisco@Correo.test>')).toBe('francisco@correo.test');
   });
 });
 
@@ -120,9 +120,9 @@ describe('correo: clave del webhook', () => {
   });
 });
 
-describe('correo: factura de Laura', () => {
+describe('correo: factura de Francisco', () => {
   const email = (o: Partial<InboundEmail>): InboundEmail => ({
-    from: 'laura@correo.test',
+    from: 'francisco@correo.test',
     subject: 'Factura',
     text: '',
     attachments: [],
@@ -130,7 +130,7 @@ describe('correo: factura de Laura', () => {
   });
   function deps() {
     return {
-      record: vi.fn((_u: string, _f: 'laura' | 'agente', _t: string) => 1),
+      record: vi.fn((_u: string, _f: 'francisco' | 'agente', _t: string) => 1),
       replyFile: vi.fn(async (_u: string, _file: { load(): Promise<Uint8Array> }) => 'respuesta del archivo'),
       replyText: vi.fn(async (_u: string, _t: string) => 'respuesta del texto'),
       notify: vi.fn(async (_u: string, _t: string) => ({})),
@@ -140,25 +140,25 @@ describe('correo: factura de Laura', () => {
   it('con PDF adjunto: lo lee y avisa por la conversación y WhatsApp', async () => {
     const d = deps();
     const out = await processEmailInvoice(
-      'laura',
+      'francisco',
       email({ attachments: [{ filename: 'f.pdf', mimeType: 'application/pdf', contentBase64: b64('%PDF') }] }),
       d,
     );
     expect(out).toBe('answered');
-    expect(d.record).toHaveBeenCalledWith('laura', 'laura', '[correo «Factura»] [archivo: f.pdf]');
-    expect(d.notify).toHaveBeenCalledWith('laura', 'Me llegó tu correo «Factura».\nrespuesta del archivo');
+    expect(d.record).toHaveBeenCalledWith('francisco', 'francisco', '[correo «Factura»] [archivo: f.pdf]');
+    expect(d.notify).toHaveBeenCalledWith('francisco', 'Me llegó tu correo «Factura».\nrespuesta del archivo');
     expect(Buffer.from(await d.replyFile.mock.calls[0][1].load()).toString()).toBe('%PDF');
   });
 
   it('sin adjunto pero con la cuenta de cobro en el texto', async () => {
     const d = deps();
-    expect(await processEmailInvoice('laura', email({ text: SAMPLE_INVOICES.normal }), d)).toBe('answered');
-    expect(d.replyText).toHaveBeenCalledWith('laura', SAMPLE_INVOICES.normal);
+    expect(await processEmailInvoice('francisco', email({ text: SAMPLE_INVOICES.normal }), d)).toBe('answered');
+    expect(d.replyText).toHaveBeenCalledWith('francisco', SAMPLE_INVOICES.normal);
   });
 
   it('un correo cualquiera no hace nada', async () => {
     const d = deps();
-    expect(await processEmailInvoice('laura', email({ text: 'Hola, ¿cómo vas?' }), d)).toBe('no_invoice');
+    expect(await processEmailInvoice('francisco', email({ text: 'Hola, ¿cómo vas?' }), d)).toBe('no_invoice');
     expect(d.notify).not.toHaveBeenCalled();
     expect(d.record).not.toHaveBeenCalled();
   });

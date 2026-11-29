@@ -1,8 +1,8 @@
-// Lo que pasa cuando entra un mensaje de Laura, igual por web y por WhatsApp (issue #11, D9):
+// Lo que pasa cuando entra un mensaje de Francisco, igual por web y por WhatsApp (issue #11, D9):
 // 1) se guarda su mensaje en la conversación (issue #16: el chat web la muestra aunque se recargue);
 // 2) corre el vigía (en Vercel Hobby no hay cron) y el pipeline de P2, que crea y anuncia propuestas;
 // 3) responde con el router y guarda la respuesta.
-// Un fallo del vigía o del pipeline no deja a Laura sin respuesta.
+// Un fallo del vigía o del pipeline no deja a Francisco sin respuesta.
 // Vive en channels y no en agent porque el pipeline ya importa el agente (evita un ciclo).
 // Debe llamarse dentro de withDemoState.
 import type { InboundMessage, WatchEvent } from '@/contratos';
@@ -18,7 +18,7 @@ export type InboundDeps = {
   pipeline: (userId: string, events: readonly WatchEvent[]) => Promise<unknown>;
   reply: (msg: InboundMessage) => Promise<string>;
   /** Guarda un mensaje en la conversación; devuelve su id. */
-  record: (userId: string, from: 'laura' | 'agente', text: string, card?: ChatCard) => number;
+  record: (userId: string, from: 'francisco' | 'agente', text: string, card?: ChatCard) => number;
   /** Factura en archivo (PDF o foto). Opcional para que las pruebas sin archivos no la necesiten. */
   replyFile?: (userId: string, file: Attachment) => Promise<string>;
 };
@@ -31,7 +31,7 @@ const realDeps: InboundDeps = {
   replyFile: replyToInvoiceFile,
 };
 
-/** La respuesta y los ids de la conversación (mensaje de Laura, respuesta) para que el chat no los repita. */
+/** La respuesta y los ids de la conversación (mensaje de Francisco, respuesta) para que el chat no los repita. */
 export type InboundResult = { reply: string; ids: number[]; card?: ChatCard };
 
 /**
@@ -46,7 +46,7 @@ export async function processInbound(
   const ids: number[] = [];
   // Una imagen sin texto también queda registrada, para que la conversación tenga sentido
   const said = file ? [attachmentLabel(file), msg.text].filter(Boolean).join(' ') : (msg.text ?? (msg.mediaUrl ? '[imagen]' : ''));
-  ids.push(deps.record(msg.from, 'laura', said));
+  ids.push(deps.record(msg.from, 'francisco', said));
   try {
     const events = await deps.watch(msg.from);
     // Siempre: aunque no haya eventos nuevos, revisa vencimientos (H-22) y recordatorios de pago (D15)

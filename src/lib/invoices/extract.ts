@@ -226,7 +226,7 @@ export function extractWithRules(text: string): ExtractResult {
   const fields: InvoiceFields = {
     issuer: clean(issuer),
     amount: { amount, currency: 'COLt' },
-    // Con más de un belotag no se elige: lo decide Laura (alerta multiple_belotags)
+    // Con más de un belotag no se elige: lo decide Francisco (alerta multiple_belotags)
     belotag: found.length === 1 ? found[0] : undefined,
     dueDate: dueDate ? clean(dueDate) : undefined,
     concept: lines.map((l) => l.match(CONCEPT_LINE)?.[1]).find(Boolean),

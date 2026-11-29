@@ -2,7 +2,7 @@
 // así el panel puede adelantar 4 h en un segundo. Solo importa lib/db/demo-state, para evitar ciclos.
 import { registerDemoPart } from '@/lib/db/demo-state';
 
-// Mañana del sábado de Laura, después del pago del arriendo (mismo valor que usa el panel)
+// Mañana del sábado de Francisco, después del pago del arriendo (mismo valor que usa el panel)
 export const DEMO_START = '2026-11-28T09:00:00-05:00';
 export const MAX_ADVANCE_HOURS = 48;
 

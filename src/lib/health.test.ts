@@ -24,12 +24,12 @@ describe('healthReport', () => {
       ia: 'sin configurar',
       whatsapp: 'sin configurar',
       belo: 'simulado',
-      unaLauraPorSesion: true,
+      unFranciscoPorSesion: true,
     });
   });
 
   it('en producción: versión corta, IA y base de datos', () => {
-    expect(healthReport(prod, 'ok')).toMatchObject({ ok: true, version: 'd3c169a', baseDeDatos: 'ok', ia: 'configurada', whatsapp: 'meta', unaLauraPorSesion: true });
+    expect(healthReport(prod, 'ok')).toMatchObject({ ok: true, version: 'd3c169a', baseDeDatos: 'ok', ia: 'configurada', whatsapp: 'meta', unFranciscoPorSesion: true });
   });
 
   it('WhatsApp: Meta incompleto no cuenta; Twilio por defecto', () => {
@@ -42,8 +42,8 @@ describe('healthReport', () => {
     expect(healthReport(prod, 'error').ok).toBe(false);
   });
 
-  it('con Supabase y sin DEMO_PER_SESSION todos comparten la misma Laura', () => {
-    expect(healthReport({ ...prod, DEMO_PER_SESSION: undefined }, 'ok').unaLauraPorSesion).toBe(false);
+  it('con Supabase y sin DEMO_PER_SESSION todos comparten el mismo Francisco', () => {
+    expect(healthReport({ ...prod, DEMO_PER_SESSION: undefined }, 'ok').unFranciscoPorSesion).toBe(false);
   });
 
   it('nunca muestra una llave ni dice si /api/belo-mcp tiene token', () => {

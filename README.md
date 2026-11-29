@@ -10,22 +10,22 @@ Hackathon 30X Makers (27 al 29 de noviembre de 2026), reto **Banca agéntica** d
 - **WhatsApp funciona** con la API oficial de Meta (WhatsApp Cloud API) y se ve en el video. Por las reglas
   de Meta, un número de prueba solo le responde a números registrados como destinatarios (máximo 5, cada
   uno confirmado con un código), y por seguridad el agente solo acepta órdenes del número vinculado a
-  Laura. Por eso no está abierto al público.
+  Francisco. Por eso no está abierto al público.
 - **Para probarlo ustedes, usen el chat web: https://banca-agentica-sandy.vercel.app/chat.** Es el mismo
   agente, con las mismas reglas, los mismos topes y la misma aprobación en `/aprobar`. Además cada
-  navegador tiene su propia Laura (D16): varios jurados pueden probar a la vez sin pisarse, cosa que en
-  WhatsApp no pasa (hay una sola Laura).
+  navegador tiene su propio Francisco (D16): varios jurados pueden probar a la vez sin pisarse, cosa que en
+  WhatsApp no pasa (hay un solo Francisco).
 
 > Estado: en construcción durante el hackathon. Lo que corre hoy está en
 > [docs/ESTADO.md](docs/ESTADO.md).
 
 ## Qué hace
 
-Laura trabaja remoto para una empresa de afuera y le pagan en dólares (USDT) a su Belo. Vive en
+Francisco trabaja remoto para una empresa de afuera y le pagan en dólares (USDT) a su Belo. Vive en
 WhatsApp y cada mes tiene que decidir cuánto cambiar a pesos, cuánto guardar para impuestos y qué
 pagar primero. Lo más fácil es cambiar todo de una vez, y así pierde la protección en dólares.
 
-El agente le ayuda desde el chat que ya usa, con reglas que ella fija:
+El agente le ayuda desde el chat que ya usa, con reglas que él fija:
 
 1. **Le llega el pago y se lo reparte.** Propone apartar 15% para impuestos y 20% para ahorro (se
    quedan en dólares, marcados en sobres), cambiar a pesos solo lo que necesita para el mes y dejar
@@ -36,14 +36,14 @@ El agente le ayuda desde el chat que ya usa, con reglas que ella fija:
 3. **Le recuerda los pagos fijos** (internet, arriendo) un día antes y le propone pagarlos por belotag.
 4. **Le manda un resumen** el 15 y el último día del mes, o cuando escribe *resumen*.
 5. **Conversa como un amigo y resuelve.** Entiende frases libres, recuerda lo último que hablaron y
-   recomienda. Tiene herramientas que usan los datos reales de Laura: "¿cómo está el dólar?", "quiero
+   recomienda. Tiene herramientas que usan los datos reales de Francisco: "¿cómo está el dólar?", "quiero
    ahorrar más" (y "sube el ahorro a 25%"), "quiero ahorrar para un viaje a Cartagena de 2 millones"
    (crea la meta y le dice en cuántos meses la logra), "aparta 200 mil para el viaje", "cambia 100
    dólares a pesos", "¿en qué he gastado?", "¿qué pagos tengo?" y "recuérdame pagar Netflix el 4".
    La IA solo elige la herramienta y acompaña: las cifras las calcula siempre el motor, y lo que mueve
    plata se aprueba en Belo.
 
-Laura responde con palabras ("sí, adelante", "después", "no, gracias"). Cada operación se aprueba en
+Francisco responde con palabras ("sí, adelante", "después", "no, gracias"). Cada operación se aprueba en
 Belo con link y código, como cualquier operación de Belo. Con **por qué** ve la regla y la cuenta de
 cualquier propuesta. También responde "saldo", "metas", "¿me alcanza para X?", "mándale 50 mil a mamá"
 y "divide 180 mil entre 4, pagó @sofi", y lee cuentas de cobro con alertas desde el panel.
@@ -52,13 +52,13 @@ y "divide 180 mil entre 4, pagó @sofi", y lee cuentas de cobro con alertas desd
 
 | Requisito | Cómo lo cumplimos |
 |---|---|
-| Reglas claras | Cada propuesta sale de una regla de Laura (reparto del pago, alerta de tasa, recordatorio de pago) con topes diario y mensual. Los montos los calcula un motor determinista con `decimal.js`, nunca la IA |
+| Reglas claras | Cada propuesta sale de una regla de Francisco (reparto del pago, alerta de tasa, recordatorio de pago) con topes diario y mensual. Los montos los calcula un motor determinista con `decimal.js`, nunca la IA |
 | Control humano | Nada se ejecuta sin su "sí" y la aprobación con código en Belo. Las propuestas vencen a los 15 min y cada operación pasa por una máquina de estados con idempotencia. Nunca hay dos propuestas esperando a la vez: la alerta y el recordatorio esperan su turno, y si llega el pago la anterior se vence sin mover nada, para que un "sí" no quede ambiguo |
 | Transparencia | Cada propuesta trae la regla, los datos usados, la cuenta (`USD 1.800 − 15% impuestos (USD 270) − 20% ahorro (USD 360) − libres (USD 420) = USD 750 × $4.000 = $3.000.000`) y el saldo final |
 
 La IA tiene barandales: solo puede pedir una acción de una lista cerrada que se valida con Zod, su
 texto no puede traer cifras, links ni pedir códigos (si los trae se descarta), solo habla de la plata
-de Laura y, si falla, el agente sigue con comandos y plantillas.
+de Francisco y, si falla, el agente sigue con comandos y plantillas.
 
 ## Cómo correrlo
 
@@ -74,23 +74,23 @@ Abre http://localhost:3000.
 
 | Ruta | Qué es |
 |---|---|
-| `/` | Inicio: qué es, links al chat, al panel, a las reglas y a los perfiles, cómo probarlo y los saldos de Laura |
+| `/` | Inicio: qué es, links al chat, al panel, a las reglas y a los perfiles, cómo probarlo y los saldos de Francisco |
 | `/chat` | Chat web, el respaldo de WhatsApp. Usa el mismo router de comandos. Lee facturas pegadas (también si llegan en una sola línea) o en foto (cámara, galería, pegar o arrastrar) |
 | `/panel` | Panel de demo: simular un gasto o un ingreso, adelantar el reloj, reiniciar, bitácora y prueba de facturas |
-| `/metas` | Metas y sobres de Laura, cada una en su moneda, con "a tu ritmo de los últimos 30 días llegas en N meses" y para crear metas |
+| `/metas` | Metas y sobres de Francisco, cada una en su moneda, con "a tu ritmo de los últimos 30 días llegas en N meses" y para crear metas |
 | `/historial` | Bitácora completa de propuestas y operaciones (filtros y CSV) y el historial de pagos de la demo, leído de Supabase (D26) |
 | `/resumen` | Resumen del año como `Resumen.xlsx`: indicadores, gasto por mes, semana y categoría, ingresos por fuente y presupuesto, con descarga en Excel y PDF |
 | `/aprobar/[ref]` | Pantalla que imita la aprobación de Belo: detalle, comparador pesos o dólares y código de 6 dígitos |
-| `/reglas` | Tus reglas: qué revisa el agente, qué propone, qué siempre pregunta y qué nunca hace, con los números de Laura. Laura puede cambiar colchón, reparto, alerta del dólar y topes (se guardan en su demo; Reiniciar los vuelve al inicio). Mientras escribe ve qué le propondría el agente con su próximo pago, si un tope lo frenaría y en cuántos meses llega a su meta. Cada cambio queda en "Tus últimos cambios" y el último se puede deshacer |
-| `/perfiles` | El mismo día de Laura (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real, y cuánto ahorraría cada uno en 3, 6 y 12 meses. Ver no cambia nada; "Usar este perfil" copia sus números a las reglas |
-| `/api/whatsapp-meta` | Webhook de la WhatsApp Cloud API de Meta (el que se usa en la demo), con la firma `X-Hub-Signature-256` validada; solo responde al número vinculado de Laura |
+| `/reglas` | Tus reglas: qué revisa el agente, qué propone, qué siempre pregunta y qué nunca hace, con los números de Francisco. Francisco puede cambiar colchón, reparto, alerta del dólar y topes (se guardan en su demo; Reiniciar los vuelve al inicio). Mientras escribe ve qué le propondría el agente con su próximo pago, si un tope lo frenaría y en cuántos meses llega a su meta. Cada cambio queda en "Tus últimos cambios" y el último se puede deshacer |
+| `/perfiles` | El mismo día de Francisco (pago de USD 1.800 y dólar a $4.200) con tres perfiles de reglas, sobre el motor real, y cuánto ahorraría cada uno en 3, 6 y 12 meses. Ver no cambia nada; "Usar este perfil" copia sus números a las reglas |
+| `/api/whatsapp-meta` | Webhook de la WhatsApp Cloud API de Meta (el que se usa en la demo), con la firma `X-Hub-Signature-256` validada; solo responde al número vinculado de Francisco |
 | `/api/whatsapp` | Webhook de Twilio (sandbox de WhatsApp, respaldo), con la firma validada |
 | `/api/chat` | API del chat web. Máximo 20 mensajes por minuto por navegador, para cuidar la cuota de la IA. Un mensaje va hasta 500 caracteres; una factura pegada de varias líneas, hasta 4.000 |
 | `/api/chat/foto` | Foto de una factura desde el chat web (JPEG, PNG, WebP o HEIC, hasta 4 MB). La lee Gemini y pasa por los mismos guardianes que una factura escrita |
 | `/api/historial`, `/api/historial/pagos` | CSV de la bitácora y CSV del historial de pagos |
 | `/api/resumen/excel`, `/api/resumen/pdf` | Descargas del resumen del año |
 | `/api/belo-mcp` | El Belo simulado como servidor MCP (Streamable HTTP), con las herramientas de Belo. Pide token si `BELO_MCP_TOKEN` está definido (comparado en tiempo constante) |
-| `/privacidad` | Política de privacidad de la prueba (Ley 1581), con "Descargar mis datos" y "Borrar mis datos" para la Laura propia de cada navegador |
+| `/privacidad` | Política de privacidad de la prueba (Ley 1581), con "Descargar mis datos" y "Borrar mis datos" para el Francisco propio de cada navegador |
 | `/api/mis-datos` | Descarga en JSON de lo que la demo guarda de tu sesión (sin códigos de aprobación). No responde en modo grabación |
 | `/api/salud` | Diagnóstico: si la base de datos responde, si la IA y WhatsApp están configurados y qué versión está desplegada. Nunca muestra llaves |
 
@@ -117,7 +117,7 @@ Las migraciones están en `src/lib/db/migrations/` y se corren en orden en el ed
 |---|---|
 | `001_init.sql` | Tablas base del modelo (usuarios, reglas, sobres, propuestas, operaciones, mensajes) |
 | `002_demo_state.sql` | `demo_state`: el estado completo de cada demo en JSON, con versión para no pisarse (D11) |
-| `003_demo_state_por_sesion.sql` | Una fila por navegador (`s:<uuid>`), además de la fila `laura` de WhatsApp (D16) |
+| `003_demo_state_por_sesion.sql` | Una fila por navegador (`s:<uuid>`), además de la fila `francisco` de WhatsApp (D16) |
 | `004`, `005`, `006` | Reglas del reparto del pago, alerta del dólar y recordatorios de pago (D15) |
 | `007_historial_pagos.sql` | `movimientos` (historial de pagos), `operaciones_agente` (bitácora) y `metas`, por demo (D26) |
 
@@ -133,12 +133,12 @@ Todas están en [.env.example](.env.example). Ninguna es obligatoria para correr
 |---|---|
 | `BELO_MODE` | `mock` (por defecto): la app llama al Belo simulado directo. `mcp`: lo usa por MCP con las herramientas de Belo (D14) |
 | `BELO_MCP_TOKEN` | Si está definido, `/api/belo-mcp` exige `Authorization: Bearer <token>` |
-| `DEMO_PER_SESSION` | `1`: cada navegador tiene su propia Laura (D16). Necesita la migración `003`. Sin Supabase (local) ya está activo |
+| `DEMO_PER_SESSION` | `1`: cada navegador tiene su propio Francisco (D16). Necesita la migración `003`. Sin Supabase (local) ya está activo |
 | `LLM_PROVIDER`, `GEMINI_API_KEY` | IA (Gemini) para interpretar frases libres. `none` usa regex y plantillas fijas. Groq queda pendiente |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de datos (solo en el servidor). Sin ellas, todo queda en memoria |
 | `WHATSAPP_PROVIDER` | `meta`: los avisos del agente salen por la WhatsApp Cloud API de Meta (lo que usa la demo). Sin valor: Twilio |
 | `META_WA_TOKEN`, `META_WA_PHONE_NUMBER_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` | WhatsApp Cloud API de Meta: token de un usuario del sistema, id del número, secreto de la app (firma del webhook) y token de verificación |
-| `TWILIO_*`, `LAURA_PHONE` | Sandbox de WhatsApp de Twilio (respaldo) y el número vinculado de Laura (el único que da órdenes) |
+| `TWILIO_*`, `FRANCISCO_PHONE` | Sandbox de WhatsApp de Twilio (respaldo) y el número vinculado de Francisco (el único que da órdenes) |
 
 ## Arquitectura
 
@@ -175,7 +175,7 @@ flowchart LR
 
 Decisiones de diseño que importan:
 
-- **La IA nunca toca la plata.** Solo interpreta lo que escribe Laura; las respuestas salen de plantillas. Todo
+- **La IA nunca toca la plata.** Solo interpreta lo que escribe Francisco; las respuestas salen de plantillas. Todo
   lo que devuelve se valida con Zod y, si no cumple el esquema, se descarta.
 - **Belo está detrás de una sola interfaz.** La demo usa un Belo simulado con datos ficticios, expuesto
   como servidor MCP con los mismos nombres de herramientas que el MCP de Belo (`belo_get_balances`,

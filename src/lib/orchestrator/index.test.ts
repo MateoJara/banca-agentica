@@ -4,7 +4,7 @@ import type { ProposalDraft } from '@/lib/engine/idle-balance';
 import { getOrchestrator, resetOrchestrator } from './index';
 
 const draft = (idemKey: string): ProposalDraft => ({
-  userId: 'laura',
+  userId: 'francisco',
   ruleType: 'idle_balance',
   action: 'convert',
   amount: { amount: '100000.00', currency: 'COLt' },
@@ -23,17 +23,17 @@ describe('getOrchestrator', () => {
   it('latestProposal devuelve la más reciente aunque ya no esté pendiente', async () => {
     resetOrchestrator();
     const orch = getOrchestrator();
-    expect(orch.latestProposal('laura')).toBeUndefined();
+    expect(orch.latestProposal('francisco')).toBeUndefined();
     orch.createProposal(draft('a'));
     const b = orch.createProposal(draft('b'))!;
-    await orch.answerProposal('laura', 3); // rechaza la b
-    expect(orch.latestProposal('laura')).toMatchObject({ id: b.id, status: 'rejected' });
+    await orch.answerProposal('francisco', 3); // rechaza la b
+    expect(orch.latestProposal('francisco')).toMatchObject({ id: b.id, status: 'rejected' });
   });
 
   it('el reinicio borra las propuestas', () => {
     getOrchestrator().createProposal(draft('c'));
     resetOrchestrator();
-    expect(getOrchestrator().latestProposal('laura')).toBeUndefined();
+    expect(getOrchestrator().latestProposal('francisco')).toBeUndefined();
   });
 
   it('sin BeloMock.approve no se da nada por aprobado', async () => {

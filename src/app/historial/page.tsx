@@ -121,7 +121,7 @@ export default async function HistorialPage({
             )}
           </section>
 
-          {/* D26 y D27: el historial de pagos sale de sus tablas en Supabase (o de la memoria sin llaves): el
+          {/* D26 y D28: el historial de pagos sale de sus tablas en Supabase (o de la memoria sin llaves): el
               ejemplo del año y lo de Belo, con la misma categoría que el resumen */}
           <section className="belo-card mt-6 scroll-mt-6 p-6" aria-labelledby="pagos-titulo" id="pagos">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -208,7 +208,7 @@ export default async function HistorialPage({
               </ul>
             )}
             <p className="mt-3 text-xs text-belo-faint">
-              Hasta el 27 nov es un historial de ejemplo de Laura ({payments.exampleCount} movimientos); lo de la demo
+              Hasta el 27 nov es un historial de ejemplo de Francisco ({payments.exampleCount} movimientos); lo de la demo
               ({payments.liveCount}) se suma al momento. Guardado en {payments.storage === 'supabase' ? 'Supabase' : 'la memoria de este servidor'}.
             </p>
           </section>

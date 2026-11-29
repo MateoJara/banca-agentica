@@ -1,7 +1,7 @@
-// Dónde buscar la operación de /aprobar. Desde D16 cada navegador tiene su propia Laura (cookie
-// demo_session), pero los links que manda WhatsApp son de la Laura de siempre (fila "laura"). Si Laura
+// Dónde buscar la operación de /aprobar. Desde D16 cada navegador tiene su propio Francisco (cookie
+// demo_session), pero los links que manda WhatsApp son del Francisco de siempre (fila "francisco"). Si Francisco
 // abre ese link en el navegador del celular, su sesión nueva no tiene la operación y salía "Aprobación no
-// encontrada". Por eso: primero la Laura de este navegador y, si ahí no está, la de WhatsApp.
+// encontrada". Por eso: primero el Francisco de este navegador y, si ahí no está, el de WhatsApp.
 import { supabaseStorage, withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
 
@@ -11,7 +11,7 @@ const NOT_HERE = Symbol('no está en esta sesión');
 
 const defaults: { session: Runner; whatsapp: Runner; has: (ref: string) => boolean } = {
   session: (fn) => withDemoState(fn),
-  // storage explícito = la fila "laura" (la de WhatsApp); sin Supabase, la memoria del proceso
+  // storage explícito = la fila "francisco" (la de WhatsApp); sin Supabase, la memoria del proceso
   whatsapp: (fn) => withDemoState(fn, supabaseStorage()),
   has: (ref) => getOrchestrator().findByRef(ref) !== undefined,
 };

@@ -1,8 +1,8 @@
 // Punto de entrada de facturas (H-40, H-41). El chat (P3) y el panel llaman a analyzeInvoice: lee la
-// cuenta de cobro, la compara con el historial de Laura y devuelve los campos, las alertas y un texto
-// corto para Laura. No mueve plata: el pago, si Laura lo pide, va por el orquestador con su aprobación.
+// cuenta de cobro, la compara con el historial de Francisco y devuelve los campos, las alertas y un texto
+// corto para Francisco. No mueve plata: el pago, si Francisco lo pide, va por el orquestador con su aprobación.
 import type { LlmClient } from '@/lib/agent/llm';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { describeAlert, isWarning, money } from './alerts';
 import { extractInvoice, ISSUER_UNKNOWN } from './extract';
 import { checkInvoice } from './guards';
@@ -21,7 +21,7 @@ export type InvoiceAnalysis =
       source: 'rules' | 'ai';
       message: string;
       // true solo si coincide con una factura ya pagada (mismo belotag, sin subida). Con un emisor
-      // nuevo es false: el agente no propone pagar sin que Laura confirme a quién le paga.
+      // nuevo es false: el agente no propone pagar sin que Francisco confirme a quién le paga.
       safeToPay: boolean;
       // Es un comprobante de algo que ya se pagó (voucher, recibo, pago exitoso): no hay nada que pagar
       paid: boolean;
@@ -70,7 +70,7 @@ export async function analyzeInvoice(
       paid: true,
     };
   }
-  const alerts = checkInvoice(extracted.fields, invoiceHistory(opts.userId ?? LAURA_ID), extracted.belotagsFound);
+  const alerts = checkInvoice(extracted.fields, invoiceHistory(opts.userId ?? FRANCISCO_ID), extracted.belotagsFound);
   return {
     ok: true,
     fields: extracted.fields,

@@ -6,16 +6,16 @@
 //   return withDemoState(async () => { ...lo de siempre... });
 // Lo que corre dentro de after() necesita su propio withDemoState.
 //
-// Una Laura por sesión (D16): si la petición trae la cookie `demo_session` (la pone src/middleware.ts),
+// Un Francisco por sesión (D16): si la petición trae la cookie `demo_session` (la pone src/middleware.ts),
 // el estado va en su propia fila ("s:<uuid>") y dos navegadores no se pisan. Sin cookie (WhatsApp, el
-// MCP público, scripts y pruebas) se usa la fila de siempre, "laura". En Vercel se activa con
+// MCP público, scripts y pruebas) se usa la fila de siempre, "francisco". En Vercel se activa con
 // DEMO_PER_SESSION=1, después de correr la migración 003; en local sin Supabase, siempre.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { getDb } from './client';
 import { DEFAULT_DEMO_KEY, DEMO_SESSION_COOKIE, demoKeyFor, isDemoSessionId } from './demo-session';
 
 // Cada módulo con estado se registra con un nombre, cómo volcarlo a JSON y cómo cargarlo.
-// load(undefined) = arranque en frío: vuelve al estado inicial de Laura.
+// load(undefined) = arranque en frío: vuelve al estado inicial de Francisco.
 export type DemoStatePart = { dump(): unknown; load(data: unknown): void };
 const parts = new Map<string, DemoStatePart>();
 
@@ -71,7 +71,7 @@ let queue: Promise<unknown> = Promise.resolve();
 // Marca si ya estamos dentro de un withDemoState (y con qué fila), para que uno anidado no espere al de afuera
 const insideDemoState = new AsyncLocalStorage<{ key: string }>();
 
-/** Fila de demo_state de la petición actual ('laura' o 's:<uuid>'); 'laura' fuera de withDemoState. */
+/** Fila de demo_state de la petición actual ('francisco' o 's:<uuid>'); 'francisco' fuera de withDemoState. */
 export function currentDemoKey(): string {
   return insideDemoState.getStore()?.key ?? DEFAULT_DEMO_KEY;
 }
@@ -113,7 +113,7 @@ function localSessionStorage(): DemoStateStorage {
   return globalForLocal.localDemoStorage;
 }
 
-/** Fila y almacén para esta petición. `storage` explícito (pruebas, seed) usa siempre la fila "laura". */
+/** Fila y almacén para esta petición. `storage` explícito (pruebas, seed) usa siempre la fila "francisco". */
 async function resolveTarget(
   storage: DemoStateStorage | null | undefined,
 ): Promise<{ key: string; storage: DemoStateStorage | null }> {

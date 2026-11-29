@@ -43,7 +43,7 @@ export function splitAgentText(text: string): AgentBlock[] {
   return out;
 }
 
-type ChatMsg = { from: 'laura' | 'agente'; card?: { kind: string; proposal?: unknown }; text?: string; error?: boolean };
+type ChatMsg = { from: 'francisco' | 'agente'; card?: { kind: string; proposal?: unknown }; text?: string; error?: boolean };
 
 // Mensajes de texto que esperan un sí o un no (cuando no traen tarjeta): debajo van los mismos tres botones
 const PIDE_RESPUESTA = /\*sí, adelante\*/i;
@@ -59,13 +59,13 @@ function waitsForAnswer(m: ChatMsg): boolean {
 
 /**
  * Índice del mensaje que debe mostrar los botones "Sí, adelante / Después / No, gracias": la última
- * propuesta o aviso de vencimiento (o el último texto del agente que pide *sí, adelante*), y solo si Laura
+ * propuesta o aviso de vencimiento (o el último texto del agente que pide *sí, adelante*), y solo si Francisco
  * no ha escrito nada después. -1 = ninguno.
  */
 export function openCardIndex(msgs: readonly ChatMsg[]): number {
   const last = msgs.reduce((acc, m, i) => (waitsForAnswer(m) ? i : acc), -1);
   if (last === -1) return -1;
-  return msgs.slice(last + 1).some((m) => m.from === 'laura') ? -1 : last;
+  return msgs.slice(last + 1).some((m) => m.from === 'francisco') ? -1 : last;
 }
 
 // Lo más largo que se pega de una vez (una factura). Debe ser igual a MAX_INVOICE_CHARS de lib/invoices.

@@ -1,12 +1,12 @@
 // Casos de H-23 (docs/DOCUMENTO-MAESTRO.md, sección 5) y bordes de los topes.
 import { describe, expect, it } from 'vitest';
 import type { Rule } from '@/contratos';
-import { lauraSeed } from '@/lib/db/seed-data';
+import { franciscoSeed } from '@/lib/db/seed-data';
 import { applyCaps, capLimitsFromRules, sumMoved } from './caps';
 import type { ProposalDraft } from './idle-balance';
 
 const draft: ProposalDraft = {
-  userId: 'laura',
+  userId: 'francisco',
   ruleType: 'idle_balance',
   action: 'convert',
   amount: { amount: '450000.00', currency: 'COLt' },
@@ -14,7 +14,7 @@ const draft: ProposalDraft = {
   inputs: { balance: '1200000.00' },
   calculation: '1.200.000 - 300.000 = 900.000 × 50% = 450.000',
   balanceAfter: { amount: '750000.00', currency: 'COLt' },
-  idemKey: 'laura:idle_balance:2026-11-28',
+  idemKey: 'francisco:idle_balance:2026-11-28',
 };
 
 const limits = { daily: '1000000', monthly: '5000000' };
@@ -80,14 +80,14 @@ describe('suma de lo movido en hora Bogotá', () => {
 describe('topes desde las reglas', () => {
   const cap = (type: Rule['type'], amount: string, active = true): Rule => ({
     id: type,
-    userId: 'laura',
+    userId: 'francisco',
     type,
     params: { amount },
     active,
   });
 
-  it('lee las reglas de tope del seed de Laura', () => {
-    const rules = lauraSeed().rules.map((r, i) => ({ ...r, id: `r${i}` }));
+  it('lee las reglas de tope del seed de Francisco', () => {
+    const rules = franciscoSeed().rules.map((r, i) => ({ ...r, id: `r${i}` }));
     expect(capLimitsFromRules(rules)).toEqual({ daily: '8000000', monthly: '15000000' }); // D15: a la medida de su sueldo
   });
 

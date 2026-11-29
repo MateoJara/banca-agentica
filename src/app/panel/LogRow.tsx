@@ -1,5 +1,5 @@
 // Una fila de la bitácora, igual en el panel y en /historial. Solo lectura, salvo los botones de
-// una propuesta que espera: Rechazar (ahí mismo) y Aprobar, que lleva a /aprobar (el código lo escribe Laura).
+// una propuesta que espera: Rechazar (ahí mismo) y Aprobar, que lleva a /aprobar (el código lo escribe Francisco).
 import Link from 'next/link';
 import type { OpStatus } from '@/contratos';
 import { formatMoney } from '@/lib/agent/router';

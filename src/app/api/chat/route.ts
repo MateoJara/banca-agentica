@@ -1,10 +1,10 @@
-// Chat web (H-30): mismo flujo que WhatsApp. Sin login: en la demo siempre habla Laura.
+// Chat web (H-30): mismo flujo que WhatsApp. Sin login: en la demo siempre habla Francisco.
 // Todo corre dentro de withDemoState (issue #11): en Vercel cada petición puede caer en otra instancia.
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getNotifier } from '@/lib/agent';
 import { MAX_FILE_BYTES, type Attachment } from '@/lib/agent/invoice-file';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { CHAT_WINDOW_MS, clientKey, RateLimiter } from '@/lib/channels/rate-limit';
 import { DEMO_SESSION_COOKIE } from '@/lib/db/demo-session';
@@ -31,7 +31,7 @@ export async function GET(req: Request) {
   const after = Number(new URL(req.url).searchParams.get('after') ?? '0');
   try {
     const { messages, latest } = await withDemoState(async () => {
-      const all = getNotifier().list(LAURA_ID);
+      const all = getNotifier().list(FRANCISCO_ID);
       return {
         messages: all.filter((m) => m.id > (Number.isFinite(after) ? after : 0)),
         latest: all.at(-1)?.id ?? 0,
@@ -81,7 +81,7 @@ async function postFile(req: Request) {
 async function answer(text: string | undefined, file?: Attachment) {
   try {
     const { reply, ids, card } = await withDemoState(() =>
-      processInbound({ channel: 'web', from: LAURA_ID, text, at: new Date().toISOString() }, undefined, file),
+      processInbound({ channel: 'web', from: FRANCISCO_ID, text, at: new Date().toISOString() }, undefined, file),
     );
     return NextResponse.json({ reply, ids, ...(card ? { card } : {}) });
   } catch (err) {

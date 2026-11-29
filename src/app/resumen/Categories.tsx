@@ -1,4 +1,4 @@
-// "Tus categorías" en /resumen (D24): Laura crea, renombra, cambia el color, las palabras clave y el presupuesto
+// "Tus categorías" en /resumen (D24): Francisco crea, renombra, cambia el color, las palabras clave y el presupuesto
 // de cada categoría, o la borra. Formularios de servidor: funcionan sin JavaScript. Lo mismo se puede pedir
 // en el chat ("crea la categoría Mascotas con veterinaria").
 import Link from 'next/link';

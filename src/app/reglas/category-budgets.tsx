@@ -1,4 +1,4 @@
-// Topes por categoría en /reglas (D27): el presupuesto del mes de cada categoría del resumen, todos en un
+// Topes por categoría en /reglas (D28): el presupuesto del mes de cada categoría del resumen, todos en un
 // formulario. Suman contra los "Pesos para el mes" de la regla de reparto, que es el presupuesto total.
 // Formulario de servidor: funciona sin JavaScript.
 import Decimal from 'decimal.js';

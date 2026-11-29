@@ -1,12 +1,12 @@
-// Una Laura por sesión (D16): cada navegador recibe un identificador al azar en la cookie
+// Un Francisco por sesión (D16): cada navegador recibe un identificador al azar en la cookie
 // `demo_session`. lib/db/demo-state lo usa para guardar la demo de esa sesión en su propia fila, así dos
 // personas no comparten chat, propuestas ni Reiniciar. WhatsApp y el MCP no pasan por aquí: usan la
-// fila de siempre ("laura"), que es la de quien graba.
+// fila de siempre ("francisco"), que es la de quien graba.
 import { NextResponse, type NextRequest } from 'next/server';
 import { DEMO_SESSION_COOKIE, isDemoSessionId, RECORDING_SESSION } from '@/lib/db/demo-session';
 
 export function middleware(req: NextRequest) {
-  // ?modo=grabacion: este navegador maneja la Laura de WhatsApp. ?modo=propia: vuelve a una Laura propia.
+  // ?modo=grabacion: este navegador maneja el Francisco de WhatsApp. ?modo=propia: vuelve a un Francisco propio.
   const modo = req.nextUrl.searchParams.get('modo');
   const current = req.cookies.get(DEMO_SESSION_COOKIE)?.value;
   const wanted =

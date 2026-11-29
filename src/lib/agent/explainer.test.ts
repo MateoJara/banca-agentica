@@ -6,13 +6,13 @@ import { absoluteUrl, explainAnswer, explainProposal, explainResult, explainWhy 
 // Escenario del documento maestro (H-10): saldo 1.200.000, colchón 300.000, 4 h quieto → 450.000
 const rule: Rule = {
   id: 'r1',
-  userId: 'laura',
+  userId: 'francisco',
   type: 'idle_balance',
   params: { cushion: '300000', idleHours: '4', percent: '50' },
   active: true,
 };
 const draft = evaluateIdleBalance({
-  userId: 'laura',
+  userId: 'francisco',
   event: { kind: 'idle_balance', available: { amount: '1200000.00', currency: 'COLt' }, idleSince: '2026-11-28T10:00:00-05:00' },
   rule,
   now: '2026-11-28T14:00:00-05:00',

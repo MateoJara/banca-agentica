@@ -39,7 +39,7 @@ describe('runWatch (vigía puro)', () => {
     expect(run('2026-11-28T17:30:00-05:00', txs, memory).map((e) => e.kind)).toEqual(['idle_balance']);
   });
 
-  it('las operaciones del agente no cuentan como gastos de Laura', () => {
+  it('las operaciones del agente no cuentan como gastos de Francisco', () => {
     const txs = [tx('t1', '2026-11-28T08:00:00-05:00')];
     const memory = initialMemory(txs);
     txs.push({ ...tx('op-1234', '2026-11-28T09:00:00-05:00'), type: 'swap' });

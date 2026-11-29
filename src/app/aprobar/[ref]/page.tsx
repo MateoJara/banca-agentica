@@ -10,7 +10,7 @@ import { formatMoney } from '@/lib/agent';
 import { getBelo, getBeloMock } from '@/lib/belo';
 import { compareYields } from '@/lib/engine/yield';
 import { withApprovalState } from './state';
-import { getOrchestrator, lauraRules } from '@/lib/orchestrator';
+import { getOrchestrator, franciscoRules } from '@/lib/orchestrator';
 import { nowIso } from '@/lib/watcher/clock';
 import { envelopeFor } from '@/lib/engine/goals';
 import { approveAction, cancelAction, resendCodeAction } from './actions';
@@ -98,7 +98,7 @@ export default async function AprobarPage({
   const pct = (rate: string) => `${new Decimal(rate).times(100).toFixed().replace('.', ',')}%`;
   const waiting = operation.status === 'awaiting_approval' && secondsLeft > 0;
   const destino = destinationText(proposal);
-  const cushion = lauraRules(proposal.userId).find((r) => r.type === 'idle_balance' && r.active)?.params.cushion;
+  const cushion = franciscoRules(proposal.userId).find((r) => r.type === 'idle_balance' && r.active)?.params.cushion;
   const done = operation.status === 'success';
   const cancelled = operation.status === 'rejected';
 

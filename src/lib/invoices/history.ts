@@ -1,9 +1,9 @@
-// Historial de facturas pagadas de Laura (H-41). Datos ficticios: los emisores son inventados y no
+// Historial de facturas pagadas de Francisco (H-41). Datos ficticios: los emisores son inventados y no
 // corresponden a empresas reales (el repo es público).
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import type { PastInvoice } from './types';
 
-const LAURA_HISTORY: PastInvoice[] = [
+const FRANCISCO_HISTORY: PastInvoice[] = [
   {
     issuer: 'Conexión Hogar',
     belotag: '@conexion-hogar',
@@ -18,8 +18,8 @@ const LAURA_HISTORY: PastInvoice[] = [
   },
 ];
 
-export function invoiceHistory(userId: string = LAURA_ID): PastInvoice[] {
-  return userId === LAURA_ID ? structuredClone(LAURA_HISTORY) : [];
+export function invoiceHistory(userId: string = FRANCISCO_ID): PastInvoice[] {
+  return userId === FRANCISCO_ID ? structuredClone(FRANCISCO_HISTORY) : [];
 }
 
 // Facturas de ejemplo para el panel y el video. La de +35% es la del guion (extra C6).

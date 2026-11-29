@@ -1,19 +1,19 @@
 // H-70 "Tus reglas": arma, en frases cortas y con los números reales, qué hace el agente con la plata
-// de Laura. Función pura: recibe las reglas, los pagos fijos y la tasa tal como están en main
-// (lauraRules, lauraBills, getFxRate) y no guarda ni copia nada. Si una regla está apagada, su
+// de Francisco. Función pura: recibe las reglas, los pagos fijos y la tasa tal como están en main
+// (franciscoRules, franciscoBills, getFxRate) y no guarda ni copia nada. Si una regla está apagada, su
 // línea no aparece; si falta un dato, la línea se omite en vez de inventarlo.
 import type { Currency, Rule } from '@/contratos';
 import type { FxRate } from '@/lib/belo';
 import { capLimitsFromRules } from '@/lib/engine/caps';
 import { formatCop, isDecimalText, toDecimal } from '@/lib/engine/money';
 
-// Pagos fijos del seed y los que Laura crea desde el chat (D15). Sin monto o sin belotag, solo avisa.
+// Pagos fijos del seed y los que Francisco crea desde el chat (D15). Sin monto o sin belotag, solo avisa.
 export type RuleBill = { name: string; amount?: string; belotag?: string; currency: Currency; dueDay: number };
 
 export type RulesView = {
   revisa: string[]; // lo que el agente mira
   propone: string[]; // lo que puede proponer, con sus números
-  pregunta: string[]; // lo que siempre pasa por la aprobación de Laura
+  pregunta: string[]; // lo que siempre pasa por la aprobación de Francisco
   noHace: string[]; // límites duros
 };
 

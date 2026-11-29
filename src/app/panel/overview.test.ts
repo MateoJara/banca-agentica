@@ -4,10 +4,10 @@ import type { LogEntry } from './bitacora';
 import { annualRate, capsUsage, describeEvent, remaining, ruleViews } from './overview';
 
 const rules: Rule[] = [
-  { id: 'a', userId: 'laura', type: 'daily_cap', params: { amount: '1000000' }, active: true },
-  { id: 'b', userId: 'laura', type: 'monthly_cap', params: { amount: '5000000' }, active: true },
-  { id: 'c', userId: 'laura', type: 'idle_balance', params: { cushion: '300000', idleHours: '4', percent: '50' }, active: true },
-  { id: 'd', userId: 'laura', type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: false },
+  { id: 'a', userId: 'francisco', type: 'daily_cap', params: { amount: '1000000' }, active: true },
+  { id: 'b', userId: 'francisco', type: 'monthly_cap', params: { amount: '5000000' }, active: true },
+  { id: 'c', userId: 'francisco', type: 'idle_balance', params: { cushion: '300000', idleHours: '4', percent: '50' }, active: true },
+  { id: 'd', userId: 'francisco', type: 'round_up', params: { multiple: '10000', batchAt: '20:00' }, active: false },
 ];
 
 const entry = (amount: string, status: Operation['status'], action: Proposal['action'] = 'convert'): LogEntry => ({

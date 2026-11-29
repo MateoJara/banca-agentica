@@ -1,6 +1,6 @@
 'use client';
 // "¿Cuándo llego a mi meta?" en /reglas: escucha el campo de ahorro del formulario y muestra, mientras
-// Laura escribe y antes de guardar, en cuántos meses llega a su meta de ahorro (engine/goal-eta).
+// Francisco escribe y antes de guardar, en cuántos meses llega a su meta de ahorro (engine/goal-eta).
 import Decimal from 'decimal.js';
 import { useEffect, useRef, useState } from 'react';
 import { goalEta } from '@/lib/engine/goal-eta';
@@ -22,7 +22,7 @@ const usd = (amount: string) => `USD ${formatCop(new Decimal(amount))}`;
 // "2028-01" → "enero de 2028"
 const monthName = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} de ${ym.slice(0, 4)}`;
 const plural = (n: number) => `${n} ${n === 1 ? 'mes' : 'meses'}`;
-// Lo que Laura escribe ("22,5", " 20 %") al formato del motor ("22.5")
+// Lo que Francisco escribe ("22,5", " 20 %") al formato del motor ("22.5")
 const normalize = (s: string) => s.trim().replace(/\s*%$/, '').replace(',', '.');
 
 export function GoalEta({ name, target, balance, income, savedPercent, now }: GoalEtaProps) {

@@ -44,7 +44,7 @@ describe('acciones de categorías', () => {
   });
 });
 
-describe('desde /reglas (D27)', () => {
+describe('desde /reglas (D28)', () => {
 
   it('los topes por categoría se guardan todos juntos y se vuelve a /reglas', async () => {
     const url = await destino(() =>

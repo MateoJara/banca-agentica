@@ -4,13 +4,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import Decimal from 'decimal.js';
 import type { Currency, Money } from '@/contratos';
-import { INITIAL_FX, LAURA_ID, lauraInitialState, type MockBeloState } from './laura';
+import { INITIAL_FX, FRANCISCO_ID, franciscoInitialState, type MockBeloState } from './francisco';
 import type { Balance, BeloClient, Contact, FxRate, Preview, TransferInput, Tx } from './types';
 
 // Tasa inicial del mock: 1 USDT = 4.000 COLt (el panel la mueve). Sin comisiones (belotag no cobra en Belo real).
 export const MOCK_COLT_PER_USDT = '4000';
 export const PREVIEW_TTL_MS = 15 * 60_000;
-// Las operaciones que crea el agente llevan este prefijo; el vigía no las cuenta como gastos de Laura
+// Las operaciones que crea el agente llevan este prefijo; el vigía no las cuenta como gastos de Francisco
 export const AGENT_OP_PREFIX = 'op-';
 
 // Movimiento hecho por fuera del agente (lo simula el panel de demo)
@@ -35,7 +35,7 @@ type MockOperation = {
   code: string;
   credit?: Money; // lo que entra en la otra moneda si es conversión
   tx: Tx;
-  resends?: number; // veces que Laura pidió el código de nuevo
+  resends?: number; // veces que Francisco pidió el código de nuevo
 };
 
 export const MAX_CODE_RESENDS = 3;
@@ -63,8 +63,8 @@ export class BeloMock implements BeloClient {
   private state(userId: string): MockBeloState {
     let s = this.states.get(userId);
     if (!s) {
-      if (userId !== LAURA_ID) throw new Error(`Usuario desconocido en el mock: ${userId}`);
-      s = lauraInitialState();
+      if (userId !== FRANCISCO_ID) throw new Error(`Usuario desconocido en el mock: ${userId}`);
+      s = franciscoInitialState();
       this.states.set(userId, s);
     }
     return s;
@@ -72,7 +72,7 @@ export class BeloMock implements BeloClient {
 
   private balance(userId: string, currency: Currency): Balance {
     const b = this.state(userId).balances.find((x) => x.currency === currency);
-    if (!b) throw new Error(`Laura no tiene saldo en ${currency}`);
+    if (!b) throw new Error(`Francisco no tiene saldo en ${currency}`);
     return b;
   }
 
@@ -82,7 +82,7 @@ export class BeloMock implements BeloClient {
     return structuredClone({ states: [...this.states], ops: [...this.ops] });
   }
 
-  // undefined = arranque en frío: vuelve a los datos de Laura
+  // undefined = arranque en frío: vuelve a los datos de Francisco
   loadState(dump: BeloMockDump | undefined): void {
     const d = structuredClone(dump ?? { states: [], ops: [] });
     this.states = new Map(d.states);
@@ -90,8 +90,8 @@ export class BeloMock implements BeloClient {
     this.byIdemKey = new Map(d.ops.map(([ref, op]) => [op.idemKey, ref]));
   }
 
-  // Vuelve a los datos iniciales de Laura y borra previews y operaciones (lo usa el panel de demo)
-  reset(userId: string = LAURA_ID): void {
+  // Vuelve a los datos iniciales de Francisco y borra previews y operaciones (lo usa el panel de demo)
+  reset(userId: string = FRANCISCO_ID): void {
     this.states.delete(userId);
     for (const [ref, op] of this.ops) {
       if (op.userId !== userId) continue;
@@ -222,7 +222,7 @@ export class BeloMock implements BeloClient {
 
   // --- Solo del mock: en Belo real esto pasa dentro de Belo (link + código por correo) ---
 
-  // Gasto o ingreso de Laura por fuera del agente: mueve el saldo y queda en los movimientos
+  // Gasto o ingreso de Francisco por fuera del agente: mueve el saldo y queda en los movimientos
   addTransaction(userId: string, input: ExternalTxInput): Tx {
     const amount = new Decimal(input.amount.amount);
     if (!amount.isFinite() || amount.lte(0) || amount.decimalPlaces() > DECIMALS) {

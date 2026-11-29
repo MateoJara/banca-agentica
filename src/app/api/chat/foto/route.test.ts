@@ -27,7 +27,7 @@ describe('POST /api/chat/foto', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(await res.json()).toEqual({ reply: '📷 Leí la cuenta de cobro…', ids: [1, 2] });
     const [userId, photo] = processInvoicePhoto.mock.calls[0];
-    expect(userId).toBe('laura');
+    expect(userId).toBe('francisco');
     expect(photo.mimeType).toBe('image/jpeg');
   });
 

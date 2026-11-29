@@ -4,19 +4,19 @@ Equipo Piedra-hito · 28 nov 2026 · Versión editable: https://claude.ai/artifa
 
 ## En 5 líneas
 
-Construimos un agente que ahorra y paga por Laura desde WhatsApp, con reglas que ella fija, aprobación en Belo y una explicación de cada peso. Tenemos de sábado 1:45 p.m. a domingo 10:30 a.m. (envío), con 4 personas, 4 cuentas Claude Pro y un solo repo en `main`. Desde las 3:00 p.m. del sábado siempre hay algo desplegado que corre de punta a punta, y a las 2:00 a.m. se congelan las funciones. Lo que no se negocia es esto: el ahorro por saldo ocioso con aprobación y explicación, por WhatsApp y con el chat web como respaldo. Las facturas son lo primero que se corta si no da el tiempo.
+Construimos un agente que ahorra y paga por Francisco desde WhatsApp, con reglas que él fija, aprobación en Belo y una explicación de cada peso. Tenemos de sábado 1:45 p.m. a domingo 10:30 a.m. (envío), con 4 personas, 4 cuentas Claude Pro y un solo repo en `main`. Desde las 3:00 p.m. del sábado siempre hay algo desplegado que corre de punta a punta, y a las 2:00 a.m. se congelan las funciones. Lo que no se negocia es esto: el ahorro por saldo ocioso con aprobación y explicación, por WhatsApp y con el chat web como respaldo. Las facturas son lo primero que se corta si no da el tiempo.
 
 **Cómo usar este documento.** Es la fuente de verdad para decidir alcance, prioridades y reglas. El detalle de cada servicio vive en el [plan de servicios](https://claude.ai/artifact/NYjTaqcM2Vc5Nx39adrqSR), y aquí solo se referencia. En el repo viven el backlog, las instrucciones para el asistente (`docs/INSTRUCCIONES-IA.md`), el estado diario (`docs/ESTADO.md`) y los contratos (`docs/contratos.md`). Si algo choca con `CONTRIBUTING.md`, manda `CONTRIBUTING.md`. Lo marcado **\[SUPUESTO\]** se confirma en el sprint 0.
 
 ## 1. Visión y objetivo
 
-**Product Goal.** Que Laura ahorre y pague sin pensarlo desde WhatsApp: el agente propone con una regla que ella fijó, ella aprueba en Belo y recibe en una línea qué se hizo, por qué y con cuánta plata.
+**Product Goal.** Que Francisco ahorre y pague sin pensarlo desde WhatsApp: el agente propone con una regla que él fijó, él aprueba en Belo y recibe en una línea qué se hizo, por qué y con cuánta plata.
 
 **Problema.** La plata se queda quieta en la cuenta y el ahorro se pospone porque exige acordarse, decidir y abrir otra app. Los pagos cotidianos (dividir cuentas, pagarle a un colaborador) se hacen a mano y sin revisar si algo cambió.
 
-**Usuaria objetivo.** Laura es ficticia: tiene 24 años, es diseñadora freelance en Bogotá y usa Belo. Vive en WhatsApp, recibe ingresos irregulares por belotag y deja saldo quieto en pesos.
+**Usuario objetivo.** Francisco es ficticio: tiene 24 años, es diseñador freelance en Bogotá y usa Belo. Vive en WhatsApp, recibe ingresos irregulares por belotag y deja saldo quieto en pesos.
 
-**Propuesta de valor.** Es un agente que aprovecha momentos naturales (saldo quieto, cada gasto, cada ingreso) para proponer ahorro con un toque, en el chat que ella ya usa. Nunca mueve plata sin su aprobación en Belo y siempre explica la regla que lo activó.
+**Propuesta de valor.** Es un agente que aprovecha momentos naturales (saldo quieto, cada gasto, cada ingreso) para proponer ahorro con un toque, en el chat que él ya usa. Nunca mueve plata sin su aprobación en Belo y siempre explica la regla que lo activó.
 
 **Las tres exigencias del reto y cómo las cumplimos.**
 
@@ -24,11 +24,11 @@ Construimos un agente que ahorra y paga por Laura desde WhatsApp, con reglas que
 | --- | --- |
 | Reglas claras | Colchón, % del excedente, redondeo, topes diario y mensual, horario. Viven en la base y las calcula un motor determinista |
 | Control humano | El agente solo crea un *preview*. La operación se aprueba con el link y el código de Belo, que vence en 15 min |
-| Transparencia | Cada propuesta cita la regla, los datos, el cálculo y el saldo final. El comando "por qué" lo muestra cuando ella quiera |
+| Transparencia | Cada propuesta cita la regla, los datos, el cálculo y el saldo final. El comando "por qué" lo muestra cuando él quiera |
 
 ## 2. Alcance del MVP
 
-La demo muestra un día de Laura por WhatsApp, con el chat web como respaldo idéntico. El alcance completo, con ID y prioridad, está en el backlog (sección 4).
+La demo muestra un día de Francisco por WhatsApp, con el chat web como respaldo idéntico. El alcance completo, con ID y prioridad, está en el backlog (sección 4).
 
 **Entra en la demo (Must).** Son seis piezas:
 
@@ -71,7 +71,7 @@ Al final debemos poder mostrar, en video y en la URL de Vercel, una operación d
 
 | Criterio (peso) | Qué debe verse | Cómo se comprueba |
 | --- | --- | --- |
-| Impacto en el reto (30%) | Laura ahorra sin abrir otra app: regla, propuesta, aprobación en Belo y explicación en lenguaje simple. Los topes impiden pasar el límite | El guion de la demo corre completo por WhatsApp en menos de 3 min. Una prueba e2e del flujo central pasa |
+| Impacto en el reto (30%) | Francisco ahorra sin abrir otra app: regla, propuesta, aprobación en Belo y explicación en lenguaje simple. Los topes impiden pasar el límite | El guion de la demo corre completo por WhatsApp en menos de 3 min. Una prueba e2e del flujo central pasa |
 | Innovación (20%) | El agente aprovecha momentos naturales (saldo quieto, redondeo) y conversa en WhatsApp. La IA entiende frases y redacta, mientras las reglas deciden. Las tasas COLt y USDT se muestran lado a lado con honestidad | "¿me alcanza para unos tenis de 280 mil?" y "deja siempre 300 mil" responden bien en vivo |
 | Viabilidad técnica (20%) | App desplegada, montos con Decimal, estados explícitos, idempotencia, firma de Twilio validada y Belo detrás de una interfaz | Pruebas unitarias del motor en verde, `npm run lint` limpio y una URL pública que funciona |
 | Viabilidad de implementación (20%) | Usa solo lo que el MCP de Belo ya ofrece (preview, aprobación por link, belotag). Hay un clip con una operación belotag real | El clip real se graba antes del congelamiento. En la sección de arquitectura, cada pieza del mock tiene su equivalente en el MCP |
@@ -85,35 +85,35 @@ Hay 6 épicas y 27 historias. Las Must suman unas 20 horas (3 de ellas son el vi
 | --- | --- | --- | --- | --- |
 | **E1 Plataforma** |  |  |  |  |
 | H-01 | Como equipo, quiero el esqueleto Next.js desplegado en Vercel con Supabase, para integrar desde la primera hora | Must | 1 h | P1 |
-| H-02 | Como desarrollador, quiero `BeloClient` con versión simulada y los datos de Laura, para trabajar sin depender del MCP | Must | 1,5 h | P1 |
+| H-02 | Como desarrollador, quiero `BeloClient` con versión simulada y los datos de Francisco, para trabajar sin depender del MCP | Must | 1,5 h | P1 |
 | H-03 | Como presentador, quiero un vigía con reloj simulado, para que la inactividad de 4 h ocurra en segundos | Must | 1 h | P1 |
 | H-04 | Como jurado, quiero ver una operación belotag real aprobada en Belo, para creer que es implementable | Should | 1,5 h | P1 |
 | **E2 Ahorro sin esfuerzo** |  |  |  |  |
-| H-10 | Como Laura, quiero que el agente proponga apartar parte del saldo quieto sobre mi colchón, para ahorrar sin acordarme | Must | 1,5 h | P2 |
-| H-11 | Como Laura, quiero que cada gasto se redondee a un sobre y se proponga en un solo lote diario, para ahorrar sin muchos mensajes | Must | 1 h | P2 |
-| H-12 | Como Laura, quiero que al recibir un ingreso me proponga apartar un %, para ahorrar antes de gastar | Should | 1 h | P2 |
-| H-13 | Como Laura, quiero metas con sobres virtuales y su progreso, para saber para qué ahorro | Must | 1 h | P2 |
-| H-14 | Como Laura, quiero ver COLt y USDT lado a lado en cada propuesta, para decidir con tasas honestas | Should | 0,5 h | P2 |
+| H-10 | Como Francisco, quiero que el agente proponga apartar parte del saldo quieto sobre mi colchón, para ahorrar sin acordarme | Must | 1,5 h | P2 |
+| H-11 | Como Francisco, quiero que cada gasto se redondee a un sobre y se proponga en un solo lote diario, para ahorrar sin muchos mensajes | Must | 1 h | P2 |
+| H-12 | Como Francisco, quiero que al recibir un ingreso me proponga apartar un %, para ahorrar antes de gastar | Should | 1 h | P2 |
+| H-13 | Como Francisco, quiero metas con sobres virtuales y su progreso, para saber para qué ahorro | Must | 1 h | P2 |
+| H-14 | Como Francisco, quiero ver COLt y USDT lado a lado en cada propuesta, para decidir con tasas honestas | Should | 0,5 h | P2 |
 | **E3 Aprobación y transparencia** |  |  |  |  |
-| H-20 | Como Laura, quiero aceptar con "1" y aprobar en una pantalla tipo Belo, para que nada se mueva sin mi OK | Must | 2 h | P2 |
-| H-21 | Como Laura, quiero una explicación corta de cada propuesta y resultado, y el comando "por qué", para entender qué pasó con mi plata | Must | 1 h | P3 |
-| H-22 | Como Laura, quiero que una propuesta sin aprobar venza a los 15 min y me avise a los 10, para no aprobar algo viejo | Should | 0,5 h | P2 |
-| H-23 | Como Laura, quiero topes diario y mensual que el agente no pueda pasar, para tener control | Must | 0,5 h | P2 |
-| H-24 | Como Laura, quiero ver en el panel la bitácora de propuestas y operaciones, para revisar todo | Should | 1 h | P4 |
+| H-20 | Como Francisco, quiero aceptar con "1" y aprobar en una pantalla tipo Belo, para que nada se mueva sin mi OK | Must | 2 h | P2 |
+| H-21 | Como Francisco, quiero una explicación corta de cada propuesta y resultado, y el comando "por qué", para entender qué pasó con mi plata | Must | 1 h | P3 |
+| H-22 | Como Francisco, quiero que una propuesta sin aprobar venza a los 15 min y me avise a los 10, para no aprobar algo viejo | Should | 0,5 h | P2 |
+| H-23 | Como Francisco, quiero topes diario y mensual que el agente no pueda pasar, para tener control | Must | 0,5 h | P2 |
+| H-24 | Como Francisco, quiero ver en el panel la bitácora de propuestas y operaciones, para revisar todo | Should | 1 h | P4 |
 | **E4 Conversación** |  |  |  |  |
-| H-30 | Como Laura, quiero un chat web con la misma conversación, para usarlo si WhatsApp falla | Must | 1,5 h | P3 |
-| H-31 | Como Laura, quiero hablarle al agente por WhatsApp, para no abrir otra app | Must | 2 h | P3 |
-| H-32 | Como Laura, quiero los comandos "saldo", "menú", "ayuda" y "1/2/3", para operar sin escribir mucho | Must | 1 h | P3 |
-| H-33 | Como Laura, quiero preguntar "¿me alcanza para X?", para decidir un gasto sin hacer cuentas | Must | 1 h | P3 |
-| H-34 | Como Laura, quiero crear reglas con una frase libre ("deja siempre 300 mil"), para configurar sin formularios | Should | 1,5 h | P3 |
-| H-35 | Como Laura, quiero un horario permitido y un modo pausa, para que el agente no me interrumpa | Could | 0,5 h | P3 |
-| H-36 | Como Laura, quiero decir "divide 180 mil entre 4, pagó @sofi" o "mándale 50 mil a mamá", para pagar por belotag con una frase | Should | 1 h | P2 |
+| H-30 | Como Francisco, quiero un chat web con la misma conversación, para usarlo si WhatsApp falla | Must | 1,5 h | P3 |
+| H-31 | Como Francisco, quiero hablarle al agente por WhatsApp, para no abrir otra app | Must | 2 h | P3 |
+| H-32 | Como Francisco, quiero los comandos "saldo", "menú", "ayuda" y "1/2/3", para operar sin escribir mucho | Must | 1 h | P3 |
+| H-33 | Como Francisco, quiero preguntar "¿me alcanza para X?", para decidir un gasto sin hacer cuentas | Must | 1 h | P3 |
+| H-34 | Como Francisco, quiero crear reglas con una frase libre ("deja siempre 300 mil"), para configurar sin formularios | Should | 1,5 h | P3 |
+| H-35 | Como Francisco, quiero un horario permitido y un modo pausa, para que el agente no me interrumpa | Could | 0,5 h | P3 |
+| H-36 | Como Francisco, quiero decir "divide 180 mil entre 4, pagó @sofi" o "mándale 50 mil a mamá", para pagar por belotag con una frase | Should | 1 h | P2 |
 | **E5 Facturas** |  |  |  |  |
-| H-40 | Como Laura, quiero reenviar una cuenta de cobro y que el agente lea sus datos, para no digitarlos | Should | 2 h | P4 |
-| H-41 | Como Laura, quiero una alerta si la factura sube más de 20% o pide otro belotag, para no pagar de más ni a quien no es | Should | 1 h | P4 |
+| H-40 | Como Francisco, quiero reenviar una cuenta de cobro y que el agente lea sus datos, para no digitarlos | Should | 2 h | P4 |
+| H-41 | Como Francisco, quiero una alerta si la factura sube más de 20% o pide otro belotag, para no pagar de más ni a quien no es | Should | 1 h | P4 |
 | **E6 Demo y entrega** |  |  |  |  |
 | H-50 | Como presentador, quiero un panel de demo para simular un gasto o un ingreso, adelantar el reloj y reiniciar, para repetir la demo igual siempre | Must | 1 h | P4 |
-| H-51 | Como equipo, quiero un comando que cargue los datos de Laura, para levantar el proyecto igual en cualquier máquina | Must | 0,5 h | P1 |
+| H-51 | Como equipo, quiero un comando que cargue los datos de Francisco, para levantar el proyecto igual en cualquier máquina | Must | 0,5 h | P1 |
 | H-52 | Como jurado, quiero un README con qué hace, cómo correrlo y la arquitectura, para evaluar el repo | Must | 0,5 h | P4 |
 | H-53 | Como jurado, quiero un video de 3 min o menos, para entender el problema, la solución y para quién es | Must | 3 h | P4 + todos |
 
@@ -125,7 +125,7 @@ Se fijan antes de programar y cada uno es una prueba, automática o manual. Valo
 
 ```gherkin
 Escenario: saldos del mock con la forma de Belo
-  Dado el mock cargado con los datos de Laura
+  Dado el mock cargado con los datos de Francisco
   Cuando se llama getBalances()
   Entonces cada moneda trae available como texto decimal y yield.rate
   Y ningún monto se convierte a number en ningún punto del flujo
@@ -179,7 +179,7 @@ Escenario: gasto exacto no suma
 ```gherkin
 Escenario: progreso de una meta
   Dado la meta Viaje de 3.000.000 COP con 930.000 COP apartados
-  Cuando Laura escribe "metas"
+  Cuando Francisco escribe "metas"
   Entonces ve "Viaje: 31%"
 ```
 
@@ -188,7 +188,7 @@ Escenario: progreso de una meta
 ```gherkin
 Escenario: aprobación feliz
   Dado una propuesta en estado proposed
-  Cuando Laura responde "1"
+  Cuando Francisco responde "1"
   Entonces se crea un preview, la operación pasa a awaiting_approval y recibe el link de aprobación
   Cuando aprueba con el código en la pantalla tipo Belo
   Entonces la operación pasa a pending y luego a success
@@ -196,7 +196,7 @@ Escenario: aprobación feliz
 
 Escenario: rechazo
   Dado una propuesta en estado proposed
-  Cuando Laura responde "3" (no)
+  Cuando Francisco responde "3" (no)
   Entonces la propuesta pasa a rejected y no se llama a Belo
 
 Escenario: código incorrecto
@@ -220,7 +220,7 @@ Escenario: explicación con IA caída
 
 Escenario: por qué
   Dado la última propuesta de saldo ocioso
-  Cuando Laura escribe "por qué"
+  Cuando Francisco escribe "por qué"
   Entonces ve la regla, los datos (saldo, colchón, horas) y el cálculo
 ```
 
@@ -238,7 +238,7 @@ Escenario: propuesta que supera el tope diario
 
 ```gherkin
 Escenario: mismo flujo en web y WhatsApp
-  Dado el mismo estado de Laura
+  Dado el mismo estado de Francisco
   Cuando escribe "saldo" por el chat web o por WhatsApp
   Entonces recibe el mismo texto
 
@@ -247,7 +247,7 @@ Escenario: firma inválida
   Entonces se responde 403 y no se procesa
 
 Escenario: número no vinculado
-  Dado un mensaje desde un número distinto al de Laura
+  Dado un mensaje desde un número distinto al de Francisco
   Entonces se responde que el número no está vinculado y no se ejecuta nada
 ```
 
@@ -256,7 +256,7 @@ Escenario: número no vinculado
 ```gherkin
 Escenario: me alcanza
   Dado un saldo de 1.450.000 COP y un colchón de 300.000 COP
-  Cuando Laura escribe "¿me alcanza para unos tenis de 280 mil?"
+  Cuando Francisco escribe "¿me alcanza para unos tenis de 280 mil?"
   Entonces responde "Sí" y que quedan 870.000 COP sobre el colchón
 
 Escenario: no alcanza
@@ -274,7 +274,7 @@ Escenario: mensaje no entendido
 Escenario: reinicio limpio
   Dado cualquier estado después de una demo
   Cuando el presentador pulsa Reiniciar
-  Entonces saldos, sobres, propuestas y reloj vuelven a los datos de Laura en menos de 3 s
+  Entonces saldos, sobres, propuestas y reloj vuelven a los datos de Francisco en menos de 3 s
 ```
 
 ## 6. Arquitectura mínima
@@ -287,15 +287,15 @@ Es una sola app Next.js (TypeScript) desplegada en Vercel, con Postgres de Supab
 
 ```mermaid
 flowchart LR
-  Laura((Laura)) -- WhatsApp --> Twilio[Twilio sandbox]
-  Laura -- navegador --> App
+  Francisco((Francisco)) -- WhatsApp --> Twilio[Twilio sandbox]
+  Francisco -- navegador --> App
   Twilio -- webhook firmado --> App[App Next.js en Vercel]
   App -- API REST --> Twilio
   App -- SQL --> DB[(Supabase Postgres)]
   App -- texto, sin dinero --> IA[Gemini gratis / Groq / plantillas]
   App -- BeloClient --> Mock[Belo simulado]
   App -. opcional, lectura y preview .-> Belo[MCP de Belo]
-  Laura -- link + código por correo --> Belo
+  Francisco -- link + código por correo --> Belo
 ```
 
 ### Componentes
@@ -327,7 +327,7 @@ flowchart TB
 | --- | --- | --- |
 | `src/lib/belo/` | Interfaz `BeloClient`, `BeloMock` (estado en Supabase) y `BeloMcp` (opcional) | P1 |
 | `src/lib/watcher/` | Reloj simulado, detección de gasto, ingreso e inactividad | P1 |
-| `src/lib/db/` | Cliente Supabase, migraciones SQL y seed de Laura | P1 |
+| `src/lib/db/` | Cliente Supabase, migraciones SQL y seed de Francisco | P1 |
 | `src/lib/engine/` | Reglas, cálculo con Decimal, sobres, metas y topes. Son funciones puras | P2 |
 | `src/lib/orchestrator/` | Propuesta a preview a operación, máquina de estados, vencimiento e idempotencia | P2 |
 | `src/app/aprobar/` | Pantalla de aprobación que imita a Belo (link + código) para el mock | P2 |
@@ -449,7 +449,7 @@ export const belo: BeloClient = process.env.BELO_MODE === 'mcp' ? new BeloMcp() 
 
 - Los secretos (`SUPABASE_SERVICE_ROLE_KEY`, `TWILIO_AUTH_TOKEN`, `GEMINI_API_KEY`, `GROQ_API_KEY`) van en `.env.local` y en Vercel, nunca en el repo. Se versiona `.env.example` sin valores.
 - La llave de servicio de Supabase solo se usa en el servidor. Las tablas quedan con RLS activado y sin acceso anónimo.
-- El webhook valida `X-Twilio-Signature`. Solo el número vinculado de Laura puede dar órdenes.
+- El webhook valida `X-Twilio-Signature`. Solo el número vinculado de Francisco puede dar órdenes.
 - Toda entrada (mensaje, frase interpretada, factura, formulario del panel) pasa por un esquema Zod. Lo que devuelve la IA también se valida, y si no cumple el esquema se descarta.
 - El texto de terceros (facturas) solo llena campos. Las instrucciones dentro de una factura se ignoran.
 - El bot nunca pide ni recibe el código de Belo. El código solo se escribe en Belo o en la pantalla que lo imita.
@@ -482,7 +482,7 @@ Este es el registro para explicarle cada decisión al jurado. Las decisiones nue
 | D7 | Vercel no persiste archivos locales y Mateo ya tiene cuentas | Vercel + Supabase Postgres | SQLite o JSON local |
 | D8 | Hay 4 personas en el mismo repo | Un monolito modular con un dueño por carpeta y directo a `main` (regla del equipo) | Microservicios, o ramas con PR |
 | D9 | Vercel Hobby no tiene cron por minuto | El vigía corre al recibir un mensaje y desde el panel, con reloj simulado | Cron externo |
-| D10 | El sandbox exige la ventana de 24 h | En la demo, Laura escribe primero. Lo que queda fuera de la ventana espera en el panel | Plantillas aprobadas de Meta |
+| D10 | El sandbox exige la ventana de 24 h | En la demo, Francisco escribe primero. Lo que queda fuera de la ventana espera en el panel | Plantillas aprobadas de Meta |
 
 ## 9. Equipo, proceso y calidad
 
@@ -527,7 +527,7 @@ Este es el registro para explicarle cada decisión al jurado. Las decisiones nue
 
 - Las pruebas cubren primero lo crítico: el motor y el orquestador con Vitest (los casos Gherkin de la sección 5) y una prueba e2e con Playwright del guion en el chat web.
 - `npm run lint` corre ESLint y Prettier. `npm run check` corre lint, typecheck y pruebas.
-- `npm run seed` carga los datos de Laura en Supabase o en memoria. `npm run dev` levanta todo con `BELO_MODE=mock` y `LLM_PROVIDER=none` sin ninguna llave.
+- `npm run seed` carga los datos de Francisco en Supabase o en memoria. `npm run dev` levanta todo con `BELO_MODE=mock` y `LLM_PROVIDER=none` sin ninguna llave.
 - Antes de la entrega se corre `security-review` y la suite completa una sola vez.
 
 **Cómo rendir 4 cuentas Claude Pro.** El uso se agota por ventanas de unas 5 horas, y Opus gasta más rápido que Sonnet.
@@ -546,7 +546,7 @@ Hay cinco mini-sprints, desde el sábado a la 1:45 p.m. hasta el envío del domi
 | --- | --- | --- | --- | --- | --- | --- |
 | S0 Arranque | Sáb 1:45 a 3:00 p.m. | En la URL de Vercel, "saldo" en el chat web responde con el saldo del mock | H-01, H-51, inicio de H-02 | Contratos con todos (15 min) e inicio de H-10 con pruebas | Cuenta de Twilio, sandbox y llave de Gemini. Router y chat web con "saldo" | Subir ESTADO, DECISIONES y BACKLOG al repo. Borrador en HackRadar y guion v0 |
 | S1 Flujo central | 3:00 a 7:00 p.m. | Saldo ocioso de punta a punta en la web (propuesta, "1", aprobación tipo Belo, explicación). WhatsApp responde "saldo" | H-02, H-03 y una prueba de 45 min de OAuth del servidor con el MCP | H-10, H-20, H-23 | H-31 (webhook firmado), H-21 | H-50 panel de demo |
-| S2 Día de Laura | 7:30 a 11:30 p.m. | El día de Laura corre por WhatsApp: saldo, saldo ocioso con aprobación, redondeo, "¿me alcanza?" y metas | H-04: grabar el clip real belotag. Apoyo a P3 | H-11, H-13, H-22, H-12 | Aprobación y mensajes proactivos por WhatsApp, H-32, H-33 | H-24 bitácora, guion final a las 9:00 p.m., reparto de speeches, README v1 |
+| S2 Día de Francisco | 7:30 a 11:30 p.m. | El día de Francisco corre por WhatsApp: saldo, saldo ocioso con aprobación, redondeo, "¿me alcanza?" y metas | H-04: grabar el clip real belotag. Apoyo a P3 | H-11, H-13, H-22, H-12 | Aprobación y mensajes proactivos por WhatsApp, H-32, H-33 | H-24 bitácora, guion final a las 9:00 p.m., reparto de speeches, README v1 |
 | S3 Extras y estabilidad | 11:30 p.m. a 2:00 a.m. | Demo estable dos veces seguidas, con un extra de IA o de facturas | Prueba e2e del guion, seed, estabilidad | H-14, H-36 | H-34 intérprete IA, H-35 | H-40 y H-41 facturas |
 | Congelamiento | 2:00 a 2:30 a.m. | Guion corrido dos veces, `security-review` y estado anotado | Todos | Todos | Todos | Todos |
 | Descanso | 2:30 a 7:00 a.m. | (las ventanas de Claude se reinician) |  |  |  |  |
@@ -568,9 +568,9 @@ La entrega es un video de 3 minutos o menos, con el problema, la solución y par
 
 **Flujo principal pulido (lo que sale en cámara).**
 
-1. Laura escribe "saldo" y recibe su estado en una línea.
+1. Francisco escribe "saldo" y recibe su estado en una línea.
 2. Desde el panel se simulan tres gastos y se adelanta el reloj 4 horas. Llega la propuesta de saldo ocioso con la regla, el monto, COLt vs USDT y el saldo final.
-3. Laura responde "1", recibe el link, aprueba con el código y el bot cierra con el resultado y la meta avanzando.
+3. Francisco responde "1", recibe el link, aprueba con el código y el bot cierra con el resultado y la meta avanzando.
 4. Pregunta "¿me alcanza para unos tenis de 280 mil?" y recibe la respuesta con números.
 5. Escribe "por qué" y ve la regla y el cálculo.
 6. Clip real: un belotag aprobado en Belo con el código del correo.
@@ -611,7 +611,7 @@ La entrega es un video de 3 minutos o menos, con el problema, la solución y par
 | Reloj simulado | Hora de la demo, que el panel puede adelantar |
 | Belotag | Alias de Belo para transferir entre cuentas, sin comisión |
 | COLt | Token de peso colombiano en Belo. Ese día rendía cerca de 14% anual, contra 10% de USDT con promoción |
-| Ventana de 24 h | Plazo de WhatsApp para enviar mensajes libres después del último mensaje de la usuaria |
+| Ventana de 24 h | Plazo de WhatsApp para enviar mensajes libres después del último mensaje del usuario |
 
 **Preguntas abiertas.**
 
@@ -623,7 +623,7 @@ La entrega es un video de 3 minutos o menos, con el problema, la solución y par
 | ¿Funciona la conversión de monedas en el MCP real? | P1 | No se usa en vivo. Solo en el mock |
 | ¿Qué dos cuentas del equipo hacen el belotag real y por cuánto? | P1 | Mateo a otra cuenta del equipo, el mínimo posible |
 | ¿Quién habla en cada parte del video? | P4 | Problema P4, solución P3, cómo funciona P2, por qué es viable P1 |
-| ¿Qué teléfono hace de Laura? | P3 | El de P3, unido al sandbox |
+| ¿Qué teléfono hace de Francisco? | P3 | El de P3, unido al sandbox |
 
 **Revisión antes de cerrar.**
 

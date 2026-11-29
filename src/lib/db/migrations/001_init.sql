@@ -3,7 +3,7 @@
 -- RLS activado y sin políticas: solo el servidor (llave secreta) puede leer y escribir.
 
 create table if not exists users (
-  id text primary key,                 -- 'laura'
+  id text primary key,                 -- 'francisco'
   name text not null,
   phone text,                          -- número vinculado (whatsapp:+57...)
   prefs jsonb not null default '{}'::jsonb,

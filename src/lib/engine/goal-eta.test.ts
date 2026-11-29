@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { addMonths, goalEta, goalEtaFromPace, MAX_MONTHS } from './goal-eta';
 
 const NOW = '2026-11-28T09:00:00-05:00'; // reloj de la demo (seed)
-const laura = { target: '5000.00', balance: '100.00', income: '1800.00', now: NOW };
+const francisco = { target: '5000.00', balance: '100.00', income: '1800.00', now: NOW };
 
-describe('goalEta con los números de Laura', () => {
+describe('goalEta con los números de Francisco', () => {
   it('con 20 %: USD 360 al mes, 14 meses, enero de 2028', () => {
-    expect(goalEta({ ...laura, savePercent: '20' })).toEqual({
+    expect(goalEta({ ...francisco, savePercent: '20' })).toEqual({
       perMonth: '360.00',
       missing: '4900.00',
       months: 14,
@@ -17,16 +17,16 @@ describe('goalEta con los números de Laura', () => {
   });
 
   it('con 30 %: USD 540 al mes, 10 meses, septiembre de 2027', () => {
-    expect(goalEta({ ...laura, savePercent: '30' })).toMatchObject({ perMonth: '540.00', months: 10, arrives: '2027-09' });
+    expect(goalEta({ ...francisco, savePercent: '30' })).toMatchObject({ perMonth: '540.00', months: 10, arrives: '2027-09' });
   });
 
   it('el porcentaje con decimales aparta centavos hacia abajo', () => {
     // 1.999,99 × 12,5 % = 249,99875 → 249,99
-    expect(goalEta({ ...laura, income: '1999.99', savePercent: '12.5' })?.perMonth).toBe('249.99');
+    expect(goalEta({ ...francisco, income: '1999.99', savePercent: '12.5' })?.perMonth).toBe('249.99');
   });
 
   it('si lo que falta cabe justo, no suma un mes de más', () => {
-    expect(goalEta({ ...laura, balance: '1400.00', savePercent: '20' })).toMatchObject({ months: 10, arrives: '2027-09' });
+    expect(goalEta({ ...francisco, balance: '1400.00', savePercent: '20' })).toMatchObject({ months: 10, arrives: '2027-09' });
   });
 });
 
@@ -42,7 +42,7 @@ describe('goalEta sin estimación', () => {
     ['fecha inválida', { savePercent: '20', now: 'ayer' }],
     ['más de 50 años', { income: '1.00', savePercent: '1' }],
   ])('%s → null', (_name, patch) => {
-    expect(goalEta({ ...laura, ...{ savePercent: '20' }, ...patch })).toBeNull();
+    expect(goalEta({ ...francisco, ...{ savePercent: '20' }, ...patch })).toBeNull();
   });
 });
 

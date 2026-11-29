@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { formatMoney } from '@/lib/agent/router';
 import { withDemoState } from '@/lib/db/demo-state';
 import { SAMPLE_INVOICES } from '@/lib/invoices/history';
-import { getOrchestrator, lauraBills, lauraRules } from '@/lib/orchestrator';
+import { getOrchestrator, franciscoBills, franciscoRules } from '@/lib/orchestrator';
 import { describeRules } from '@/lib/rules/describe';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { nowIso } from '@/lib/watcher/clock';
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
@@ -44,13 +44,13 @@ export default async function PanelPage({
     return {
       snap,
       log: getBitacora(),
-      goals: orchestrator.getGoals(LAURA_ID, snap.balances), // #21: sin pasar del saldo
-      // Pagos fijos del seed más los que Laura creó desde el chat (D15)
-      bills: [...lauraBills(LAURA_ID), ...orchestrator.customBills(LAURA_ID)],
+      goals: orchestrator.getGoals(FRANCISCO_ID, snap.balances), // #21: sin pasar del saldo
+      // Pagos fijos del seed más los que Francisco creó desde el chat (D15)
+      bills: [...franciscoBills(FRANCISCO_ID), ...orchestrator.customBills(FRANCISCO_ID)],
     };
   });
 
-  const rules = lauraRules(LAURA_ID);
+  const rules = franciscoRules(FRANCISCO_ID);
   // El colchón sirve aunque la regla de saldo ocioso esté apagada (D15)
   const cushion = rules.find((r) => r.type === 'idle_balance')?.params.cushion;
   const rulesView = describeRules({ rules, bills, fx: snap.fx });
@@ -66,7 +66,7 @@ export default async function PanelPage({
         <SiteNav active="panel" pending={countPending(log)} />
         <div className="mx-auto mt-8 max-w-[1280px]">
           <h1 className="belo-display text-5xl text-white sm:text-6xl">
-            Panel de <span className="text-belo-violet-text">Laura</span>
+            Panel de <span className="text-belo-violet-text">Francisco</span>
           </h1>
           <p className="mt-2 max-w-xl text-sm text-white/70">
             Tu saldo, tus topes y lo que hace el agente. Más abajo puedes mover el reloj y simular movimientos.

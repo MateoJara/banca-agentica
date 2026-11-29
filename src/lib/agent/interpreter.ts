@@ -25,7 +25,7 @@ const LlmCommand = z.discriminatedUnion('type', [
 ]);
 
 export const INTERPRETER_SYSTEM = `Eres el intérprete de un agente de ahorro en WhatsApp (Colombia, pesos COP).
-Recibes UN mensaje de la usuaria y respondes SOLO un objeto JSON con lo que pide. Opciones:
+Recibes UN mensaje del usuario y respondes SOLO un objeto JSON con lo que pide. Opciones:
 {"type":"balance"} pregunta su saldo o cuánta plata tiene.
 {"type":"menu"} saluda o pide opciones.
 {"type":"help"} pregunta cómo funciona el agente.

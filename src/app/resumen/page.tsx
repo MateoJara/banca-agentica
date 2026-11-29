@@ -2,7 +2,7 @@
 // presupuesto, con descarga en Excel y PDF. Solo lectura; usa el mismo estado de la demo que el panel.
 import { Icon } from '@/components/icons';
 import { SiteFooter, SiteNav } from '@/components/Shell';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { getDashboard } from '@/lib/dashboard/data';
 import { withDemoState } from '@/lib/db/demo-state';
 import { getOrchestrator } from '@/lib/orchestrator';
@@ -21,7 +21,7 @@ export default async function ResumenPage({ searchParams }: { searchParams: Prom
   const { ok, error, at } = await searchParams;
   const { dashboard, pending } = await withDemoState(async () => {
     getOrchestrator(); // registra el estado del orquestador antes de leer
-    return { dashboard: await getDashboard(LAURA_ID), pending: countPending(getBitacora()) };
+    return { dashboard: await getDashboard(FRANCISCO_ID), pending: countPending(getBitacora()) };
   });
   const d = { ...dashboard, movements: dashboard.movements.slice(0, RECENT) };
 
@@ -36,7 +36,7 @@ export default async function ResumenPage({ searchParams }: { searchParams: Prom
               Resumen <span className="text-belo-violet-text">{d.year}</span>
             </h1>
             <p className="mt-2 max-w-xl text-sm text-white/70">
-              <span className="font-semibold text-white">{greetingFor(dashboard.now)}, Laura.</span> {monthLine(dashboard)}
+              <span className="font-semibold text-white">{greetingFor(dashboard.now)}, Francisco.</span> {monthLine(dashboard)}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

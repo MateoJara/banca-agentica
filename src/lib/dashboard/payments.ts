@@ -1,4 +1,4 @@
-// Historial de pagos para /historial y su CSV (D26, D27): todos los movimientos de la demo desde sus tablas
+// Historial de pagos para /historial y su CSV (D26, D28): todos los movimientos de la demo desde sus tablas
 // (Supabase o memoria), los del ejemplo del año y los de Belo, con la misma categoría que usa el resumen.
 // Se ven por mes y por tipo; los totales del mes cuentan lo mismo que /resumen.
 import Decimal from 'decimal.js';

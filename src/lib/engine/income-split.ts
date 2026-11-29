@@ -1,4 +1,4 @@
-// D15 Reparto del pago: cuando a Laura le llega su pago en dólares, el agente propone apartar un %
+// D15 Reparto del pago: cuando a Francisco le llega su pago en dólares, el agente propone apartar un %
 // para impuestos y otro para ahorro (los dos se quedan en USDT, marcados en sobres) y cambiar el resto
 // a pesos con la tasa del momento. Función pura: una propuesta por pago (la llave usa el id del movimiento).
 import Decimal from 'decimal.js';

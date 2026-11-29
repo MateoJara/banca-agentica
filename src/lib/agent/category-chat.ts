@@ -1,4 +1,4 @@
-// Categorías del resumen en el chat (D24): Laura las consulta y las cambia hablando con el agente, con las
+// Categorías del resumen en el chat (D24): Francisco las consulta y las cambia hablando con el agente, con las
 // mismas reglas que la sección "Tus categorías" de /resumen. Solo entiende frases sobre categorías; lo demás
 // (o una categoría que no existe) sigue al router de siempre. No mueve plata.
 import type { Category } from '@/lib/dashboard/categories';
@@ -46,7 +46,7 @@ const capital = (s: string) => (s ? s[0].toLocaleUpperCase('es') + s.slice(1) : 
 // Palabras que no sirven como palabra clave ("eso es de comida" no dice qué gasto es)
 const VAGUE = new Set(['eso', 'esto', 'esa', 'ese', 'esos', 'esas', 'todo', 'eso tambien', 'este gasto', 'ese gasto', 'lo ultimo', 'el ultimo']);
 
-/** Qué pide Laura sobre sus categorías, o null si el mensaje no es de categorías. */
+/** Qué pide Francisco sobre sus categorías, o null si el mensaje no es de categorías. */
 export function parseCategoryIntent(text: string): CategoryIntent | null {
   const raw = text.trim().replace(/\s+/g, ' ');
   const f = fold(raw).replace(/[¿?¡!.]+$/g, '').replace(/^[¿¡]+/, '');

@@ -1,5 +1,5 @@
 'use server';
-// D24 Categorías de Laura desde /resumen y /reglas (D27): crear, cambiar, borrar, topes y mover un movimiento. Corre dentro de
+// D24 Categorías de Francisco desde /resumen y /reglas (D28): crear, cambiar, borrar, topes y mover un movimiento. Corre dentro de
 // withDemoState para que se guarden en su sesión (D16). El redirect va afuera: lanza una excepción y
 // adentro no se guardaría.
 import { revalidatePath } from 'next/cache';
@@ -12,7 +12,7 @@ const field = (f: FormData, name: string) => {
   return typeof v === 'string' ? v : undefined;
 };
 
-// D27: las categorías y sus topes también se cambian desde /reglas; solo se vuelve a una de estas dos páginas
+// D28: las categorías y sus topes también se cambian desde /reglas; solo se vuelve a una de estas dos páginas
 const RETURN_TO = ['/resumen', '/reglas'] as const;
 type ReturnTo = (typeof RETURN_TO)[number];
 const returnTo = (f?: FormData): ReturnTo => {

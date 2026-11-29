@@ -1,13 +1,13 @@
-// Borra y vuelve a cargar a Laura en Supabase. Lo usan `npm run seed` y, más adelante, el botón Reiniciar del panel.
+// Borra y vuelve a cargar a Francisco en Supabase. Lo usan `npm run seed` y, más adelante, el botón Reiniciar del panel.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { lauraSeed } from './seed-data';
+import { franciscoSeed } from './seed-data';
 
 function check(error: { message: string } | null, paso: string): void {
   if (error) throw new Error(`Seed falló en "${paso}": ${error.message}`);
 }
 
-export async function seedLaura(db: SupabaseClient): Promise<void> {
-  const seed = lauraSeed();
+export async function seedFrancisco(db: SupabaseClient): Promise<void> {
+  const seed = franciscoSeed();
   const userId = seed.user.id;
 
   // Al borrar el usuario se borra en cascada todo lo suyo (reglas, sobres, propuestas, mensajes...)

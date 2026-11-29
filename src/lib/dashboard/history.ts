@@ -1,9 +1,9 @@
-// Historial de ejemplo de Laura en 2026 (D27), de enero hasta el día antes de que empiece la demo. Sigue su
-// historia: diseñadora freelance de 24 años en Bogotá que trabaja remoto para Northwind y cobra en dólares
+// Historial de ejemplo de Francisco en 2026 (D28), de enero hasta el día antes de que empiece la demo. Sigue su
+// historia: diseñador freelance de 24 años en Bogotá que trabaja remoto para Northwind y cobra en dólares
 // (USDT) a su Belo cada fin de mes, más proyectos sueltos en pesos de Estudio Norte. Comparte apartamento en
 // Chapinero con Daniel (@daniel-apto): le paga su parte del arriendo el 1 y la administración con servicios
 // cerca del 28; el internet de Conexión Hogar vence el 30. Antes del agente cambiaba casi todo el pago a pesos
-// de una vez y mandaba lo que sobraba a su cuenta de Bancolombia. En agosto la declaración de renta la cogió
+// de una vez y mandaba lo que sobraba a su cuenta de Bancolombia. En agosto la declaración de renta lo cogió
 // sin plata apartada (por eso ahora el agente aparta 15% para impuestos) y en julio se fue a Cartagena.
 // Es ficticio y determinístico (siempre el mismo), y la página lo dice. Lo que pasa en la demo va encima:
 // el pago de Estudio Norte del 27 nov y la administración del 28 nov son los movimientos del Belo simulado.
@@ -81,7 +81,7 @@ const MERCADOS: [string, number, number][] = [
 // Lo que deja en pesos después de mandar lo que sobra a Bancolombia, además de lo que va a gastar hasta el
 // próximo pago
 const COLCHON_PESOS = 300_000;
-/** Los pesos que Laura traía de diciembre (no se muestran; sirven para que el saldo nunca quede negativo). */
+/** Los pesos que Francisco traía de diciembre (no se muestran; sirven para que el saldo nunca quede negativo). */
 export const EXAMPLE_START_PESOS = 3_200_000;
 const ADOBE_USD = '29.99';
 
@@ -109,8 +109,8 @@ function buildYear(): Omit<ExampleMovement, 'id'>[] {
     // El dólar del día se mueve un poco alrededor del promedio del mes
     const dayRate = () => Math.round(rate * (1 + (rnd() - 0.5) * 0.02));
 
-    // Gastos fijos: los mismos de los pagos fijos de Laura (arriendo e internet) y sus suscripciones
-    pesos('gasto', at(m, 1, 8), 'Arriendo (parte de Laura)', 1_100_000, '@daniel-apto');
+    // Gastos fijos: los mismos de los pagos fijos de Francisco (arriendo e internet) y sus suscripciones
+    pesos('gasto', at(m, 1, 8), 'Arriendo (parte de Francisco)', 1_100_000, '@daniel-apto');
     pesos('gasto', at(m, 4, 7), 'Gimnasio Bodytech', 109_900);
     const adobeRate = dayRate();
     drafts.push({
@@ -249,13 +249,13 @@ export const EXAMPLE_ID_PREFIX = `ej-${fingerprint(JSON.stringify(YEAR))}-`;
 const WITH_IDS: ExampleMovement[] = YEAR.map((t, i) => ({ ...t, id: `${EXAMPLE_ID_PREFIX}${String(i + 1).padStart(3, '0')}` }));
 
 /** Movimientos de ejemplo de 2026 hasta `until` (sin incluirlo), en su moneda y en pesos. */
-export function lauraExampleYear(until: string): ExampleMovement[] {
+export function franciscoExampleYear(until: string): ExampleMovement[] {
   return WITH_IDS.filter((t) => Date.parse(t.date) < Date.parse(until)).map((t) => ({ ...t }));
 }
 
 /** Lo que cuenta en el resumen: ingresos y gastos en pesos (sin cambios de moneda ni envíos a su otra cuenta). */
-export function lauraHistory2026(until: string): DashTx[] {
-  return lauraExampleYear(until)
+export function franciscoHistory2026(until: string): DashTx[] {
+  return franciscoExampleYear(until)
     .filter((t) => t.operation === 'transfer')
     .map((t) => ({ id: t.id, date: t.date, description: t.description, amount: t.amountCop, kind: t.kind, example: true }));
 }

@@ -2,7 +2,7 @@
 // con los módulos reales y sin IA.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getNotifier } from '@/lib/agent';
-import { LAURA_ID } from '@/lib/belo';
+import { FRANCISCO_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
 import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
@@ -24,10 +24,10 @@ vi.mock('@/lib/agent/llm', async (orig) => {
 });
 
 const say = (text: string) =>
-  processInbound({ channel: 'web', from: LAURA_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
+  processInbound({ channel: 'web', from: FRANCISCO_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
 const chat = () =>
   getNotifier()
-    .list(LAURA_ID)
+    .list(FRANCISCO_ID)
     .map((m) => m.text)
     .join('\n---\n');
 
@@ -44,22 +44,22 @@ describe('recordatorios desde el chat', () => {
       'Listo, guardé tu recordatorio: Netflix, el 30 de cada mes. Te aviso un día antes.',
     );
     expect(await say('¿qué pagos tengo?')).toContain('• Netflix: vence el 30 nov');
-    expect(getOrchestrator().customBills(LAURA_ID)).toHaveLength(1);
+    expect(getOrchestrator().customBills(FRANCISCO_ID)).toHaveLength(1);
   });
 
   it('el mismo nombre otra vez reemplaza el recordatorio, no lo duplica', async () => {
     await say('recuérdame pagar Netflix el 30');
     await say('recuérdame pagar netflix el 5');
-    const bills = getOrchestrator().customBills(LAURA_ID);
+    const bills = getOrchestrator().customBills(FRANCISCO_ID);
     expect(bills).toHaveLength(1);
     expect(bills[0].dueDay).toBe(5);
   });
 
   it('un pago en dólares avisa un día antes cuánto sale en pesos hoy y al promedio, una sola vez', async () => {
-    getOrchestrator().addBill(LAURA_ID, { name: 'Netflix', dueDay: 30, amount: { amount: '15.49', currency: 'USDT' } });
+    getOrchestrator().addBill(FRANCISCO_ID, { name: 'Netflix', dueDay: 30, amount: { amount: '15.49', currency: 'USDT' } });
     await say('saldo');
-    await runPipeline(LAURA_ID, await setDollarRate('4200'));
-    await runPipeline(LAURA_ID, await advanceClock(24)); // dom 29: vence mañana
+    await runPipeline(FRANCISCO_ID, await setDollarRate('4200'));
+    await runPipeline(FRANCISCO_ID, await advanceClock(24)); // dom 29: vence mañana
     const c = chat();
     expect(c).toContain('Te recuerdo: Netflix vence mañana (30 nov).');
     expect(c).toContain('Son USD 15,49: con el dólar de hoy ($4.200) te salen $65.058; al promedio del mes ($3.950) serían $61.185.');
@@ -104,7 +104,7 @@ describe('barandales de la IA (revisión)', () => {
   );
 });
 
-describe('la IA no guarda recordatorios que Laura no pidió', () => {
+describe('la IA no guarda recordatorios que Francisco no pidió', () => {
   // Una cuenta de cobro sin belotag no va a los guardianes de facturas: llega a la IA
   const factura = 'Administración Edificio Los Cerezos, cuota de diciembre por doscientos diez mil, se paga antes del cinco';
   const iaConRecordatorio = (reply: string) =>
@@ -115,18 +115,18 @@ describe('la IA no guarda recordatorios que Laura no pidió', () => {
     const r = await say(factura);
     expect(r).toBe('¿Quieres que te ayude a ponerle un recordatorio cada mes?');
     expect(r).not.toContain('guardé');
-    expect(getOrchestrator().customBills(LAURA_ID)).toHaveLength(0);
+    expect(getOrchestrator().customBills(FRANCISCO_ID)).toHaveLength(0);
   });
 
-  it('aunque la IA no pregunte, sin un "recuérdame" de Laura tampoco se guarda', async () => {
+  it('aunque la IA no pregunte, sin un "recuérdame" de Francisco tampoco se guarda', async () => {
     ia.reply = iaConRecordatorio('Uy, la administración 🏢');
     await say(factura);
-    expect(getOrchestrator().customBills(LAURA_ID)).toHaveLength(0);
+    expect(getOrchestrator().customBills(FRANCISCO_ID)).toHaveLength(0);
   });
 
-  it('si Laura lo pide con palabras claras, sí se guarda', async () => {
+  it('si Francisco lo pide con palabras claras, sí se guarda', async () => {
     ia.reply = iaConRecordatorio('Dale 🙌');
     expect(await say('acuérdame de la administración, avísame antes del cinco porfa')).toContain('guardé tu recordatorio');
-    expect(getOrchestrator().customBills(LAURA_ID)).toHaveLength(1);
+    expect(getOrchestrator().customBills(FRANCISCO_ID)).toHaveLength(1);
   });
 });
