@@ -19,7 +19,7 @@ export default function ChatPage() {
       <div className="px-3 pt-3 sm:px-5 sm:pt-4">
         <SiteNav active="chat" />
       </div>
-      <main className="mx-auto max-w-3xl space-y-5 px-3 py-3 sm:px-5 sm:py-6">
+      <main className="mx-auto max-w-3xl space-y-5 lg:max-w-6xl px-3 py-3 sm:px-5 sm:py-6">
         <ChatClient />
         <div className="grid gap-3 sm:grid-cols-3">
           {NOTAS.map((n) => (

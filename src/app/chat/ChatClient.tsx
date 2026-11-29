@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import type { ChatCard } from '@/lib/agent/cards';
 import { Actions, CardView } from './ChatCards';
+import { runDemoStep, type DemoStep } from './demo-actions';
+import { DemoGuideAside, DemoGuideInline } from './DemoGuide';
 import { openCardIndex, splitAgentText, splitBold } from './chat-logic';
 import { canSpeak, RATES, speak, stopSpeaking, useDictation } from './voice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -18,14 +20,18 @@ const BIENVENIDA: Msg = {
   text: 'Hola, Laura. Escribe *saldo*, *menú* o *ayuda* para empezar.',
 };
 
-// Atajos del mockup. "¿Me alcanza?" necesita un monto, así que deja la frase empezada en el campo.
+// Sugerencias: cada una envía su texto tal cual, como si Laura lo escribiera
 const CHIPS = [
-  { label: 'Saldo', send: 'saldo' },
-  { label: 'Metas', send: 'metas' },
-  { label: 'Ver reglas', send: 'reglas' },
-  { label: '¿Me alcanza?', fill: '¿Me alcanza para ' },
-  { label: 'Por qué', send: 'por qué' },
-  { label: 'Menú', send: 'menú' },
+  'Saldo',
+  '¿Cómo está el dólar?',
+  'Quiero ahorrar más',
+  'Quiero ahorrar para un viaje de 2 millones',
+  'Cambia 100 dólares a pesos',
+  '¿En qué he gastado?',
+  '¿Qué pagos tengo?',
+  'Resumen',
+  '¿Me alcanza para unos tenis de 280 mil?',
+  'Por qué',
 ] as const;
 
 const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit' });
@@ -33,7 +39,9 @@ const hora = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour
 function WhatsText({ text }: { text: string }) {
   return (
     <>
-      {splitBold(text).map((part, i) => (part.bold ? <strong key={i}>{part.text}</strong> : <span key={i}>{part.text}</span>))}
+      {splitBold(text).map((part, i) =>
+        part.bold ? <strong key={i}>{part.text}</strong> : <span key={i}>{part.text}</span>,
+      )}
     </>
   );
 }
@@ -44,7 +52,11 @@ function AgentBody({ text }: { text: string }) {
     <>
       {splitAgentText(text).map((b) =>
         b.kind === 'link' ? (
-          <a key={b.key} href={b.href} className="my-2 flex items-center gap-3 rounded-xl border bg-belo-canvas p-3 no-underline">
+          <a
+            key={b.key}
+            href={b.href}
+            className="my-2 flex items-center gap-3 rounded-xl border bg-belo-canvas p-3 no-underline"
+          >
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-belo-violet text-white">
               <Icon name="lock" />
             </span>
@@ -74,6 +86,10 @@ export function ChatClient() {
   const [msgs, setMsgs] = useState<Msg[]>([BIENVENIDA]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [stepBusy, setStepBusy] = useState(false); // un paso del recorrido guiado en curso
+  // Pasos de la demo en el celular: abiertos solo si al cargar la conversación está vacía
+  const [guideOpen, setGuideOpen] = useState(true);
+  const firstPollRef = useRef(true);
   const [readAloud, setReadAloud] = useState(false);
   const [canRead, setCanRead] = useState(false);
   const [rate, setRate] = useState<number>(1);
@@ -85,7 +101,7 @@ export function ChatClient() {
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: msgs.length > 2 ? 'smooth' : 'auto' });
-  }, [msgs, sending]);
+  }, [msgs, sending, stepBusy]);
 
   // Lectura en voz alta (opcional): solo lo que llega después de activarla, y se corta al apagarla
   useEffect(() => {
@@ -125,6 +141,7 @@ export function ChatClient() {
   const lastIdRef = useRef(0);
   const seenRef = useRef(new Set<number>()); // ids que este chat ya pintó al enviar
   const sendingRef = useRef(false);
+  const pollRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     let stopped = false;
@@ -141,6 +158,10 @@ export function ChatClient() {
           setMsgs([BIENVENIDA]);
           return;
         }
+        if (firstPollRef.current) {
+          firstPollRef.current = false;
+          if (data.messages.length > 0) setGuideOpen(false);
+        }
         if (data.messages.length === 0) return;
         lastIdRef.current = data.messages[data.messages.length - 1].id;
         const fresh = data.messages.filter((x) => !seenRef.current.has(x.id));
@@ -149,6 +170,7 @@ export function ChatClient() {
         // Sin conexión: se intenta en la siguiente vuelta
       }
     }
+    pollRef.current = poll;
     void poll();
     const timer = setInterval(poll, 3000);
     return () => {
@@ -191,180 +213,200 @@ export function ChatClient() {
   // Laura no haya escrito nada después
   const openCard = openCardIndex(msgs);
 
+  // Paso del recorrido guiado: corre en el servidor y luego se trae la conversación de una vez, sin
+  // esperar la siguiente vuelta de la consulta. Devuelve el error para mostrarlo junto al botón.
+  async function runStep(step: DemoStep): Promise<string | null> {
+    stopSpeaking();
+    setStepBusy(step !== 'reiniciar');
+    try {
+      const res = await runDemoStep(step);
+      await pollRef.current();
+      return res.ok ? null : res.error;
+    } catch {
+      return 'No hay conexión. Intenta de nuevo.';
+    } finally {
+      setStepBusy(false);
+    }
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     void sendText(text);
   }
 
   return (
-    <section className="belo-card flex h-[calc(100dvh-6rem)] min-h-[420px] flex-col overflow-hidden !rounded-[1.25rem] sm:h-[calc(100dvh-12rem)] sm:min-h-[540px] sm:!rounded-3xl">
-      <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-5 sm:py-4">
-        <span className="relative grid size-10 shrink-0 place-items-center rounded-2xl bg-belo-violet text-white sm:size-11">
-          <Icon name="spark" />
-          <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-belo-card bg-belo-mint" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 text-base font-bold tracking-tight text-belo-ink">
-            <span className="truncate">Asistente de ahorro</span>
-            <span className="belo-chip belo-chip-mint hidden sm:inline-flex">En línea</span>
-          </h1>
-          <p className="truncate text-xs text-belo-muted">
-            <span className="text-belo-mint-ink sm:hidden">En línea · </span>Misma conversación que WhatsApp
-            <span className="hidden sm:inline"> · Belo simulado</span>
-          </p>
-        </div>
-        {canRead && readAloud && (
-          <button
-            type="button"
-            onClick={nextRate}
-            aria-label={`Velocidad de la voz: ${rate}×. Pulsa para cambiarla`}
-            title="Velocidad de la voz"
-            className="h-9 shrink-0 rounded-full border px-2.5 font-mono text-xs font-bold text-belo-violet-text hover:border-belo-violet"
-          >
-            {rate}×
-          </button>
-        )}
-        {canRead && (
-          <button
-            type="button"
-            onClick={() => setReadAloud((v) => !v)}
-            aria-pressed={readAloud}
-            aria-label={readAloud ? 'Dejar de leer en voz alta' : 'Leer las respuestas en voz alta'}
-            title={readAloud ? 'Leyendo en voz alta' : 'Leer las respuestas en voz alta'}
-            className={`grid size-9 shrink-0 place-items-center rounded-full border ${readAloud ? 'border-belo-violet bg-belo-violet text-white' : 'text-belo-muted hover:border-belo-violet'}`}
-          >
-            <Icon name={readAloud ? 'speaker' : 'speakerOff'} size={16} />
-          </button>
-        )}
-        <Link
-          href="/panel"
-          aria-label="Volver al panel"
-          className="belo-btn belo-btn-ghost size-9 shrink-0 !p-0 sm:size-auto sm:!px-3 sm:!py-1.5"
-        >
-          <Icon name="back" size={16} /> <span className="hidden sm:inline">Panel</span>
-        </Link>
-      </header>
-
-      <div
-        ref={listRef}
-        className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-belo-canvas px-3 py-4 sm:px-4"
-        aria-live="polite"
-      >
-        <p className="mx-auto w-fit rounded-full border bg-belo-card px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-belo-muted">
-          Hoy
-        </p>
-        {msgs.map((m, i) =>
-          m.from === 'laura' ? (
-            <div key={i} className="belo-pop flex flex-col items-end gap-1">
-              <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-belo-violet px-4 py-2 text-sm font-medium text-white">
-                {m.text}
-              </p>
-              {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
-            </div>
-          ) : (
-            <div key={i} className="belo-pop flex items-end gap-2">
-              <span
-                className={`grid size-7 shrink-0 place-items-center rounded-full text-white ${m.error ? 'bg-belo-error' : 'bg-belo-violet'}`}
-              >
-                <Icon name="spark" />
-              </span>
-              <div className="flex max-w-[85%] flex-col gap-1">
-                {m.card ? (
-                  <CardView card={m.card} open={i === openCard} onSend={(t) => void sendText(t)} />
-                ) : (
-                  <div
-                    className={`space-y-1 rounded-2xl rounded-bl-md border bg-belo-card px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}
-                  >
-                    <AgentBody text={m.text} />
-                    {i === openCard && <Actions onSend={(t) => void sendText(t)} />}
-                  </div>
-                )}
-                {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
-              </div>
-            </div>
-          ),
-        )}
-        {sending && (
-          <div className="belo-pop flex items-end gap-2" role="status">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-belo-violet text-white">
-              <Icon name="spark" />
-            </span>
-            <span className="belo-typing flex items-center gap-1 rounded-2xl rounded-bl-md border bg-white px-4 py-3.5">
-              <span className="size-2 rounded-full bg-belo-violet" />
-              <span className="size-2 rounded-full bg-belo-violet" />
-              <span className="size-2 rounded-full bg-belo-violet" />
-              <span className="sr-only">El agente está escribiendo…</span>
-            </span>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-5">
+      <section className="belo-card flex h-[calc(100dvh-6rem)] min-h-[420px] flex-col overflow-hidden !rounded-[1.25rem] sm:h-[calc(100dvh-12rem)] sm:min-h-[540px] sm:!rounded-3xl">
+        <header className="flex items-center gap-3 border-b px-4 py-3 sm:px-5 sm:py-4">
+          <span className="relative grid size-10 shrink-0 place-items-center rounded-2xl bg-belo-violet text-white sm:size-11">
+            <Icon name="spark" />
+            <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-belo-card bg-belo-mint" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="flex items-center gap-2 text-base font-bold tracking-tight text-belo-ink">
+              <span className="truncate">Asistente de ahorro</span>
+              <span className="belo-chip belo-chip-mint hidden sm:inline-flex">En línea</span>
+            </h1>
+            <p className="truncate text-xs text-belo-muted">
+              <span className="text-belo-mint-ink sm:hidden">En línea · </span>Misma conversación que WhatsApp
+              <span className="hidden sm:inline"> · Belo simulado</span>
+            </p>
           </div>
-        )}
-      </div>
-
-      <div className="border-t bg-belo-card">
-        <div className="belo-noscroll flex gap-2 overflow-x-auto px-3 pt-3 sm:px-4" role="group" aria-label="Atajos">
-          {CHIPS.map((c) => (
-            <button
-              key={c.label}
-              type="button"
-              disabled={sending}
-              onClick={() => {
-                if ('send' in c) void sendText(c.send);
-                else {
-                  setText(c.fill);
-                  inputRef.current?.focus();
-                }
-              }}
-              className="shrink-0 rounded-full border bg-belo-canvas px-3 py-1.5 text-xs font-semibold text-belo-ink hover:border-belo-violet disabled:opacity-50"
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-        {(dictation.error || dictation.listening) && (
-          <p role="status" className={`px-5 pt-2 text-xs ${dictation.error ? 'text-belo-error' : 'text-belo-muted'}`}>
-            {dictation.error ?? 'Escuchando… cuando termines, revisa el texto y pulsa Enviar.'}
-          </p>
-        )}
-        <form onSubmit={onSubmit} className="flex items-center gap-2 p-3 sm:p-4">
-          <label htmlFor="msg" className="sr-only">
-            Mensaje
-          </label>
-          {dictation.supported && (
+          {canRead && readAloud && (
             <button
               type="button"
-              onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))}
-              aria-pressed={dictation.listening}
-              aria-label={dictation.listening ? 'Dejar de escuchar' : 'Hablar en vez de escribir'}
-              title={dictation.listening ? 'Escuchando… pulsa para parar' : 'Hablar en vez de escribir'}
-              className={`grid size-10 shrink-0 place-items-center rounded-full border transition ${
-                dictation.listening ? 'animate-pulse border-belo-error bg-belo-error text-white' : 'bg-belo-canvas text-belo-violet-text hover:border-belo-violet'
-              }`}
+              onClick={nextRate}
+              aria-label={`Velocidad de la voz: ${rate}×. Pulsa para cambiarla`}
+              title="Velocidad de la voz"
+              className="h-9 shrink-0 rounded-full border px-2.5 font-mono text-xs font-bold text-belo-violet-text hover:border-belo-violet"
             >
-              <Icon name="mic" size={18} />
+              {rate}×
             </button>
           )}
-          <input
-            ref={inputRef}
-            id="msg"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={dictation.listening ? 'Escuchando… habla ahora' : 'Escribe un mensaje o comando…'}
-            autoComplete="off"
-            maxLength={500}
-            enterKeyHint="send"
-            // text-base en el celular: con letra de 14 px el iPhone hace zoom al tocar el campo
-            className="min-w-0 flex-1 rounded-full border-[1.5px] border-belo-line bg-belo-canvas px-4 py-2.5 text-base outline-none focus:border-belo-violet focus:ring-4 focus:ring-belo-violet/20 sm:text-sm"
-          />
-          <button
-            type="submit"
-            disabled={sending || !text.trim()}
-            aria-label="Enviar"
-            className="belo-btn belo-btn-primary size-11 shrink-0 !p-0 sm:size-auto sm:!px-5 sm:!py-2.5"
+          {canRead && (
+            <button
+              type="button"
+              onClick={() => setReadAloud((v) => !v)}
+              aria-pressed={readAloud}
+              aria-label={readAloud ? 'Dejar de leer en voz alta' : 'Leer las respuestas en voz alta'}
+              title={readAloud ? 'Leyendo en voz alta' : 'Leer las respuestas en voz alta'}
+              className={`grid size-9 shrink-0 place-items-center rounded-full border ${readAloud ? 'border-belo-violet bg-belo-violet text-white' : 'text-belo-muted hover:border-belo-violet'}`}
+            >
+              <Icon name={readAloud ? 'speaker' : 'speakerOff'} size={16} />
+            </button>
+          )}
+          <Link
+            href="/panel"
+            aria-label="Volver al panel"
+            className="belo-btn belo-btn-ghost size-9 shrink-0 !p-0 sm:size-auto sm:!px-3 sm:!py-1.5"
           >
-            <span className="hidden sm:inline">Enviar</span>
-            <Icon name="send" />
-          </button>
-        </form>
-      </div>
-    </section>
+            <Icon name="back" size={16} /> <span className="hidden sm:inline">Panel</span>
+          </Link>
+        </header>
+
+        <div
+          ref={listRef}
+          className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-belo-canvas px-3 py-4 sm:px-4"
+          aria-live="polite"
+        >
+          <p className="mx-auto w-fit rounded-full border bg-belo-card px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-belo-muted">
+            Hoy
+          </p>
+          {msgs.map((m, i) =>
+            m.from === 'laura' ? (
+              <div key={i} className="belo-pop flex flex-col items-end gap-1">
+                <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-belo-violet px-4 py-2 text-sm font-medium text-white">
+                  {m.text}
+                </p>
+                {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
+              </div>
+            ) : (
+              <div key={i} className="belo-pop flex items-end gap-2">
+                <span
+                  className={`grid size-7 shrink-0 place-items-center rounded-full text-white ${m.error ? 'bg-belo-error' : 'bg-belo-violet'}`}
+                >
+                  <Icon name="spark" />
+                </span>
+                <div className="flex max-w-[85%] flex-col gap-1">
+                  {m.card ? (
+                    <CardView card={m.card} open={i === openCard} onSend={(t) => void sendText(t)} />
+                  ) : (
+                    <div
+                      className={`space-y-1 rounded-2xl rounded-bl-md border bg-belo-card px-4 py-3 text-sm leading-6 ${m.error ? 'border-belo-error/40 text-belo-error' : ''}`}
+                    >
+                      <AgentBody text={m.text} />
+                      {i === openCard && <Actions onSend={(t) => void sendText(t)} />}
+                    </div>
+                  )}
+                  {m.at && <span className="text-[11px] text-belo-muted">{hora.format(new Date(m.at))}</span>}
+                </div>
+              </div>
+            ),
+          )}
+          {(sending || stepBusy) && (
+            <div className="belo-pop flex items-end gap-2" role="status">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-belo-violet text-white">
+                <Icon name="spark" />
+              </span>
+              <span className="belo-typing flex items-center gap-1 rounded-2xl rounded-bl-md border bg-belo-card px-4 py-3.5">
+                <span className="size-2 rounded-full bg-belo-violet" />
+                <span className="size-2 rounded-full bg-belo-violet" />
+                <span className="size-2 rounded-full bg-belo-violet" />
+                <span className="sr-only">El agente está escribiendo…</span>
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="border-t bg-belo-card">
+          <DemoGuideInline onRun={runStep} open={guideOpen} setOpen={setGuideOpen} />
+          <div
+            className="belo-noscroll flex gap-2 overflow-x-auto px-3 pt-3 sm:px-4"
+            role="group"
+            aria-label="Sugerencias"
+          >
+            {CHIPS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                disabled={sending}
+                onClick={() => void sendText(c)}
+                className="shrink-0 rounded-full border bg-belo-canvas px-3 py-1.5 text-xs font-semibold text-belo-ink hover:border-belo-violet disabled:opacity-50"
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          {(dictation.error || dictation.listening) && (
+            <p role="status" className={`px-5 pt-2 text-xs ${dictation.error ? 'text-belo-error' : 'text-belo-muted'}`}>
+              {dictation.error ?? 'Escuchando… cuando termines, revisa el texto y pulsa Enviar.'}
+            </p>
+          )}
+          <form onSubmit={onSubmit} className="flex items-center gap-2 p-3 sm:p-4">
+            <label htmlFor="msg" className="sr-only">
+              Mensaje
+            </label>
+            {dictation.supported && (
+              <button
+                type="button"
+                onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))}
+                aria-pressed={dictation.listening}
+                aria-label={dictation.listening ? 'Dejar de escuchar' : 'Hablar en vez de escribir'}
+                title={dictation.listening ? 'Escuchando… pulsa para parar' : 'Hablar en vez de escribir'}
+                className={`grid size-10 shrink-0 place-items-center rounded-full border transition ${
+                  dictation.listening
+                    ? 'animate-pulse border-belo-error bg-belo-error text-white'
+                    : 'bg-belo-canvas text-belo-violet-text hover:border-belo-violet'
+                }`}
+              >
+                <Icon name="mic" size={18} />
+              </button>
+            )}
+            <input
+              ref={inputRef}
+              id="msg"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={dictation.listening ? 'Escuchando… habla ahora' : 'Escribe un mensaje o comando…'}
+              autoComplete="off"
+              maxLength={500}
+              enterKeyHint="send"
+              // text-base en el celular: con letra de 14 px el iPhone hace zoom al tocar el campo
+              className="min-w-0 flex-1 rounded-full border-[1.5px] border-belo-line bg-belo-canvas px-4 py-2.5 text-base outline-none focus:border-belo-violet focus:ring-4 focus:ring-belo-violet/20 sm:text-sm"
+            />
+            <button
+              type="submit"
+              disabled={sending || !text.trim()}
+              aria-label="Enviar"
+              className="belo-btn belo-btn-primary size-11 shrink-0 !p-0 sm:size-auto sm:!px-5 sm:!py-2.5"
+            >
+              <span className="hidden sm:inline">Enviar</span>
+              <Icon name="send" />
+            </button>
+          </form>
+        </div>
+      </section>
+      <DemoGuideAside onRun={runStep} />
+    </div>
   );
 }
