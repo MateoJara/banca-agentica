@@ -73,7 +73,10 @@ export function transferText(r: TransferResult): string {
     case 'proposed':
       return [...supersededLines(r.superseded), explainProposal(r.proposal).short].join('\n');
     case 'contact_none':
-      return `No encontré a «${r.query}» en tus contactos de Belo. Escríbeme su belotag, por ejemplo *@sofi*.`;
+      // Si ya escribió un belotag, pedírselo otra vez no sirve: se le ofrece guardarlo
+      return /^@[a-z0-9][a-z0-9._-]{1,30}$/i.test(r.query.trim())
+        ? `${r.query} no está en tus contactos de Belo. Si es correcto, responde *guardar contacto* y te armo el envío.`
+        : `No encontré a «${r.query}» en tus contactos de Belo. Escríbeme su belotag, por ejemplo *@sofi*.`;
     case 'contact_ambiguous':
       return `¿A cuál? ${r.options.map((c) => `${c.name} (${c.belotag})`).join(' o ')}. Escríbelo con su belotag.`;
     case 'insufficient':

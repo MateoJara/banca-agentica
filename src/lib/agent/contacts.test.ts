@@ -22,8 +22,23 @@ describe('parseSaveContact', () => {
     expect(parseSaveContact(text)).toEqual(expected);
   });
 
-  it.each(['mándale 50 mil a @sofi', 'saldo', 'guarda 50 mil para el viaje', '¿quién es @sofi?', ''])('"%s" no es guardar contacto', (t) => {
-    expect(parseSaveContact(t)).toBeNull();
+  it.each(['mándale 50 mil a @sofi', 'saldo', 'guarda 50 mil para el viaje', '¿quién es @sofi?', '', 'guarda a @a y a @b'])(
+    '"%s" no es guardar contacto',
+    (t) => {
+      expect(parseSaveContact(t, { belotag: '@juanfe_analitica' })).toBeNull();
+    },
+  );
+
+  it.each([
+    'guarda el contacto y haz el pago',
+    'ese mismo belotag debes guardarlo en contactos y luego haces el pago',
+    '@juanfe_analitica',
+  ])('con una factura pendiente, "%s" la confirma', (t) => {
+    expect(parseSaveContact(t, { belotag: '@juanfe_analitica' })).toEqual({});
+  });
+
+  it('el belotag solo, sin oferta pendiente, no es guardar', () => {
+    expect(parseSaveContact('@juanfe_analitica')).toBeNull();
   });
 });
 
@@ -89,6 +104,44 @@ Pagar por Belo a @conexion-hogar
 Fecha límite: 30/11/2026`);
     expect(r).toContain('Te propongo enviar $89.900 a @conexion-hogar');
     expect(r).not.toContain('guardar contacto');
+  });
+});
+
+// La factura que mandó Francisco por WhatsApp (PDF "Factura de Servicios 0014"), ya transcrita
+const SOLUCIONES = `Soluciones Digitales & Analítica S.A.S.
+Factura de servicios N.º 0014
+Concepto: Tablero de analítica
+Total a pagar: $150.000
+Pagar por Belo a @juanfe_analitica
+Fecha límite: 6 de diciembre de 2026`;
+
+describe('lo que pasó por WhatsApp con la factura 0014', () => {
+  beforeEach(async () => {
+    await resetDemo();
+    resetOrchestrator();
+    getNotifier().reset();
+    resetContactOffers();
+  });
+
+  it.each([
+    'guarda el contacto y haz el pago',
+    'ese mismo belotag debes guardarlo en contactos y luego haces el pago',
+    '@juanfe_analitica',
+    'sí',
+  ])('después de la factura, "%s" guarda el contacto y propone el pago', async (frase) => {
+    expect(await say(SOLUCIONES)).toContain('responde *guardar contacto*');
+    const r = await say(frase);
+    expect(r).toContain('Listo, guardé a Soluciones Digitales & Analítica S.A.S. (@juanfe_analitica)');
+    expect(r).toContain('Te propongo enviar $150.000 a @juanfe_analitica');
+  });
+
+  it('"mándale" a un belotag que no está: ofrece guardarlo y con "guardar contacto" arma el envío', async () => {
+    const r = await say('mándale 40 mil a @juanfe_analitica');
+    expect(r).toContain('@juanfe_analitica no está en tus contactos de Belo. Si es correcto, responde *guardar contacto*');
+    expect(r).not.toContain('Escríbeme su belotag');
+    const r2 = await say('guardar contacto');
+    expect(r2).toContain('guardé a @juanfe_analitica');
+    expect(r2).toContain('Te propongo enviar $40.000 a @juanfe_analitica');
   });
 });
 
