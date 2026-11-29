@@ -80,6 +80,23 @@ describe('/api/correo', () => {
     expect(conversation()).toEqual(['laura: [correo «Factura»] [archivo: f.pdf]', `agente: Me llegó tu correo «Factura».\n${ARCHIVO_SIN_IA}`]);
   });
 
+  it('formato del script de Gmail (scripts/gmail-facturas.gs): x-correo-token y JSON genérico', async () => {
+    const req = new Request('https://demo.example/api/correo', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-correo-token': SECRET },
+      body: JSON.stringify({
+        id: '18c0gmail',
+        from: 'laura@correo.test',
+        subject: 'Factura internet',
+        text: 'Te reenvío la factura',
+        attachments: [{ filename: 'f.pdf', contentType: 'application/pdf', content: Buffer.from('%PDF').toString('base64') }],
+      }),
+    });
+    expect((await POST(req)).status).toBe(200);
+    await settle();
+    expect(conversation()[0]).toBe('laura: [correo «Factura internet»] [archivo: f.pdf]');
+  });
+
   it('el mismo correo reintentado no se procesa dos veces', async () => {
     const body = { MessageID: 'repetido', From: 'laura@correo.test', TextBody: SAMPLE_INVOICES.subida };
     const req = () =>
