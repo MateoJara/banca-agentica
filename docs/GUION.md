@@ -66,6 +66,7 @@ Si alguien dice una cifra en voz, que sea una de esta tabla.
 - [ ] Antes de grabar: volver a unir el teléfono al sandbox, abrir `/panel?modo=grabacion` (así el panel maneja la Laura del teléfono), pulsar Reiniciar y comprobar que abre. Reiniciar también deja `/reglas` como al inicio: si alguien cambió el colchón, el reparto o los topes, las cifras del guion no cuadran hasta reiniciar. En producción solo maneja la demo quien graba; el resto no la toca mientras se graba.
 - [ ] Comprobar que Twilio y Gemini estén en Vercel (P3). Si WhatsApp no responde, C1 a C5 se graban en el chat web `/chat`, que tiene la misma conversación.
 - [ ] Correr antes `npm test -- src/e2e/guion.test.ts`: si está en verde, las cifras de la tabla salen iguales.
+- [ ] Atajo para grabar el chat web: en `/chat` está "Prueba la demo en 4 pasos" (llega el pago, el dólar sube a $4.200, pasa un día, reiniciar). Con `/panel?modo=grabacion` abierto antes en ese navegador, mueve la misma Laura del teléfono. Da las mismas cifras de la tabla.
 - [ ] C0 `/reglas` en el teléfono (375 px), de arriba hasta "Lo que el agente no hace" (8 s). Se graba después de Reiniciar para que salgan los números del guion.
 - [ ] C1 y C2 (pantalla dividida: panel a la izquierda, teléfono o `/chat` a la derecha; luego la pantalla de aprobación; 40 s en total).
 - [ ] C3 alerta de tasa con su aprobación (20 s).

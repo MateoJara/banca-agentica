@@ -22,6 +22,20 @@ Foco visible con teclado en enlaces y botones. Pendiente que vio el recorrido y 
 alerta del dólar `/aprobar` muestra "Sobre: Ahorro" aunque lo que se cambia son dólares libres (sale de
 `envelopeFor` en `lib/engine/goals`).
 
+## Lo que solo puede hacer Mateo (dom 29, antes de las 10:30 a.m.)
+
+Todo lo demás está en `main`, desplegado y probado en producción (cerebro v2, recorrido guiado, revisión
+de código con 10 errores corregidos, 782 pruebas en verde). Falta lo que necesita una persona:
+
+1. **Clip real de Belo** (`docs/CLIP-BELO.md`): la transferencia de 1.000 COLt con Claude Desktop y el
+   código del correo. Es lo único que demuestra Belo real.
+2. **WhatsApp en el teléfono**: volver a unir el teléfono al sandbox de Twilio y escribir "saldo" para
+   confirmar que responde. Si no, se graba en el chat web (misma conversación).
+3. **Grabar y editar el video** con `docs/GUION.md` v2 (las cifras de la tabla son las que da la demo).
+   Antes de grabar: `/panel?modo=grabacion` → Reiniciar.
+4. **Decidir qué dice Daniel en cámara** (el guion lo deja `[por confirmar]`).
+5. **Enviar en HackRadar** con el link de la demo, el repo y el video.
+
 ## Sprint Goal actual
 S2: el día de Laura corre por WhatsApp: saldo, saldo ocioso con aprobación, redondeo, "¿me alcanza?"
 y metas. Depende de que estén las variables de Twilio en Vercel (P3).
