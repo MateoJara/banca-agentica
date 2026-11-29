@@ -2,12 +2,12 @@
 
 Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
 
-**Última corrida:** dom 29 nov 2026, en la rama `Alpha1.0` (con el historial de pagos en Supabase, D26): 1.059 pruebas en 99 archivos, todas en verde.
+**Última corrida:** dom 29 nov 2026, al unir en `main` `Alpha1.0` (historial de pagos en Supabase) y `feat/resumen-plantilla` (plantilla, categorías y diseño) con lo último del equipo: 1.141 pruebas en 106 archivos, todas en verde.
 
 | Resultado | Valor |
 |---|---|
-| Pruebas | **1.059 pasan, 0 fallan** (`main` más resumen del año, facturas por foto, correcciones de la prueba completa e historial de pagos) |
-| Archivos de prueba | 99 |
+| Pruebas | **1.141 pasan, 0 fallan** (`main` del equipo, resumen del año con la plantilla y categorías, facturas por foto e historial de pagos en Supabase) |
+| Archivos de prueba | 106 |
 | Tiempo | unos 2 s en total (fuera de iCloud) |
 | Lint (`npm run lint`) | sin errores ni avisos |
 | Tipos (`tsc --noEmit`) | sin errores |
