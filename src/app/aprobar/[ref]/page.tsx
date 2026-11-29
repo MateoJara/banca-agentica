@@ -226,7 +226,7 @@ export default async function AprobarPage({
             {/* El correo simulado va antes del código: es lo primero que se busca al aprobar en la demo */}
             {code && (
               <aside
-                className="flex items-center gap-3 rounded-2xl border border-dashed border-belo-violet/40 bg-white p-3 text-sm"
+                className="flex items-center gap-3 rounded-2xl border border-dashed border-belo-violet/40 bg-belo-canvas p-3 text-sm"
                 aria-label="Correo simulado"
               >
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-belo-violet-soft text-belo-violet">

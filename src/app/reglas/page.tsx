@@ -17,6 +17,7 @@ import type { Tx } from '@/lib/belo/types';
 import { nowIso } from '@/lib/watcher/clock';
 import { saveRulesAction } from './actions';
 import { GoalEta, type GoalEtaProps } from './goal-eta';
+import { SaveButton } from './save-button';
 
 // El último pago en dólares que entró (no una operación del agente), o USD 1.800 si aún no hay (como el chat)
 function lastIncomeUsdt(txs: Tx[]): string {
@@ -171,9 +172,7 @@ export default async function ReglasPage({ searchParams }: { searchParams: Promi
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">{advanced.map(field)}</div>
                 </details>
               )}
-              <button type="submit" className="belo-btn belo-btn-primary">
-                Guardar cambios
-              </button>
+              <SaveButton />
             </form>
             <Link href="/chat" className="block text-sm font-semibold text-belo-violet-text">
               Ir al chat →
