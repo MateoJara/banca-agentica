@@ -1,6 +1,6 @@
 // Recordatorios creados desde el chat ("recuérdame pagar Netflix el 4") y el aviso de pagos en dólares,
 // con los módulos reales y sin IA.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getNotifier } from '@/lib/agent';
 import { LAURA_ID } from '@/lib/belo';
 import { processInbound } from '@/lib/channels/inbound';
@@ -8,6 +8,20 @@ import { getOrchestrator, resetOrchestrator } from '@/lib/orchestrator';
 import { runPipeline } from '@/lib/orchestrator/pipeline';
 import { advanceClock, resetDemo, setDollarRate } from '@/lib/watcher';
 import { safeReply } from './conversation';
+
+// IA simulada solo para las pruebas que la necesitan: con ia.reply en null la IA "falla" y el chat sigue sin ella,
+// como siempre (el cliente se crea una vez al cargar el módulo, por eso siempre existe)
+const ia = vi.hoisted(() => ({ reply: null as string | null }));
+vi.mock('@/lib/agent/llm', async (orig) => {
+  const real = await orig<typeof import('@/lib/agent/llm')>();
+  return { ...real, llmFromEnv: () => ({
+      complete: async () => {
+        if (ia.reply === null) throw new Error('IA apagada en esta prueba');
+        return ia.reply;
+      },
+    }),
+  };
+});
 
 const say = (text: string) =>
   processInbound({ channel: 'web', from: LAURA_ID, text, at: new Date().toISOString() }).then((r) => r.reply);
@@ -18,6 +32,7 @@ const chat = () =>
     .join('\n---\n');
 
 beforeEach(async () => {
+  ia.reply = null;
   await resetDemo();
   resetOrchestrator();
   getNotifier().reset();
@@ -87,4 +102,31 @@ describe('barandales de la IA (revisión)', () => {
       expect(safeReply(t)).toBeNull();
     },
   );
+});
+
+describe('la IA no guarda recordatorios que Laura no pidió', () => {
+  // Una cuenta de cobro sin belotag no va a los guardianes de facturas: llega a la IA
+  const factura = 'Administración Edificio Los Cerezos, cuota de diciembre por doscientos diez mil, se paga antes del cinco';
+  const iaConRecordatorio = (reply: string) =>
+    JSON.stringify({ reply, action: { type: 'add_reminder', name: 'Administración Edificio Los Cerezos', dueDay: 5 } });
+
+  it('ante una factura pegada, la IA pide add_reminder pero no se guarda nada', async () => {
+    ia.reply = iaConRecordatorio('¿Quieres que te ayude a ponerle un recordatorio cada mes?');
+    const r = await say(factura);
+    expect(r).toBe('¿Quieres que te ayude a ponerle un recordatorio cada mes?');
+    expect(r).not.toContain('guardé');
+    expect(getOrchestrator().customBills(LAURA_ID)).toHaveLength(0);
+  });
+
+  it('aunque la IA no pregunte, sin un "recuérdame" de Laura tampoco se guarda', async () => {
+    ia.reply = iaConRecordatorio('Uy, la administración 🏢');
+    await say(factura);
+    expect(getOrchestrator().customBills(LAURA_ID)).toHaveLength(0);
+  });
+
+  it('si Laura lo pide con palabras claras, sí se guarda', async () => {
+    ia.reply = iaConRecordatorio('Dale 🙌');
+    expect(await say('acuérdame de la administración, avísame antes del cinco porfa')).toContain('guardé tu recordatorio');
+    expect(getOrchestrator().customBills(LAURA_ID)).toHaveLength(1);
+  });
 });

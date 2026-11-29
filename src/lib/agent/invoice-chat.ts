@@ -29,6 +29,55 @@ export function looksLikeInvoice(text: string | undefined): boolean {
   return /\b(total|valor|a pagar)\b/.test(t) && /\$\s*\d|\d{1,3}(?:\.\d{3})+/.test(t);
 }
 
+// Etiquetas que inician una línea en una cuenta de cobro. Van con mayúscula inicial o todo en mayúsculas para
+// no partir palabras como "subtotal" o "nuevo valor".
+const ETIQUETAS = [
+  'NIT', 'Nit',
+  'Concepto', 'CONCEPTO',
+  'Valor', 'VALOR',
+  'Total', 'TOTAL',
+  'Pagar a', 'PAGAR A', 'Pagar antes', 'PAGAR ANTES', 'Pagar por', 'PAGAR POR',
+  'Nuevo belotag', 'NUEVO BELOTAG', 'Belotag', 'BELOTAG',
+  'Vence', 'VENCE', 'Fecha de vencimiento', 'FECHA DE VENCIMIENTO', 'Fecha límite', 'FECHA LÍMITE',
+  'Cuenta de cobro', 'CUENTA DE COBRO', 'Factura', 'FACTURA',
+];
+const ANTES_DE_ETIQUETA = new RegExp(`(?<=\\S)\\s*(?=(?:${ETIQUETAS.map((e) => e.replace(/ /g, '\\s')).join('|')})(?![a-záéíóúñ]))`, 'g');
+// Palabra pegada a la anterior ("CerezosCuenta", "7Servicio"): minúscula o dígito seguido de Mayúscula+minúscula
+const PALABRA_PEGADA = /(?<=[a-záéíóúñ0-9])(?=[A-ZÁÉÍÓÚÑ][a-záéíóúñ])/g;
+
+/**
+ * Una cuenta de cobro que llegó en una sola línea (al pegarla en un campo de una línea se pierden los saltos):
+ * dice "cuenta de cobro", "factura", "total a pagar" o "valor:", trae una cifra en pesos y un @belotag.
+ * Va a los mismos guardianes que una factura de varias líneas, nunca a la IA libre (que no compara belotags).
+ */
+export function looksLikeOneLineInvoice(text: string | undefined): boolean {
+  if (!text) return false;
+  const t = SIN_TILDES(text);
+  return (
+    /cuenta de cobro|factura|total a pagar|valor\s*:/.test(t) &&
+    /\$\s*\d|\d{1,3}(?:\.\d{3})+/.test(t) &&
+    /@[a-z0-9][a-z0-9._-]{1,}/.test(t)
+  );
+}
+
+/** Vuelve a partir en líneas una factura pegada en una sola línea, antes de cada etiqueta conocida. */
+export function splitInvoiceLabels(text: string): string {
+  return text
+    .replace(ANTES_DE_ETIQUETA, '\n')
+    .replace(PALABRA_PEGADA, '\n')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** El texto que va al lector de facturas, o null si el mensaje no parece una cuenta de cobro. */
+export function invoiceTextFrom(text: string | undefined): string | null {
+  if (looksLikeInvoice(text)) return text ?? null;
+  if (looksLikeOneLineInvoice(text)) return splitInvoiceLabels(text!);
+  return null;
+}
+
 export const FACTURA_ILEGIBLE =
   'Parece una cuenta de cobro, pero no pude leerla bien. Pégamela completa, con el total y a quién se paga.';
 

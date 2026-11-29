@@ -1,7 +1,7 @@
 // D15 fase 5: conversación tipo amigo con barandales. La IA es falsa: devuelve lo que le pidamos.
 import { describe, expect, it, vi } from 'vitest';
 import type { InboundMessage, Money } from '@/contratos';
-import { converse, safeReply } from './conversation';
+import { converse, hasSaveIntent, safeReply } from './conversation';
 import type { LlmClient } from './llm';
 import { handleMessage, NO_ENTENDI, type RouterDeps } from './router';
 
@@ -132,5 +132,58 @@ describe('la IA no aprueba ni rechaza (revisión)', () => {
       type: 'answer',
       option: 2,
     });
+  });
+});
+
+describe('la IA solo guarda lo que Laura pidió (recordatorios, metas, reglas)', () => {
+  const factura = 'Administración Edificio Los Cerezos, cuota de diciembre, se paga antes del cinco';
+  const con = (reply: string, action: object) => fakeLlm(JSON.stringify({ reply, action }));
+  const recordatorio = { type: 'add_reminder', name: 'Administración', dueDay: 5 };
+  const pregunta = '¿Quieres que te ayude a ponerle un recordatorio cada mes?';
+
+  it('ante una factura pegada descarta add_reminder y deja la pregunta', async () => {
+    const r = await converse(factura, { llm: con(pregunta, recordatorio), ...ctx });
+    expect(r).toEqual({ reply: pregunta, command: null });
+  });
+
+  it('con "recuérdame…" sí pasa la acción', async () => {
+    const r = await converse('recuérdame pagar la administración el cinco', { llm: con('Dale 🙌', recordatorio), ...ctx });
+    expect(r?.command).toMatchObject({ type: 'add_reminder', dueDay: 5 });
+  });
+
+  it('si en el mismo mensaje pregunta si lo quiere, espera el "sí" aunque Laura lo haya mencionado', async () => {
+    const r = await converse('recuérdame lo de la administración', { llm: con('¿Quieres que te lo recuerde cada mes?', recordatorio), ...ctx });
+    expect(r?.command).toBeNull();
+  });
+
+  it('el "sí" después de la pregunta del agente cuenta como intención; sin pregunta, no', async () => {
+    const history = [
+      { from: 'laura' as const, text: factura },
+      { from: 'agente' as const, text: pregunta },
+    ];
+    expect((await converse('sí', { llm: con('¡Perfecto! 🙌', recordatorio), context: ctx.context, history }))?.command).toMatchObject({ type: 'add_reminder' });
+    const sinPregunta = [{ from: 'agente' as const, text: 'Uy, la administración.' }];
+    expect((await converse('sí', { llm: con('¡Perfecto! 🙌', recordatorio), context: ctx.context, history: sinPregunta }))?.command).toBeNull();
+  });
+
+  it('lo mismo para metas y reglas', async () => {
+    const meta = { type: 'create_goal', name: 'Cartagena', target: '2000000' };
+    expect((await converse('me encanta Cartagena', { llm: con('¡Qué lindo destino! 🌊', meta), ...ctx }))?.command).toBeNull();
+    expect((await converse('quiero ahorrar para Cartagena, dos millones', { llm: con('¡Vamos! 🌊', meta), ...ctx }))?.command).toMatchObject({ type: 'create_goal' });
+    const regla = { type: 'edit_rule', field: 'savePercent', value: '25' };
+    expect((await converse('estoy pensando en mi ahorro', { llm: con('Buena pregunta 🤔', regla), ...ctx }))?.command).toBeNull();
+    expect((await converse('sube el ahorro a veinticinco', { llm: con('Hecho 💪', regla), ...ctx }))?.command).toMatchObject({ type: 'edit_rule' });
+  });
+
+  it('hasSaveIntent reconoce las palabras de cada acción', () => {
+    expect(hasSaveIntent('add_reminder', 'avísame cuando toque pagar el arriendo')).toBe(true);
+    expect(hasSaveIntent('add_reminder', 'Cuenta de cobro de la administración')).toBe(false);
+    expect(hasSaveIntent('set_cushion', 'deja siempre quinientos mil')).toBe(true);
+  });
+
+  it('safeReply descarta un texto que pregunta y a la vez dice que ya lo hizo', () => {
+    expect(safeReply('¿Quieres que te lo recuerde? Listo, guardé tu recordatorio.', { hasAction: true, actionType: 'add_reminder' })).toBeNull();
+    expect(safeReply('¿Te parece si lo dejamos así? Ya lo anoté.', { hasAction: true, actionType: 'add_reminder' })).toBeNull();
+    expect(safeReply(pregunta)).toBe(pregunta);
   });
 });

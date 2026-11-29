@@ -11,7 +11,7 @@ import type { ConverseResult } from './conversation';
 import { parseTool } from './tool-parse';
 import type { ToolCommand } from './tools';
 import type { Interpreted } from './interpreter';
-import { invoiceReply, looksLikeInvoice, type InvoiceDeps } from './invoice-chat';
+import { invoiceReply, invoiceTextFrom, type InvoiceDeps } from './invoice-chat';
 import {
   DIVIDIR_SIN_PAGADOR,
   parseTransfer,
@@ -197,9 +197,11 @@ function balanceText(balances: Money[]): string {
 
 /** Punto de entrada común de los canales: recibe el mensaje y devuelve el texto a responder. */
 export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Promise<string> {
-  // Issue #20: una cuenta de cobro pegada (varias líneas con total y monto) va a los guardianes de facturas
-  if (deps.analyzeInvoice && looksLikeInvoice(msg.text)) {
-    return invoiceReply(msg.from, msg.text ?? '', {
+  // Issue #20: una cuenta de cobro pegada (varias líneas con total y monto, o en una sola línea con monto y
+  // belotag) va a los guardianes de facturas, nunca a la IA libre
+  const invoiceText = deps.analyzeInvoice ? invoiceTextFrom(msg.text) : null;
+  if (deps.analyzeInvoice && invoiceText) {
+    return invoiceReply(msg.from, invoiceText, {
       analyzeInvoice: deps.analyzeInvoice,
       proposeTransfer: deps.proposeTransfer,
       card: deps.card,

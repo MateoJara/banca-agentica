@@ -130,6 +130,28 @@ const HECHO =
 // Acciones que el sistema hace de una vez (guardar algo de Laura). Las demás solo proponen o consultan.
 const INMEDIATAS: ReadonlySet<string> = new Set(['edit_rule', 'create_goal', 'add_reminder', 'set_cushion']);
 
+// Lo que Laura tiene que decir para que una acción que guarda algo se haga. Sin esto la IA podía guardar un
+// recordatorio por su cuenta al ver una cuenta de cobro pegada ("¿Quieres un recordatorio?… Listo, guardé…").
+const INTENCION: Readonly<Record<string, RegExp>> = {
+  add_reminder: /recu[eé]rd|recordatorio|av[ií]s(a|ame|arme|ale|e)\b|alarma|no se me (olvide|pase)/i,
+  create_goal: /\bmetas?\b|ahorrar para|quiero ahorrar|ahorro para|\bcr[eé]a(me|r|la)?\b|\bnueva\b/i,
+  edit_rule:
+    /\b(s[uú]be(le|me)?|subir|baj(a|ale|ar)|b[aá]jale|c[aá]mbia(le|me)?|cambiar|pon(le|me|er)?|ajusta(le)?|aumenta(le)?|reduce|d[eé]ja(le|me)?|dejar|quiero (que|el|la|apartar|ahorrar el))\b/i,
+  set_cushion: /colch[oó]n|m[ií]nimo|d[eé]ja(me)? siempre|nunca (baje|bajar|me deje)/i,
+};
+// Un "sí" a secas cuenta como intención solo si el agente acababa de preguntar
+const AFIRMACION = /^(s[ií]|sip|dale|de una|ok|okay|claro|h[aá]gale|hazlo|por favor|bueno|va|perfecto|eso)(?![a-záéíóúñ])/i;
+// La IA pide permiso ("¿quieres que te lo recuerde…?"): entonces no puede hacerlo en el mismo mensaje
+const PIDE_PERMISO = /¿\s*(quieres|te gustar[ií]a|deseas|te parece|prefieres|lo (hago|guardo|anoto|creo)|te (lo|la) (guardo|creo|anoto|recuerdo))/i;
+
+/** ¿Laura pidió con palabras claras lo que esta acción guarda (o dijo "sí" a una pregunta del agente)? */
+export function hasSaveIntent(type: string, text: string, history: readonly ConversationTurn[] = []): boolean {
+  const t = text.trim().replace(/^[¡¿"'\s]+/, '');
+  if (INTENCION[type]?.test(t)) return true;
+  const lastAgent = [...history].reverse().find((m) => m.from === 'agente');
+  return AFIRMACION.test(t) && !!lastAgent && /\?\s*\S{0,3}\s*$/.test(lastAgent.text.trim());
+}
+
 // Cifras escritas en palabras: también son cifras, y las cifras las pone el motor
 const CIFRA_EN_PALABRAS =
   /\b(mil|miles|mill[oó]n|millones|ciento|cientos|cien|doscientos|trescientos|cuatrocientos|quinientos|seiscientos|setecientos|ochocientos|novecientos|diez|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|por ciento|porciento|lucas?|palos?)\b/i;
@@ -141,6 +163,8 @@ export function safeReply(text: string, opts: { hasAction?: boolean; actionType?
   // Para revisar promesas se ignoran los signos de apertura: "¡Listo, ya te cambié!" también cuenta
   const plain = t.replace(/^[¡¿"'\s]+/, '');
   if (!opts.hasAction && PROMESA.test(plain)) return null; // prometió algo sin la acción que lo hace
+  // Pregunta si lo hace y a la vez lo da por hecho ("¿Quieres un recordatorio? Listo, guardé…"): se contradice
+  if (PIDE_PERMISO.test(t) && (PROMESA.test(plain) || /(?:^|[.!?]\s*)(listo|hecho)(?![a-záéíóúñ])/i.test(plain) || HECHO.test(plain))) return null;
   if (HECHO.test(plain) && !(opts.actionType && INMEDIATAS.has(opts.actionType))) return null; // dio por hecho algo que solo se propone
   if (/[0-9$%]/.test(t) || CIFRA_EN_PALABRAS.test(t)) return null; // cifras solo del motor
   if (/https?:|www\.|\/aprobar/i.test(t)) return null; // los links solo los arma el sistema
@@ -226,14 +250,24 @@ export async function converse(
   if (!r.success) return null;
   // Una acción mal armada no tumba la conversación: se descarta la acción y queda la frase (revisada)
   const action = r.data.action === undefined ? null : Action.safeParse(r.data.action);
-  const command = action?.success ? toCommand(action.data) : null;
+  let command = action?.success ? toCommand(action.data) : null;
+  // Lo que guarda algo de Laura (recordatorio, meta, regla, colchón) solo se hace si ella lo pidió, y nunca si
+  // la misma respuesta le está preguntando si lo quiere: entonces se espera su "sí"
+  let noPidio = false;
+  if (command && INMEDIATAS.has(command.type) && (!hasSaveIntent(command.type, text, opts.history) || PIDE_PERMISO.test(r.data.reply))) {
+    command = null;
+    noPidio = true;
+  }
   const reply = safeReply(r.data.reply, { hasAction: command !== null, actionType: command?.type });
   if (reply !== null || command !== null || opts.retried) return { reply, command };
   // La frase no pasó los barandales (traía cifras o prometía algo) y no hay acción: se le pide otra vez
+  const why = noPidio
+    ? 'Laura no pidió guardar nada: no pidas acciones que guardan (recordatorio, meta, regla, colchón) ni digas que ya lo hiciste. Si crees que le sirve, pregúntale si lo quiere, sin números.'
+    : 'tu respuesta anterior no se pudo enviar porque traía cifras o prometía algo sin acción. Escríbela otra vez sin números, sin $ ni %, y si hace falta una cifra pide la acción que la calcula.';
   return converse(text, {
     ...opts,
     retried: true,
     startedAt,
-    context: `${opts.context}\n\nOJO: tu respuesta anterior no se pudo enviar porque traía cifras o prometía algo sin acción. Escríbela otra vez sin números, sin $ ni %, y si hace falta una cifra pide la acción que la calcula.`,
+    context: `${opts.context}\n\nOJO: ${why}`,
   });
 }
