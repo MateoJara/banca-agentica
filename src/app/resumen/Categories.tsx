@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CATEGORY_COLORS, FALLBACK_ID, MAX_CATEGORIES, type Category } from '@/lib/dashboard/categories';
 import { pesos } from '@/lib/dashboard/format';
 import { deleteCategoryAction, resetCategoriesAction, saveCategoryAction } from './actions';
+import { ConfirmSubmit } from './ConfirmSubmit';
 
 const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -34,11 +35,11 @@ function Fields({ c }: { c?: Category }) {
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="block">
         <span className="belo-label">Nombre</span>
-        <input name="label" required maxLength={24} defaultValue={c?.label} placeholder="Mascotas" className="belo-input mt-1.5" />
+        <input name="label" required maxLength={24} defaultValue={c?.label} placeholder="Ej.: Mascotas…" autoComplete="off" className="belo-input mt-1.5" />
       </label>
       <label className="block">
         <span className="belo-label">Presupuesto del mes (opcional)</span>
-        <input name="budget" inputMode="numeric" defaultValue={c?.budget ? pesos(c.budget) : ''} placeholder="$ 300.000" className="belo-input mt-1.5" />
+        <input name="budget" inputMode="numeric" defaultValue={c?.budget ? pesos(c.budget) : ''} placeholder="Ej.: $ 300.000…" autoComplete="off" className="belo-input mt-1.5" />
       </label>
       <label className="block sm:col-span-2">
         <span className="belo-label">Palabras clave, separadas por coma</span>
@@ -46,7 +47,7 @@ function Fields({ c }: { c?: Category }) {
           name="keywords"
           rows={2}
           defaultValue={c?.keywords.join(', ')}
-          placeholder="veterinaria, purina, pet shop"
+          placeholder="Ej.: veterinaria, purina, pet shop…"
           className="belo-input mt-1.5 resize-y"
         />
         <span className="mt-1 block text-xs text-belo-faint">Si la descripción de un gasto dice una de estas palabras, va en esta categoría.</span>
@@ -90,14 +91,14 @@ export function Categories({
 
       {error && <p className="mt-4 rounded-2xl border border-belo-error/40 bg-belo-error/10 p-3 text-sm text-belo-error">{error}</p>}
 
-      <ul className="mt-5 grid gap-3 md:grid-cols-2">
+      <ul className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
         {categories.map((c) => {
           const spent = Number(month[c.id] ?? 0);
           const budget = c.budget ? Number(c.budget) : null;
           const pct = budget ? Math.min(100, (spent / budget) * 100) : 0;
           const over = budget !== null && spent > budget;
           return (
-            <li key={c.id}>
+            <li key={c.id} className="min-w-0">
               <details className="dash-cat group rounded-2xl border border-white/[0.06] bg-white/[0.02] open:bg-white/[0.04]">
                 <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
                   <span className="size-3 shrink-0 rounded-full" style={{ background: c.color }} aria-hidden="true" />
@@ -135,9 +136,12 @@ export function Categories({
                   {c.id !== FALLBACK_ID && (
                     <form action={deleteCategoryAction} className="mt-2">
                       <input type="hidden" name="id" value={c.id} />
-                      <button type="submit" className="text-sm font-semibold text-belo-error underline-offset-2 hover:underline">
+                      <ConfirmSubmit
+                        message={`¿Borrar la categoría ${c.label}? Sus gastos pasan a Otros.`}
+                        className="text-sm font-semibold text-belo-error underline-offset-2 hover:underline"
+                      >
                         Borrar {c.label} (sus gastos pasan a Otros)
-                      </button>
+                      </ConfirmSubmit>
                     </form>
                   )}
                 </div>
@@ -162,9 +166,12 @@ export function Categories({
       </details>
 
       <form action={resetCategoriesAction} className="mt-4 text-right">
-        <button type="submit" className="text-xs text-belo-faint underline-offset-2 hover:text-belo-ink hover:underline">
+        <ConfirmSubmit
+          message="¿Volver a las 12 categorías de fábrica? Se pierden los cambios que hiciste."
+          className="text-xs text-belo-faint underline-offset-2 hover:text-belo-ink hover:underline"
+        >
           Volver a las categorías de fábrica
-        </button>
+        </ConfirmSubmit>
       </form>
     </section>
   );

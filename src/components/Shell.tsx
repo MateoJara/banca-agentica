@@ -30,7 +30,7 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
       >
         <Link href="/" className="flex items-center gap-2.5">
           <span className="grid size-8 place-items-center rounded-xl bg-belo-violet">
-            <Icon name="spark" size={16} />
+            <Icon name="chat" size={16} />
           </span>
           <span className="leading-tight">
             <span className="block text-sm font-bold tracking-tight">Banca agéntica</span>
@@ -76,7 +76,7 @@ export function SiteNav({ active, pending }: { active?: NavKey; pending?: number
             aria-current={active === 'chat' ? 'page' : undefined}
             className={`belo-btn !py-1.5 ${active === 'chat' ? 'belo-btn-white' : 'belo-btn-mint'}`}
           >
-            <Icon name="spark" size={15} /> Chat
+            <Icon name="chat" size={15} /> Chat
           </Link>
         </div>
       </nav>

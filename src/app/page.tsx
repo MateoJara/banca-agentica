@@ -53,17 +53,13 @@ export default async function Home() {
       <header className="belo-band rounded-b-[2.5rem] px-5 pb-20 pt-4">
         <SiteNav active="inicio" />
         <div className="mx-auto mt-14 max-w-3xl text-center">
-          <span className="belo-label inline-block rounded-full border border-white/20 bg-belo-violet px-4 py-1.5 text-[11px]">
-            Equipo Piedra-hito · Hackathon 30X · Reto Belo
-          </span>
+          <span className="belo-eyebrow">Para quienes cobran en dólares</span>
           <h1 className="belo-display mt-6 text-6xl sm:text-8xl">
-            Ahorra <span className="text-belo-violet-text">sin abrir</span> otra app
+            Ahorra <span className="text-belo-violet-text">sin&nbsp;abrir</span> otra&nbsp;app
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-white/75">
-            Un agente que le ayuda a Laura con su plata desde WhatsApp. Le pagan en dólares: el agente le propone
-            repartir el pago entre impuestos, ahorro y lo del mes, le avisa cuando el dólar está alto y le recuerda sus
-            pagos. Ella fija las reglas, cada operación se aprueba en Belo con link y código, y el agente explica qué
-            hizo, por qué y con cuánta plata.
+          <p className="mx-auto mt-5 max-w-[34rem] text-lg text-white/75">
+            Escríbele por WhatsApp. Reparte cada pago entre impuestos, ahorro y el mes, te avisa cuando el dólar está
+            alto y no mueve un peso sin tu código en Belo.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/chat" className="belo-btn belo-btn-white !px-7 !py-3 !text-base">
@@ -76,7 +72,20 @@ export default async function Home() {
         </div>
       </header>
 
-      <main className="belo-sky -mt-10 px-5 pb-4 pt-16">
+      {/* Franja de campaña, como los rótulos de belo.app ("GIRA SIN ROLLOS"): una sola por página (D25) */}
+      <section aria-label="La idea en una frase" className="belo-strip mx-auto mt-10 max-w-[1100px] px-5">
+        <p className="belo-campaign text-[clamp(3.25rem,11vw,8.5rem)] text-white">
+          Cobra en dólares.
+          <br />
+          <span className="text-belo-mint">Vive en pesos.</span>
+        </p>
+        <p className="mt-4 max-w-md text-sm text-belo-faint">
+          Laura es diseñadora freelance en Bogotá y le pagan unos USD 1.800 al mes. Esta demo es su día: el agente propone, ella decide y
+          aprueba en Belo.
+        </p>
+      </section>
+
+      <main className="belo-sky px-5 pb-4 pt-12">
         <div className="mx-auto max-w-[1100px] space-y-10">
           <section aria-label="Cómo probarlo">
             <h2 className="belo-display text-4xl sm:text-5xl">Cómo probarlo</h2>

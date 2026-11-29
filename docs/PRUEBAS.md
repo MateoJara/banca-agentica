@@ -2,12 +2,12 @@
 
 Lo mantiene P3. Se actualiza cada vez que se agregan pruebas o cambia algo que ellas cuidan.
 
-**Última corrida:** dom 29 nov 2026, en la rama `feat/dashboard-resumen` (sobre `main` `8dbf8b6`): 835 pruebas en 79 archivos, todas en verde.
+**Última corrida:** dom 29 nov 2026, en la rama `feat/resumen-plantilla` (sobre `feat/dashboard-resumen`): 895 pruebas en 84 archivos, todas en verde.
 
 | Resultado | Valor |
 |---|---|
-| Pruebas | **835 pasan, 0 fallan** (786 de `main` más 49 del resumen del año) |
-| Archivos de prueba | 79 |
+| Pruebas | **895 pasan, 0 fallan** (786 de `main`, 49 del resumen del año y 60 de la plantilla, las categorías y el diseño) |
+| Archivos de prueba | 84 |
 | Tiempo | unos 2 s en total (fuera de iCloud) |
 | Lint (`npm run lint`) | sin errores ni avisos |
 | Tipos (`tsc --noEmit`) | sin errores |
@@ -49,7 +49,7 @@ quedar colgadas leyendo `node_modules`. Fuera de iCloud corren en unos 2 segundo
 | `lib/watcher` | 2 | 13 | Vigía y reloj simulado |
 | `lib/profiles` | 1 | 10 | Comparador de perfiles |
 | `lib/format`, `app/reglas`, `components` | 3 | 10 | Formato de dinero, guardar reglas y botón flotante del chat |
-| `lib/dashboard`, `app/resumen`, `api/resumen` | 4 | 49 | Resumen del año: categorías, historial de ejemplo siempre igual, que meses, semanas y movimientos den el mismo total, Excel válido (ZIP con CRC, XML escapado, fórmulas con su valor) y PDF válido (tabla de referencias, textos en WinAnsi), descargas y error 503 sin detalles |
+| `lib/dashboard`, `app/resumen`, `api/resumen`, `agent/category-chat` | 9 | 113 | Resumen del año, la plantilla Resumen.xlsx llena (cada fórmula da las mismas cifras que el resumen, nada más de la plantilla cambia), el evaluador de fórmulas, ZIP, el PDF con las 7 hojas, categorías editables (validación, estado de la demo, Reiniciar), el chat de categorías (lo que entiende y lo que deja pasar), acciones de `/resumen` y el saludo |
 
 ## Lo que se agregó en esta ronda (116 pruebas en 19 archivos de prueba nuevos)
 
@@ -81,6 +81,23 @@ imagen página por página y el Excel se abrió con Quick Look de macOS. Eso enc
    cabe se achica.
 4. En el Excel la tasa de ahorro salía como "6080,0%" en algunos visores. Ahora va como fracción con formato
    de porcentaje, y cada fórmula guarda su valor ya calculado para los visores que no calculan.
+
+## Plantilla del usuario y categorías editables (D24, D25)
+
+60 pruebas nuevas en 6 archivos (`template.test.ts`, `category-store.test.ts`, `agent/category-chat.test.ts`,
+`resumen/actions.test.ts`, `resumen/greeting.test.ts` y la ruta de descarga). Lo que cuidan:
+
+- **Las fórmulas de la plantilla dan exactamente las cifras del resumen**: cada categoría de cada mes, cada
+  semana, ingresos, balance y totales, sin ningún error en las 1.267 fórmulas.
+- **Nada más de la plantilla cambia**: mismos archivos, mismos estilos, dibujos y textos compartidos byte a
+  byte, mismas fórmulas; solo cambian los datos. El `.xlsx` se vuelve a leer sin problemas.
+- **El PDF trae las 7 hojas** con sus cifras como se ven en Excel, y su tabla de referencias es válida.
+- **El chat no le roba frases a otros comandos**: "pon 50 mil en viaje" sigue siendo una meta, "manda 20 mil
+  a @sofi" un envío y "¿cuánto gasté?" el resumen de gastos.
+
+Además se revisó a mano: el Excel con Quick Look de macOS, el PDF pasado a imágenes página por página y
+`/resumen` en el navegador a 375 px (siete pantallas sin desbordarse a lo ancho). Eso encontró y se corrigió:
+la lista de categorías se salía a 449 px en el celular, y después de guardar la página volvía arriba.
 
 ## Errores que encontraron las pruebas (y se corrigieron)
 

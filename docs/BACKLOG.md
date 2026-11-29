@@ -83,6 +83,9 @@ Aprobadas por el equipo el sáb 28 en la noche. Detalle, criterios de "lista" y 
 | H-85 | Voz en el chat web: dictar, leer en voz alta con la mejor voz en español | 1 h | P3 | hecha en la rama |
 | H-86 | Facturas pegadas en el chat (issue #20) | 1 h | P3 | hecha en la rama |
 | H-88 | `/resumen`: dashboard del año como `Resumen.xlsx` (mes, semana, ingresos, presupuesto), animado, con descarga en Excel y PDF (D23) | 3 h | P3 | hecha en la rama `feat/dashboard-resumen` (H-87 es de la rama de facturas por foto) |
+| H-89 | Excel = plantilla `Resumen.xlsx` del usuario con sus fórmulas; PDF = ese Excel convertido con todas sus hojas (D24) | 3 h | P3 | hecha en la rama `feat/resumen-plantilla` |
+| H-90 | Categorías editables en `/resumen` y por el chat (D24) | 2 h | P3 | hecha en la rama `feat/resumen-plantilla` |
+| H-91 | Pase de diseño con las guías Anti UI Slop, ThinkUI, Taste, Emil y Vercel (D25) | 2 h | P3 | hecha en la rama `feat/resumen-plantilla` |
 
 ## Could
 

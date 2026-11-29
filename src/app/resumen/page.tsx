@@ -9,6 +9,7 @@ import { getOrchestrator } from '@/lib/orchestrator';
 import { countPending, getBitacora } from '@/app/panel/bitacora';
 import { Categories } from './Categories';
 import { Flash } from './Flash';
+import { greetingFor, monthLine } from './greeting';
 import { ResumenClient } from './ResumenClient';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +36,7 @@ export default async function ResumenPage({ searchParams }: { searchParams: Prom
               Resumen <span className="text-belo-violet-text">{d.year}</span>
             </h1>
             <p className="mt-2 max-w-xl text-sm text-white/70">
-              En qué se fue tu plata, cuánto entró y cómo vas con el presupuesto, mes a mes y semana a semana.
+              <span className="font-semibold text-white">{greetingFor(dashboard.now)}, Laura.</span> {monthLine(dashboard)}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

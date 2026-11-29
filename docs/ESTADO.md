@@ -8,6 +8,20 @@ solo lo que se puede mostrar hoy.
 
 **Demo desplegada:** https://banca-agentica-sandy.vercel.app
 
+## Plantilla del usuario, categorías editables y pase de diseño (dom 29 nov, mañana; P3, rama `feat/resumen-plantilla`)
+**Descargar Excel** ahora entrega la plantilla `Resumen.xlsx` del usuario, igual en todo (7 hojas, 7 gráficas,
+estilos, tablas y fórmulas SUMIFS), solo con los datos de Laura: sus 12 categorías en los encabezados, meses,
+semanas (de lunes a domingo; la plantilla traía días seguidos), las hojas Gastos e Ingresos y "Esperado mensual"
+(el presupuesto de cada categoría o su promedio). Cada fórmula guarda su valor ya calculado. **Descargar PDF**
+es ese mismo Excel convertido: las 7 hojas con sus colores y formatos y sus gráficas (15 páginas). En
+`/resumen` hay una sección **Tus categorías** para crear, renombrar, cambiar color, palabras clave y
+presupuesto, o borrar (con confirmación), y cada movimiento se puede pasar a otra categoría. El chat entiende
+"mis categorías", "¿cuánto gasté en comida?", "crea la categoría Mascotas con veterinaria", "renombra Comida a
+Mercado", "pon Netflix en Servicios", "presupuesto de comida 1.200.000" y "borra la categoría X". Diseño (D25,
+`docs/PLAN-DISENO.md`): burbuja en vez del destello, saludo según la hora, franja de campaña en el inicio,
+movimiento más rápido y estados de carga y error en `/resumen`. Probado en el navegador en escritorio y 375 px.
+Las skills descargadas están en `skills-diseno/`, fuera del repo.
+
 ## Resumen del año en `/resumen` (dom 29 nov, madrugada; P3, rama `feat/dashboard-resumen`)
 Nueva pestaña **Resumen** en la barra (D23), como `Resumen.xlsx`: balance del año y tasa de ahorro, ingresos,
 gastos, lo apartado por el agente y meses sobre el presupuesto (las cifras cuentan hacia arriba al abrir).
