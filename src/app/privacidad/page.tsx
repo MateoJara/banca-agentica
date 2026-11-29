@@ -2,6 +2,8 @@
 // Deja claro que es un proyecto de prueba de un hackathon, no un producto ni un servicio real.
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { deleteMyDataAction } from './actions';
+import { DeleteDataButton } from './delete-button';
 
 export const metadata: Metadata = {
   title: 'Política de privacidad · Agente de ahorro (prueba de hackathon)',
@@ -9,7 +11,8 @@ export const metadata: Metadata = {
 
 const REPO = 'https://github.com/MateoJara/banca-agentica';
 
-export default function PrivacidadPage() {
+export default async function PrivacidadPage({ searchParams }: { searchParams: Promise<{ error?: string; borrado?: string }> }) {
+  const { error, borrado } = await searchParams;
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6 font-sans text-sm leading-relaxed">
       <aside role="note" className="rounded-lg border-2 border-amber-500 bg-amber-500/10 p-4">
@@ -64,8 +67,35 @@ export default function PrivacidadPage() {
           Responsable del tratamiento: el equipo del proyecto &ldquo;Banca Agéntica&rdquo; del Hackathon 30X. Al escribirle
           al número de prueba o al chat aceptas que tus mensajes se usen solo para lo descrito aquí. Como titular de los
           datos (Ley 1581 de 2012, Colombia) puedes conocer, actualizar, rectificar o pedir que se borren tus datos, y
-          revocar tu autorización en cualquier momento, por el canal de contacto de abajo.
+          revocar tu autorización en cualquier momento, con los botones de &ldquo;Tus datos en esta demo&rdquo; o por el
+          canal de contacto.
         </p>
+      </section>
+
+      <section id="tus-datos" className="scroll-mt-6 space-y-3 rounded-lg border p-4">
+        <h2 className="text-lg font-semibold">Tus datos en esta demo</h2>
+        <p>
+          Cada navegador tiene su propia Laura. Desde aquí puedes ver todo lo que la demo guarda de tu sesión (tu
+          conversación, tus reglas y sus cambios, tus propuestas y operaciones) o borrarlo. No aplica a WhatsApp ni al
+          modo grabación, que comparten una sola Laura: para eso usa el contacto de abajo.
+        </p>
+        {error && (
+          <p role="alert" className="rounded border border-red-600/40 bg-red-600/10 p-3">
+            {error}
+          </p>
+        )}
+        {borrado !== undefined && !error && (
+          <p role="status" className="rounded border border-green-600/40 bg-green-600/10 p-3">
+            Listo, borré tus datos. Tu Laura volvió al inicio.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* <a> y no <Link>: es una descarga, no una página */}
+          <a href="/api/mis-datos" download className="rounded border px-3 py-1.5 font-medium hover:bg-white/10">
+            Descargar mis datos
+          </a>
+          <DeleteDataButton action={deleteMyDataAction} />
+        </div>
       </section>
 
       <section className="space-y-2">
@@ -79,7 +109,7 @@ export default function PrivacidadPage() {
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Contacto</h2>
         <p>
-          Para cualquier pregunta o para pedir que se borre un dato, abre un issue en el{' '}
+          Para cualquier pregunta, o para pedir que se borre un dato de WhatsApp, abre un issue en el{' '}
           <a href={REPO} className="underline">
             repositorio público del proyecto
           </a>
