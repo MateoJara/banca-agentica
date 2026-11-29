@@ -76,7 +76,8 @@ y `/panel` cargan (probado sáb 3:00 p.m.).
 | P4 Panel y pitch | Guion (falta el rol de Daniel y pasarlo por humanizer); README final; facturas en el chat con P3 (#20) |
 
 ## Roto o bloqueado
-- **Rediseño D15 en curso (Mateo).** Fases 1 a 4 en `main` (la 4: un día antes de que venza el
+- **Rediseño D15 en curso (Mateo).** Fases 1 a 5 en `main` (la 5: conversación tipo amigo con
+  Gemini y barandales; **falta probarla con la llave real**, solo está probada con una IA falsa) (la 4: un día antes de que venza el
   internet o el arriendo, el agente lo recuerda y propone pagarlo): el dólar se mueve desde el panel; al
   llegar un pago en USDT, el agente propone repartirlo (15% impuestos y 20% ahorro en dólares, $3.000.000
   a pesos para el mes y el resto libre en dólares), y si el dólar pasa 3% sobre el promedio propone

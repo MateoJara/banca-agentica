@@ -5,6 +5,7 @@ import Decimal from 'decimal.js';
 import type { Command, InboundMessage, Money } from '@/contratos';
 import { parseAmountCop } from './amount';
 import type { GoalProgress } from '@/lib/engine/goals';
+import type { ConverseResult } from './conversation';
 import type { Interpreted } from './interpreter';
 import {
   DIVIDIR_SIN_PAGADOR,
@@ -29,6 +30,8 @@ export type RouterDeps = {
   interpret?(text: string): Promise<Interpreted | null>;
   /** Metas con su avance (H-13, orquestador de P2). */
   getGoals?(userId: string): Promise<GoalProgress[]>;
+  /** Conversación tipo amigo con IA (D15 fase 5). null = la IA no respondió o no pasó los barandales. */
+  converse?(userId: string, text: string): Promise<ConverseResult | null>;
   /** Envíos y dividir la cuenta (H-36, orquestador de P2). Opcional mientras no exista. */
   proposeTransfer?(userId: string, cmd: TransferCommand): Promise<TransferResult>;
 };
@@ -64,7 +67,7 @@ export const AYUDA =
   'te lo propongo con la cuenta hecha. Nada se mueve sin que lo apruebes en Belo.\n\n' +
   MENU;
 
-export const NO_ENTENDI = 'No te entendí. ' + MENU;
+export const NO_ENTENDI = 'Uy, eso no te lo entendí. ' + MENU;
 
 export const SIN_PROPUESTA = 'No tienes ninguna propuesta pendiente en este momento.';
 
@@ -167,21 +170,37 @@ function balanceText(balances: Money[]): string {
 
 /** Punto de entrada común de los canales: recibe el mensaje y devuelve el texto a responder. */
 export async function handleMessage(msg: InboundMessage, deps: RouterDeps): Promise<string> {
-  let cmd = parseCommand(msg.text);
+  const cmd = parseCommand(msg.text);
+  // Lo que las regex entienden sale directo del motor: rápido y con las cifras exactas
+  if (cmd.type !== 'unknown' || !msg.text) return run(cmd, msg, deps);
 
-  // H-34: si las regex no entendieron, se le pregunta a la IA (si está activa). Si falla, sigue regex.
-  if (cmd.type === 'unknown' && msg.text && deps.interpret) {
-    const ai = await deps.interpret(msg.text);
-    if (ai?.type === 'set_cushion') {
-      return (
-        `Entendí que quieres dejar siempre ${formatMoney(ai.amount)} en tu cuenta. ` +
-        'Por ahora ese colchón se cambia desde el panel; desde aquí todavía no lo puedo cambiar.'
-      );
+  // D15 fase 5: conversación tipo amigo. La IA acompaña con una frase sin cifras y, si pide una acción,
+  // la respuesta del motor va debajo. Si la IA falla o no pasa los barandales, sigue el respaldo de siempre.
+  if (deps.converse) {
+    const ai = await deps.converse(msg.from, msg.text);
+    if (ai?.command) {
+      const motor = await run(ai.command, msg, deps);
+      return ai.reply ? `${ai.reply}\n\n${motor}` : motor;
     }
-    if (ai) cmd = ai;
+    if (ai?.reply) return ai.reply;
   }
 
+  // H-34: intérprete sin conversación (si está activo). Si falla, sigue regex.
+  if (deps.interpret) {
+    const ai = await deps.interpret(msg.text);
+    if (ai) return run(ai, msg, deps);
+  }
+  return run(cmd, msg, deps);
+}
+
+/** El motor de respuestas: cada comando con sus cifras calculadas aquí o en el orquestador, nunca en la IA. */
+async function run(cmd: Interpreted, msg: InboundMessage, deps: RouterDeps): Promise<string> {
   switch (cmd.type) {
+    case 'set_cushion':
+      return (
+        `Entendí que quieres dejar siempre ${formatMoney(cmd.amount)} en tu cuenta. ` +
+        'Por ahora ese colchón se cambia desde el panel; desde aquí todavía no lo puedo cambiar.'
+      );
     case 'balance':
       return balanceText(await deps.getBalances(msg.from));
     case 'menu':

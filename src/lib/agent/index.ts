@@ -7,9 +7,10 @@ import { getBelo } from '@/lib/belo';
 import { lauraSeed } from '@/lib/db/seed-data';
 import { getOrchestrator } from '@/lib/orchestrator';
 import { explainAnswer, explainWhy } from './explainer';
+import { converse } from './conversation';
 import { interpret } from './interpreter';
 import { llmFromEnv } from './llm';
-import { handleMessage, type RouterDeps } from './router';
+import { formatMoney, handleMessage, type RouterDeps } from './router';
 
 export { formatMoney } from './router';
 // Avisos proactivos: otros módulos llaman getNotifier().notify(userId, texto)
@@ -44,8 +45,47 @@ function realDeps(): RouterDeps {
     async proposeTransfer(userId, cmd) {
       return getOrchestrator().proposeTransfer(userId, cmd);
     },
-    ...(llm ? { interpret: (text: string) => interpret(text, llm) } : {}),
+    ...(llm
+      ? {
+          interpret: (text: string) => interpret(text, llm),
+          // D15 fase 5: conversación con el contexto de su plata y los últimos mensajes (memoria corta)
+          converse: async (userId: string, text: string) => {
+            const all = getNotifier().list(userId);
+            // El mensaje actual ya quedó guardado (lib/channels/inbound): no se repite en la historia
+            const history = (all.at(-1)?.from === 'laura' && all.at(-1)?.text === text ? all.slice(0, -1) : all).map(
+              (m) => ({ from: m.from, text: m.text }),
+            );
+            return converse(text, { llm, context: await moneyContext(userId), history });
+          },
+        }
+      : {}),
   };
+}
+
+// Resumen de la plata de Laura para la IA. Solo lectura. Las cifras van para que la IA entienda el
+// contexto; en su respuesta no las puede repetir (barandal de conversation.ts).
+async function moneyContext(userId: string): Promise<string> {
+  try {
+    const belo = getBelo();
+    const orch = getOrchestrator();
+    const [balances, fx] = await Promise.all([belo.getBalances(userId), belo.getFxRate(userId)]);
+    const saldo = balances.map((b) => formatMoney({ amount: b.available, currency: b.currency })).join(' y ');
+    const sobres = orch
+      .envelopes(userId)
+      .map((e) => `${e.name} ${formatMoney({ amount: e.balance, currency: e.currency })}`)
+      .join(', ');
+    const pending = orch.pendingProposal(userId);
+    return [
+      `Saldo: ${saldo}.`,
+      `Sobres: ${sobres || 'ninguno'}.`,
+      `Dólar: ${formatMoney({ amount: fx.copPerUsdt, currency: 'COLt' })} (promedio del mes ${formatMoney({ amount: fx.avg30d, currency: 'COLt' })}).`,
+      pending
+        ? `Tiene una propuesta esperando respuesta: ${explainProposal(pending).short.split('\n')[0]}`
+        : 'No tiene propuestas esperando respuesta.',
+    ].join('\n');
+  } catch {
+    return 'No se pudo leer su saldo en este momento.';
+  }
 }
 
 // IA opcional (LLM_PROVIDER=gemini). Sin llave, el agente funciona igual con regex.
