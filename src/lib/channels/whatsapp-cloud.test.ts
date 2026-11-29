@@ -133,6 +133,6 @@ describe('metaConfigFromEnv', () => {
     expect(metaConfigFromEnv({ META_WA_TOKEN: 't' })).toBeNull();
     expect(
       metaConfigFromEnv({ META_WA_TOKEN: 't', META_WA_PHONE_NUMBER_ID: 'p', META_APP_SECRET: 's', META_WEBHOOK_VERIFY_TOKEN: 'v' }),
-    ).toEqual({ token: 't', phoneNumberId: 'p', appSecret: 's', verifyToken: 'v', graphVersion: 'v27.0' });
+    ).toEqual({ token: 't', phoneNumberId: 'p', appSecret: 's', verifyToken: 'v', graphVersion: 'v25.0' });
   });
 });

@@ -23,7 +23,7 @@ export function metaConfigFromEnv(env: Record<string, string | undefined> = proc
     phoneNumberId: META_WA_PHONE_NUMBER_ID,
     appSecret: META_APP_SECRET,
     verifyToken: META_WEBHOOK_VERIFY_TOKEN,
-    graphVersion: env.META_GRAPH_VERSION || 'v27.0',
+    graphVersion: env.META_GRAPH_VERSION || 'v25.0',
   };
 }
 
