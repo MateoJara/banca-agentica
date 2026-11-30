@@ -1,4 +1,4 @@
-// Política de privacidad de la demo. Meta la pide para publicar la app de WhatsApp (API oficial).
+// Política de privacidad de la demo. Meta la pidió para publicar la app de WhatsApp (API oficial), borrada el 30 nov 2026.
 // Deja claro que es un proyecto de prueba de un hackathon, no un producto ni un servicio real.
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -35,19 +35,34 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
 
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold">Política de privacidad</h1>
-        <p className="opacity-70">Prototipo de hackathon · Vigente mientras dure la prueba (28 nov a 3 dic de 2026)</p>
+        <p className="opacity-70">Prototipo de hackathon · Vigente mientras dure la prueba (28 nov a 3 dic de 2026) · Actualizada el 30 nov de 2026</p>
       </header>
+
+      <section role="status" className="space-y-2 rounded-lg border p-4">
+        <h2 className="text-lg font-semibold">Actualización del 30 de noviembre de 2026: WhatsApp ya no está activo</h2>
+        <p>
+          El hackathon terminó para este equipo y la prueba por WhatsApp se cerró. El 30 de noviembre de 2026 revocamos los
+          accesos de la app de prueba en Meta, la borramos y cerramos la cuenta de desarrollador con la que se creó. El número
+          de prueba ya no recibe ni contesta mensajes, y esta demo ya no envía ni recibe nada por WhatsApp.
+        </p>
+        <p>
+          En Meta queda la cuenta de negocio de prueba donde vivía esa app, porque Meta todavía no permite eliminar el usuario
+          técnico que tiene adentro. Ese usuario no tiene accesos ni claves activas y la cuenta no está conectada a nada. La
+          borraremos cuando Meta lo permita.
+        </p>
+      </section>
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Qué datos usa</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Los mensajes que le escriben al número de prueba de WhatsApp o al chat web, solo para contestarlos. Al número de
-            WhatsApp solo le pueden escribir las personas del equipo, que Meta registra como destinatarios de prueba; el chat
-            web está abierto para probar la demo.
+            Los mensajes que le escriben al chat web, solo para contestarlos. Hasta el 30 de noviembre de 2026 también los
+            del número de prueba de WhatsApp, al que solo podían escribir las personas del equipo, registradas en Meta como
+            destinatarios de prueba. El chat web está abierto para probar la demo.
           </li>
           <li>
-            El número de WhatsApp de quien escribe, solo para comprobar que es un número del equipo antes de responder.
+            Hasta el 30 de noviembre de 2026, el número de WhatsApp de quien escribía, solo para comprobar que era un número
+            del equipo antes de responder.
           </li>
           <li>
             Las fotos de facturas que se manden desde el chat web, solo para leer el total, a quién se paga y la fecha. La
@@ -71,7 +86,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         <h2 className="text-lg font-semibold">Quién procesa los datos</h2>
         <p>
           Para funcionar, los mensajes pasan por proveedores que actúan como encargados: Meta (WhatsApp) para enviar y
-          recibir mensajes, Vercel para alojar la app, Supabase para guardar el estado de la demo y, cuando está activa,
+          recibir mensajes hasta el 30 de noviembre de 2026, Vercel para alojar la app, Supabase para guardar el estado de la demo y, cuando está activa,
           Google (Gemini) para entender el texto y leer las fotos de facturas. No se entregan datos a nadie más.
         </p>
       </section>
@@ -80,7 +95,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         <h2 className="text-lg font-semibold">Responsable y tus derechos</h2>
         <p>
           Responsable del tratamiento: el equipo del proyecto &ldquo;Banca Agéntica&rdquo; del Hackathon 30X. Al escribirle
-          al número de prueba o al chat aceptas que tus mensajes se usen solo para lo descrito aquí. Como titular de los
+          al chat (o, hasta el 30 de noviembre de 2026, al número de prueba de WhatsApp) aceptas que tus mensajes se usen solo para lo descrito aquí. Como titular de los
           datos (Ley 1581 de 2012, Colombia) puedes conocer, actualizar, rectificar o pedir que se borren tus datos, y
           revocar tu autorización en cualquier momento, con lo que explica &ldquo;Tus datos en esta demo&rdquo; o por el canal de
           contacto.
@@ -97,7 +112,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
           </p>
         ) : (
           <p>
-            En esta demo todos los navegadores y WhatsApp comparten el mismo Francisco, así que lo que escribes en el chat
+            En esta demo todos los navegadores (y WhatsApp, mientras estuvo activo) comparten el mismo Francisco, así que lo que escribes en el chat
             queda en esa conversación común. Para borrarla, escribe &ldquo;borra el chat&rdquo; o usa la papelera del chat (la
             vacía para todos, sin tocar la plata de la demo); para cualquier otra cosa, usa el contacto de abajo.
           </p>
@@ -127,9 +142,8 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
         <h2 className="text-lg font-semibold">Dónde se guardan y cuándo se borran</h2>
         <p>
           El estado de la demo (la conversación y los datos ficticios) se guarda en una base de datos de prueba mientras
-          dura el hackathon. A más tardar el 3 de diciembre de 2026, el equipo borra esos datos y la app de prueba de
-          WhatsApp. Si el equipo pasa a otra fase del hackathon, la prueba sigue y esta fecha se actualiza aquí antes de
-          que venza.
+          dura el hackathon. A más tardar el 3 de diciembre de 2026, el equipo borra esos datos. La app de prueba de
+          WhatsApp ya se borró el 30 de noviembre de 2026.
         </p>
       </section>
 
